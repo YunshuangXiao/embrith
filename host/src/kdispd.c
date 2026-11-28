@@ -69,6 +69,7 @@ enum { WFM_DU = 0, WFM_A2 = 1, WFM_AUTO = 2 };
 struct conf {
     double   contrast;
     int      color;
+    int      color_style;             /* id of a style in color_styles[] (0 = standard); only used while color is on */
     int      dither, local_wfm, invert, gestures;
     unsigned settle_ms, fast_ms;
     unsigned scroll_ms;               /* like fast_ms, for a big band declared UI by a swipe (ctl/turn u): frames closer than this are a scroll (black/white waveform, one merged refresh, gray clean-up when quiet) */
@@ -85,7 +86,7 @@ struct conf {
     int conf_ver;                     /* 2 since 1.1.0.03 (default FLASH_ONLY=0); 0 = file from before */
 };
 static void conf_defaults(struct conf* c) {
-    c->color = 0; c->contrast = 1.3; c->dither = 1; c->local_wfm = WFM_DU; c->invert = 0; c->gestures = 1;
+    c->color = 0; c->color_style = 0; c->contrast = 1.3; c->dither = 1; c->local_wfm = WFM_DU; c->invert = 0; c->gestures = 1;
     c->settle_ms = 200; c->fast_ms = 250; c->scroll_ms = 900;
     c->flash_every = 6; c->ui_pct = 10; c->page_anim = 1; c->anim_steps = 12; c->anim_img_pct = 20; c->anim_dir = 2; c->flash_only = 0; c->conf_ver = 0; c->sleep_min = 10; c->page_wfm = 0; c->white_at = 224; c->nextra = 0;
 }
@@ -93,6 +94,7 @@ static const char* wfm_name(int w) { return w == WFM_A2 ? "a2" : w == WFM_AUTO ?
 
 static int conf_known(struct conf* c, const char* key, const char* val) {
     if (!strcmp(key, "COLOR")) c->color = atoi(val) != 0;
+    else if (!strcmp(key, "COLOR_STYLE")) { int v = atoi(val); c->color_style = v < 0 || v > 99 ? 0 : v; }
     else if (!strcmp(key, "CONTRAST")) { double g = atof(val); c->contrast = g < 1.0 ? 1.0 : g > 2.5 ? 2.5 : g; }
     else if (!strcmp(key, "DITHER")) c->dither = atoi(val) != 0;
     else if (!strcmp(key, "INVERT")) c->invert = atoi(val) != 0;
@@ -145,7 +147,7 @@ static void conf_save(const struct conf* c, const char* path, mode_t mode) {
             c->contrast, c->dither, wfm_name(c->local_wfm), c->invert, c->gestures, c->settle_ms, c->fast_ms, c->scroll_ms, c->flash_every, c->ui_pct, c->flash_only,
             c->page_anim, c->anim_steps, c->anim_img_pct, c->anim_dir,
             c->page_wfm == 2 ? "reagl" : c->page_wfm ? "gl16" : "gc16", c->sleep_min, c->white_at);
-    fprintf(f, "COLOR=%d\n", c->color);
+    fprintf(f, "COLOR=%d\nCOLOR_STYLE=%d\n", c->color, c->color_style);
     for (int k = 0; k < c->nextra; k++) fprintf(f, "%s\n", c->extra[k]);
     fflush(f); fsync(fileno(f));          /* display.conf is on the Kindle's user storage: survive a power loss / hard reset */
     fclose(f);
@@ -183,6 +185,7 @@ static void rect_union(struct rect* a, const struct rect* b) {
 static unsigned fb_bytes = 1;
 static const uint8_t *rgb_plane;
 static int color_enabled;
+static int color_style;
 static void put_gray(uint8_t *row, unsigned x, uint8_t v) {
     if (fb_bytes == 1) row[x] = v;
     else { uint8_t *p = row + (size_t)x * 4; p[0] = p[1] = p[2] = v; p[3] = 255; }
@@ -192,9 +195,89 @@ static void copy_gray(uint8_t *dst, const uint8_t *src, unsigned count) {
 }
 static uint8_t px_gray(const uint8_t *p) { return (uint8_t)((p[0] * 77u + p[1] * 150u + p[2] * 29u) >> 8); }   /* same weights as the HWC */
 
+/* ---------------------------------------------------------------- color styles
+ * One function per style, each with its own constants and nothing shared but the small helpers below. color_styles[] is the only place
+ * that lists them: blit() looks a style up by id, and the same table is published to the settings page (ctl/color_styles), so a new
+ * style is one function and one table line. Gray pixels (text, gray pictures) must pass through bit for bit (the tint of retro is the
+ * one deliberate exception, and it leaves pure black and white alone). */
+typedef void (*style_fn)(uint8_t *dst, const uint8_t *src, unsigned count);
+static uint8_t clamp8(int v) { return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); }
+/* 0 for a gray pixel, 255 for a clearly colored one */
+static int chroma_w(const uint8_t *p) {
+    int mx = p[0] > p[1] ? (p[0] > p[2] ? p[0] : p[2]) : (p[1] > p[2] ? p[1] : p[2]);
+    int mn = p[0] < p[1] ? (p[0] < p[2] ? p[0] : p[2]) : (p[1] < p[2] ? p[1] : p[2]);
+    int w = (mx - mn) * 4;
+    return w > 255 ? 255 : w;
+}
+static int qstep(int d, int step) { int h = step / 2; return (d >= 0 ? (d + h) / step : -((-d + h) / step)) * step; }
+/* put the pixel at luma y after a clamp has moved it */
+static void keep_luma(uint8_t *o, int y) {
+    int back = y - ((o[0] * 77 + o[1] * 150 + o[2] * 29) >> 8);
+    if (back) { o[0] = clamp8(o[0] + back); o[1] = clamp8(o[1] + back); o[2] = clamp8(o[2] + back); }
+}
+
+/* vivid: chroma x2.5 */
+static void style_vivid(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y = px_gray(src);
+        dst[0] = clamp8(y + (((src[0] - y) * 640) >> 8)); dst[1] = clamp8(y + (((src[1] - y) * 640) >> 8)); dst[2] = clamp8(y + (((src[2] - y) * 640) >> 8));
+        keep_luma(dst, y); dst[3] = src[3];
+    }
+}
+/* soft: chroma x0.35, colored pixels lifted towards white (pastel) */
+static void style_soft(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y0 = px_gray(src), y = y0 + ((((255 - y0) * 56) >> 8) * chroma_w(src) >> 8);
+        dst[0] = clamp8(y + (((src[0] - y0) * 90) >> 8)); dst[1] = clamp8(y + (((src[1] - y0) * 90) >> 8)); dst[2] = clamp8(y + (((src[2] - y0) * 90) >> 8));
+        keep_luma(dst, y); dst[3] = src[3];
+    }
+}
+/* retro: chroma x0.47, colored pixels lifted a little, warm tint (red up, blue down) weighted to the mid-tones */
+static void style_retro(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y0 = px_gray(src), y = y0 + ((((255 - y0) * 28) >> 8) * chroma_w(src) >> 8);
+        dst[0] = clamp8(y + (((src[0] - y0) * 120) >> 8)); dst[1] = clamp8(y + (((src[1] - y0) * 120) >> 8)); dst[2] = clamp8(y + (((src[2] - y0) * 120) >> 8));
+        keep_luma(dst, y);
+        int w = (y * (255 - y)) >> 6;
+        dst[0] = clamp8(dst[0] + ((28 * w) >> 8)); dst[2] = clamp8(dst[2] - ((36 * w) >> 8)); dst[3] = src[3];
+    }
+}
+/* comic: chroma x2.7 in steps of 64, the luma of colored pixels in 5 levels (flat color areas) */
+static void style_comic(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y0 = px_gray(src), y = chroma_w(src) >= 128 ? (y0 + 25) / 51 * 51 : y0;
+        dst[0] = clamp8(y + qstep(((src[0] - y0) * 700) >> 8, 64)); dst[1] = clamp8(y + qstep(((src[1] - y0) * 700) >> 8, 64)); dst[2] = clamp8(y + qstep(((src[2] - y0) * 700) >> 8, 64));
+        keep_luma(dst, y); dst[3] = src[3];
+    }
+}
+
+struct color_style { int id; const char *name; style_fn row; };   /* row NULL = the plane is copied as it is */
+static const struct color_style color_styles[] = {
+    {0, "标准", NULL},
+    {1, "鲜艳", style_vivid},
+    {2, "柔和", style_soft},
+    {3, "复古", style_retro},
+    {4, "漫画", style_comic},
+};
+static style_fn color_style_fn(int id) {
+    for (unsigned i = 0; i < sizeof color_styles / sizeof color_styles[0]; i++) if (color_styles[i].id == id) return color_styles[i].row;
+    return NULL;
+}
+/* ctl/color_styles: one "id<TAB>name" line per style, for the settings page */
+static void publish_color_styles(const char *path) {
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    for (unsigned i = 0; i < sizeof color_styles / sizeof color_styles[0]; i++) fprintf(f, "%d\t%s\n", color_styles[i].id, color_styles[i].name);
+    fclose(f); chmod(path, 0644);
+}
+
 static void blit(uint8_t* fb, unsigned fbstride, const uint8_t* src, const struct rect* r, int dither) {
     if (color_enabled && rgb_plane && fb_bytes == 4) {
-        for (unsigned y=r->y;y<r->y+r->h;++y) memcpy(fb+(size_t)y*fbstride+(size_t)r->x*4,rgb_plane+((size_t)y*g_panel_w+r->x)*4,(size_t)r->w*4);
+        style_fn sf = color_style_fn(color_style);
+        for (unsigned y=r->y;y<r->y+r->h;++y) {
+            uint8_t *d = fb+(size_t)y*fbstride+(size_t)r->x*4; const uint8_t *s = rgb_plane+((size_t)y*g_panel_w+r->x)*4;
+            if (sf) sf(d, s, r->w); else memcpy(d, s, (size_t)r->w*4);
+        }
         return;
     }
     for (unsigned y = r->y; y < r->y + r->h; y++) {
@@ -815,6 +898,7 @@ int main(int argc, char** argv) {
     unlink(ctlclear); unlink(ctlfreeze);
     { char cap[300]; snprintf(cap,sizeof cap,"%s/color_supported",ctl);
       FILE *f=fopen(cap,"w"); if(f) { fprintf(f,"%d\n",color_supported); fclose(f); chmod(cap,0644); } }
+    { char sty[300]; snprintf(sty,sizeof sty,"%s/color_styles",ctl); if (color_supported) publish_color_styles(sty); else unlink(sty); }
     conf_save(&cf, ctlconf, 0666);
     long long conf_mt = conf_stamp(ctlconf);
 
@@ -924,7 +1008,7 @@ int main(int argc, char** argv) {
     struct rect torn_r = {0, 0, 0, 0}; int torn_have = 0;
     g_prev = calloc((size_t)g_panel_w * g_panel_h, 1);
 
-    color_enabled = cf.color;
+    color_enabled = cf.color; color_style = cf.color_style;
     while (!g_stop) {
         double t = now_ms();
         if (reap_fbink() && !repaint) repaint = 2;          /* a refresh was lost: the next variant starts with a full flashing redraw */
@@ -949,13 +1033,13 @@ int main(int argc, char** argv) {
             if (m && m != conf_mt) {
                 struct conf n = cf; conf_load(&n, ctlconf);
                 if (!color_supported) n.color = 0;
-                int look = n.color != cf.color || n.contrast != cf.contrast || n.invert != cf.invert || n.dither != cf.dither || (g_white && n.white_at != cf.white_at);
+                int look = n.color != cf.color || n.contrast != cf.contrast || n.invert != cf.invert || n.color_style != cf.color_style || n.dither != cf.dither || (g_white && n.white_at != cf.white_at);
                 int flip = n.color != cf.color;
-                cf = n; color_enabled = cf.color; conf_mt = m; build_lut(&cf);
+                cf = n; color_enabled = cf.color; color_style = cf.color_style; conf_mt = m; build_lut(&cf);
                 if (persist) conf_save(&cf, persist, 0644);
                 if (look) { repaint = 1; repaint_hold = t + 500; if (flip) color_flip = 1; }   /* the screen has to be redrawn with the new table */
-                printf("conf: contrast %.1f dither %d local %s invert %d gestures %d flash-every %u flash-only %d color %d\n",
-                       cf.contrast, cf.dither, wfm_name(cf.local_wfm), cf.invert, cf.gestures, cf.flash_every, cf.flash_only, cf.color);
+                printf("conf: contrast %.1f dither %d local %s invert %d gestures %d flash-every %u flash-only %d color %d style %d\n",
+                       cf.contrast, cf.dither, wfm_name(cf.local_wfm), cf.invert, cf.gestures, cf.flash_every, cf.flash_only, cf.color, cf.color_style);
             }
             {   /* ctl/white: written by the launcher when a chosen app comes to the front (1) or goes away (0) */
                 int w = 0; FILE* wf = fopen(ctlwhite, "r");
