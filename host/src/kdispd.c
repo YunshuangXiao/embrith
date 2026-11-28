@@ -668,19 +668,48 @@ static void splash_bar(uint8_t* fb, unsigned stride, int pct) {
         }
     }
 }
-/* a full-screen picture of exactly the panel size: 8-bit gray (W*H bytes, *bpp = 1) or RGBA (W*H*4 bytes, R G B A, *bpp = 4), else it is ignored */
+/* a full-screen picture: 8-bit gray (*bpp = 1) or RGBA (*bpp = 4, R G B A). The file starts with a 20 byte header: "EMBIMG1" and a zero byte, then width, height and bytes per pixel as
+ * three 32-bit little endian numbers, then the pixels. A picture of another size than the panel is scaled to fit (nearest neighbour, the aspect ratio is kept) and centered on a white
+ * ground, so the same picture works on every panel. A file without the header is accepted only when its size is exactly the panel size (gray or RGBA), else it is ignored. */
+static unsigned le32(const unsigned char* p) { return (unsigned)p[0] | (unsigned)p[1] << 8 | (unsigned)p[2] << 16 | (unsigned)p[3] << 24; }
 static uint8_t* load_raw(const char* path, unsigned* bpp) {
     if (!path) return NULL;
-    unsigned long long n1 = (unsigned long long)g_panel_w * g_panel_h;
-    struct stat st; if (stat(path, &st) != 0) return NULL;
-    unsigned long long n = (unsigned long long)st.st_size == n1 ? n1 : (unsigned long long)st.st_size == n1 * 4 ? n1 * 4 : 0;
-    if (!n) return NULL;
     FILE* f = fopen(path, "rb"); if (!f) return NULL;
-    uint8_t* b = malloc((size_t)n);
-    if (b && fread(b, 1, (size_t)n, f) != (size_t)n) { free(b); b = NULL; }
+    struct stat st; if (fstat(fileno(f), &st) != 0) { fclose(f); return NULL; }
+    unsigned long long sz = (unsigned long long)st.st_size, n1 = (unsigned long long)g_panel_w * g_panel_h, off = 0;
+    unsigned sw = g_panel_w, sh = g_panel_h, sb = 0;
+    unsigned char h[20];
+    if (sz >= 20 && fread(h, 1, 20, f) == 20 && !memcmp(h, "EMBIMG1", 8)) {
+        sw = le32(h + 8); sh = le32(h + 12); sb = le32(h + 16); off = 20;
+        if (!sw || !sh || sw > 8192 || sh > 8192 || (sb != 1 && sb != 4) || sz != off + (unsigned long long)sw * sh * sb) { fclose(f); return NULL; }
+    } else {
+        sb = sz == n1 ? 1 : sz == n1 * 4 ? 4 : 0;
+        if (!sb) { fclose(f); return NULL; }
+    }
+    size_t isz = (size_t)sw * sh * sb;
+    uint8_t* b = malloc(isz);
+    if (!b || fseek(f, (long)off, SEEK_SET) != 0 || fread(b, 1, isz, f) != isz) { free(b); fclose(f); return NULL; }
     fclose(f);
-    if (b) *bpp = n == n1 ? 1 : 4;
-    return b;
+    *bpp = sb;
+    if (sw == g_panel_w && sh == g_panel_h) return b;
+    uint8_t* o = malloc((size_t)n1 * sb);
+    if (!o) { free(b); return NULL; }
+    memset(o, 0xff, (size_t)n1 * sb);   /* white ground (an RGBA white is opaque) */
+    unsigned dw, dh;
+    if ((unsigned long long)g_panel_w * sh <= (unsigned long long)g_panel_h * sw) { dw = g_panel_w; dh = (unsigned)((unsigned long long)sh * g_panel_w / sw); }
+    else { dh = g_panel_h; dw = (unsigned)((unsigned long long)sw * g_panel_h / sh); }
+    if (!dw) dw = 1;
+    if (!dh) dh = 1;
+    unsigned ox = (g_panel_w - dw) / 2, oy = (g_panel_h - dh) / 2;
+    for (unsigned y = 0; y < dh; y++) {
+        unsigned sy = (unsigned)((unsigned long long)y * sh / dh);
+        for (unsigned x = 0; x < dw; x++) {
+            unsigned sx = (unsigned)((unsigned long long)x * sw / dw);
+            memcpy(o + ((size_t)(oy + y) * g_panel_w + ox + x) * sb, b + ((size_t)sy * sw + sx) * sb, sb);
+        }
+    }
+    free(b);
+    return o;
 }
 /* draws a loaded picture over the whole frame buffer; an RGBA picture keeps its colors only on a color panel with color switched on */
 static void draw_raw(uint8_t* fb, unsigned fbstride, const uint8_t* img, unsigned bpp, int color) {
