@@ -96,7 +96,6 @@ public final class English {
         p("左边缘", "Left edge");
         p("顶边", "Top edge");
         p("显示隐藏文件(夹)", "Show hidden files (folders)");
-        p("顶边左半下滑", "Swipe down from the left half of the top edge");
         p("双击", "Double tap");
         p("轻点", "Tap");
         p("长按", "Press");
@@ -138,6 +137,8 @@ public final class English {
         p("只控制以下支持自定义的手势. 固定手势不受此开关影响, 始终有效.", "Only controls the customizable gestures below. Fixed gestures are not affected by this switch and always work.");
         p("固定手势(不可改)", "Fixed gestures (cannot be changed)");
         p("单指从顶边右半向下滑", "One finger swipe down from the right half of the top edge");
+        p("单指从顶边左半向下滑", "One finger swipe down from the left half of the top edge");
+        p("全屏刷新", "Full-screen refresh");
         p("状态栏", "Status bar");
         p("单指从底边左半向上滑", "One finger swipe up from the left half of the bottom edge");
         p("单指从底边右半向上滑", "One finger swipe up from the right half of the bottom edge");

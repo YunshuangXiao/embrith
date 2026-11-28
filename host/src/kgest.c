@@ -21,16 +21,16 @@
  *   G_CORNER_TR / G_CORNER_BL / G_CORNER_BR   one finger, hold 2 s in a corner   default none
  *   More gestures, in the style of KOReader (all default none):
  *   G_TAP_TL / _TR / _BL / _BR     one finger, short tap in a corner        G_DTAP_TL / _TR / _BL / _BR   double tap in a corner
- *   G_EDGE_T_L                     one finger, swipe down from the top edge, left half                  default none
  *   G_EDGE_L_UP / _L_DOWN / _R_UP / _R_DOWN   one finger, swipe up or down along the left or right edge (starts within EDGE_SIDE_PX of it)
  *   light_adjust / warm_adjust on these and on G_SWIPE2_VL / _VR change the level while the fingers move (the amount follows swipe_delta)
  *   G_PINCH_IN / G_PINCH_OUT       two fingers, pinch together / spread apart
  *   G_SWIPE2_NE / _NW / _SE / _SW  two fingers, diagonal swipe
  *   FIXED (like iOS, not configurable, always on): one finger from the top edge, right half, swipe down = status panel;
+ *                                                  one finger from the top edge, left half, swipe down = full refresh (the same as the refresh action: ctl/clear, for a panel that stays black);
  *                                                  one finger from the bottom edge, swipe up = left half home (HOMEPAGE key), right half back (BACK key)
  *   FIXED: one finger, hold 3 s in the top left corner = leave Android (works even when GESTURES=0)
  * Actions: none clear invert back home light_toggle light_adjust warm_adjust wifi_toggle statusbar menu screenshot lock page_next page_prev light_max light_min warm_max warm_min app_switch, and the ids of the action table of the launcher (Actions.java: refresh sleep open_settings light_set light_inc light_dec warm_set warm_inc warm_dec, the rest go to ctl/act for host/ui/ctl.sh) with their argument in <key>_ARG (lock = sleep: ctl/sleep; the power key and the magnetic cover are powerd events, not read here)
- * GESTURES=0 in ctl/conf switches all the configurable gestures off. The fixed ones stay on: the top edge swipe down in the right half (status panel),
+ * GESTURES=0 in ctl/conf switches all the configurable gestures off. The fixed ones stay on: the top edge swipe down (right half status panel, left half full refresh),
  * the bottom edge swipe up (left half home, right half back), the two diagonal corners (screenshot) and the 3 s hold in the top left corner (leave Android).
  *
  * It also creates a virtual keyboard "embrith-keys" (BACK, HOME, MENU, volume keys) through /dev/uinput; the launcher script
@@ -261,7 +261,6 @@ static const char* live_prop;
 static int last_corner = -1;                    /* corner of the last one-finger tap (0 TL, 1 TR, 2 BL, 3 BR), -1 none */
 static long long last_tap_ms;
 static int side_l, side_r;                      /* set at the start of a touch: an action is bound to a swipe along the left / right edge */
-static int top_l;                               /* set at the start of a touch: an action is bound to G_EDGE_T_L (swipe down from the top edge, left half) */
 
 static int isqrt(long v) { long r = 0; while ((r + 1) * (r + 1) <= v) r++; return (int)r; }
 static int pair_dist(void) {
@@ -356,7 +355,7 @@ static void release_eval(long long now) {
 /* single finger from the bottom edge: decided at release, needs the first and last position of that finger */
 static int last_x, last_y, first_x, first_y;
 #define EDGE_BOT_PX 30     /* the fixed swipe up (left half home, right half back) must start this close to the bottom edge, so that a swipe up inside an app does not count */
-#define EDGE_TOP_PX 30     /* the same for the swipe down at the top edge (right half: fixed status bar, left half: G_EDGE_T_L) */
+#define EDGE_TOP_PX 30     /* the same for the swipe down at the top edge (right half: fixed status bar, left half: fixed full refresh) */
 
 /* one finger: a swipe up or down along the left or right edge (first_x in the edge zone); runs the action when one is bound. */
 static int side_swipe(int dyy) {
@@ -449,7 +448,6 @@ static void process_syn(long long now) {
         int g = conf_int("GESTURES", 1);
         side_l = g && (bound("G_EDGE_L_UP") || bound("G_EDGE_L_DOWN"));
         side_r = g && (bound("G_EDGE_R_UP") || bound("G_EDGE_R_DOWN"));
-        top_l = g && bound("G_EDGE_T_L");
     }
     /* the first position of the finger may arrive in a later report than the tracking id: y0 is -1 until then, and -1 must not count as the top edge */
     if (in_session && first_y < 0) for (int i = 0; i < 16; i++) if (sl[i].on && sl[i].y0 >= 0) { first_x = sl[i].x0; first_y = sl[i].y0; }
@@ -476,10 +474,10 @@ static void process_syn(long long now) {
         if (maxf == 1 && !fired) {
             int dyy = last_y - first_y, dxx = last_x - first_x; if (dxx < 0) dxx = -dxx;
             if (first_y >= g_panel_h - EDGE_BOT_PX && dyy <= -150 && dxx < 200) { write_hint('u'); if (first_x < g_panel_w / 2) { printf("action: home (bottom edge swipe up, left half, fixed)\n"); key_tap(KEY_HOMEPAGE); } else { printf("action: back (bottom edge swipe up, right half, fixed)\n"); key_tap(KEY_BACK); } }
-            else if (first_y >= 0 && first_y <= EDGE_TOP_PX && dyy >= 150 && dxx < 200 && (first_x >= g_panel_w / 2 || top_l)) {
+            else if (first_y >= 0 && first_y <= EDGE_TOP_PX && dyy >= 150 && dxx < 200) {
                 write_hint('u');
                 if (first_x >= g_panel_w / 2) { printf("action: statusbar (top edge swipe down, right half, fixed)\n"); touch_file("statusbar"); }
-                else run_action("G_EDGE_T_L", "none", 0, 0, "top edge swipe down, left half");
+                else { printf("action: full refresh (top edge swipe down, left half, fixed)\n"); touch_file("clear"); }
             }
             else if (side_swipe(dyy)) write_hint('u');
             else { corner_tap(now); turn_hint(first_x, last_x, dyy < 0 ? -dyy : dyy); }
@@ -551,12 +549,12 @@ static void vt_flush(int fd) {
     vt_slot = vt_src; vt_nb = 0;
 }
 
-/* 1: the touch started in the top edge zone (swipe down: right half = status bar, left half = G_EDGE_T_L when bound), -1: in the bottom edge zone (swipe up = back), 2 / 3: in the left / right edge zone while an action is bound to it, 0: elsewhere or not known yet.
+/* 1: the touch started in the top edge zone (swipe down: right half = status bar, left half = full refresh), -1: in the bottom edge zone (swipe up = back), 2 / 3: in the left / right edge zone while an action is bound to it, 0: elsewhere or not known yet.
  * Same zones and distances as the release check in process_syn. */
 static int edge_zone(void) {
     if (first_y < 0) return 0;
     if (first_y >= g_panel_h - EDGE_BOT_PX) return -1;
-    if (first_y <= EDGE_TOP_PX && (first_x >= g_panel_w / 2 || top_l)) return 1;
+    if (first_y <= EDGE_TOP_PX) return 1;
     if (side_l && first_x <= EDGE_SIDE_PX) return 2;
     if (side_r && first_x >= g_panel_w - EDGE_SIDE_PX) return 3;
     return 0;

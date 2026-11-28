@@ -44,7 +44,6 @@ public class GestureActivity extends Activity {
         { "G_EDGE_L_DOWN", "沿左边缘下滑", "none", "3", null },
         { "G_EDGE_R_UP", "沿右边缘上滑", "none", "3", "右边缘" },
         { "G_EDGE_R_DOWN", "沿右边缘下滑", "none", "3", null },
-        { "G_EDGE_T_L", "顶边左半下滑", "none", "3", "顶边" },
     };
     private static final String[] CAT_NOTE = {
         null,
@@ -97,6 +96,7 @@ public class GestureActivity extends Activity {
         Ui.caption(body, "固定手势(不可改)");
         g = Ui.addGroup(body);
         Ui.add(g, Ui.row(this, "单指从顶边右半向下滑", "下拉面板", null));
+        Ui.add(g, Ui.row(this, "单指从顶边左半向下滑", "全屏刷新", null));
         Ui.add(g, Ui.row(this, "单指从底边左半向上滑", "回到桌面", null));
         Ui.add(g, Ui.row(this, "单指从底边右半向上滑", "返回", null));
         Ui.add(g, Ui.row(this, "单指按住左上角 3 秒", "重启或退出菜单", null));
@@ -147,7 +147,7 @@ public class GestureActivity extends Activity {
 
     /** The gestures that give the steps of a swipe to kgest (a vertical swipe of two fingers, a swipe along an edge): only these offer the *_adjust actions. */
     private static boolean hasSteps(String key) {
-        return key.startsWith("G_SWIPE2_V") || (key.startsWith("G_EDGE_") && !"G_EDGE_T_L".equals(key));
+        return key.startsWith("G_SWIPE2_V") || key.startsWith("G_EDGE_");
     }
 
     /** The action of a gesture (key = the action, key_ARG = its argument), with the argument if it has one. An old id with a fixed level becomes the action with that argument. */
