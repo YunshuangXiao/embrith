@@ -69,6 +69,7 @@ enum { WFM_DU = 0, WFM_A2 = 1, WFM_AUTO = 2 };
 struct conf {
     double   contrast;
     int      color;
+    int      color_style;             /* id of a style in color_styles[] (0 = standard); only used while color is on */
     int      dither, local_wfm, invert, gestures;
     unsigned settle_ms, fast_ms;
     unsigned scroll_ms;               /* like fast_ms, for a big band declared UI by a swipe (ctl/turn u): frames closer than this are a scroll (black/white waveform, one merged refresh, gray clean-up when quiet) */
@@ -85,7 +86,7 @@ struct conf {
     int conf_ver;                     /* 2 since 1.1.0.03 (default FLASH_ONLY=0); 0 = file from before */
 };
 static void conf_defaults(struct conf* c) {
-    c->color = 0; c->contrast = 1.3; c->dither = 1; c->local_wfm = WFM_DU; c->invert = 0; c->gestures = 1;
+    c->color = 0; c->color_style = 0; c->contrast = 1.3; c->dither = 1; c->local_wfm = WFM_DU; c->invert = 0; c->gestures = 1;
     c->settle_ms = 200; c->fast_ms = 250; c->scroll_ms = 900;
     c->flash_every = 6; c->ui_pct = 10; c->page_anim = 1; c->anim_steps = 12; c->anim_img_pct = 20; c->anim_dir = 2; c->flash_only = 0; c->conf_ver = 0; c->sleep_min = 10; c->page_wfm = 0; c->white_at = 224; c->nextra = 0;
 }
@@ -93,6 +94,7 @@ static const char* wfm_name(int w) { return w == WFM_A2 ? "a2" : w == WFM_AUTO ?
 
 static int conf_known(struct conf* c, const char* key, const char* val) {
     if (!strcmp(key, "COLOR")) c->color = atoi(val) != 0;
+    else if (!strcmp(key, "COLOR_STYLE")) { int v = atoi(val); c->color_style = v < 0 || v > 99 ? 0 : v; }
     else if (!strcmp(key, "CONTRAST")) { double g = atof(val); c->contrast = g < 1.0 ? 1.0 : g > 2.5 ? 2.5 : g; }
     else if (!strcmp(key, "DITHER")) c->dither = atoi(val) != 0;
     else if (!strcmp(key, "INVERT")) c->invert = atoi(val) != 0;
@@ -145,7 +147,7 @@ static void conf_save(const struct conf* c, const char* path, mode_t mode) {
             c->contrast, c->dither, wfm_name(c->local_wfm), c->invert, c->gestures, c->settle_ms, c->fast_ms, c->scroll_ms, c->flash_every, c->ui_pct, c->flash_only,
             c->page_anim, c->anim_steps, c->anim_img_pct, c->anim_dir,
             c->page_wfm == 2 ? "reagl" : c->page_wfm ? "gl16" : "gc16", c->sleep_min, c->white_at);
-    fprintf(f, "COLOR=%d\n", c->color);
+    fprintf(f, "COLOR=%d\nCOLOR_STYLE=%d\n", c->color, c->color_style);
     for (int k = 0; k < c->nextra; k++) fprintf(f, "%s\n", c->extra[k]);
     fflush(f); fsync(fileno(f));          /* display.conf is on the Kindle's user storage: survive a power loss / hard reset */
     fclose(f);
@@ -183,6 +185,7 @@ static void rect_union(struct rect* a, const struct rect* b) {
 static unsigned fb_bytes = 1;
 static const uint8_t *rgb_plane;
 static int color_enabled;
+static int color_style;
 static void put_gray(uint8_t *row, unsigned x, uint8_t v) {
     if (fb_bytes == 1) row[x] = v;
     else { uint8_t *p = row + (size_t)x * 4; p[0] = p[1] = p[2] = v; p[3] = 255; }
@@ -190,10 +193,91 @@ static void put_gray(uint8_t *row, unsigned x, uint8_t v) {
 static void copy_gray(uint8_t *dst, const uint8_t *src, unsigned count) {
     for (unsigned x = 0; x < count; ++x) put_gray(dst, x, src[x]);
 }
+static uint8_t px_gray(const uint8_t *p) { return (uint8_t)((p[0] * 77u + p[1] * 150u + p[2] * 29u) >> 8); }   /* same weights as the HWC */
+
+/* ---------------------------------------------------------------- color styles
+ * One function per style, each with its own constants and nothing shared but the small helpers below. color_styles[] is the only place
+ * that lists them: blit() looks a style up by id, and the same table is published to the settings page (ctl/color_styles), so a new
+ * style is one function and one table line. Gray pixels (text, gray pictures) must pass through bit for bit (the tint of retro is the
+ * one deliberate exception, and it leaves pure black and white alone). */
+typedef void (*style_fn)(uint8_t *dst, const uint8_t *src, unsigned count);
+static uint8_t clamp8(int v) { return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); }
+/* 0 for a gray pixel, 255 for a clearly colored one */
+static int chroma_w(const uint8_t *p) {
+    int mx = p[0] > p[1] ? (p[0] > p[2] ? p[0] : p[2]) : (p[1] > p[2] ? p[1] : p[2]);
+    int mn = p[0] < p[1] ? (p[0] < p[2] ? p[0] : p[2]) : (p[1] < p[2] ? p[1] : p[2]);
+    int w = (mx - mn) * 4;
+    return w > 255 ? 255 : w;
+}
+static int qstep(int d, int step) { int h = step / 2; return (d >= 0 ? (d + h) / step : -((-d + h) / step)) * step; }
+/* put the pixel at luma y after a clamp has moved it */
+static void keep_luma(uint8_t *o, int y) {
+    int back = y - ((o[0] * 77 + o[1] * 150 + o[2] * 29) >> 8);
+    if (back) { o[0] = clamp8(o[0] + back); o[1] = clamp8(o[1] + back); o[2] = clamp8(o[2] + back); }
+}
+
+/* vivid: chroma x2.5 */
+static void style_vivid(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y = px_gray(src);
+        dst[0] = clamp8(y + (((src[0] - y) * 640) >> 8)); dst[1] = clamp8(y + (((src[1] - y) * 640) >> 8)); dst[2] = clamp8(y + (((src[2] - y) * 640) >> 8));
+        keep_luma(dst, y); dst[3] = src[3];
+    }
+}
+/* soft: chroma x0.35, colored pixels lifted towards white (pastel) */
+static void style_soft(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y0 = px_gray(src), y = y0 + ((((255 - y0) * 56) >> 8) * chroma_w(src) >> 8);
+        dst[0] = clamp8(y + (((src[0] - y0) * 90) >> 8)); dst[1] = clamp8(y + (((src[1] - y0) * 90) >> 8)); dst[2] = clamp8(y + (((src[2] - y0) * 90) >> 8));
+        keep_luma(dst, y); dst[3] = src[3];
+    }
+}
+/* retro: chroma x0.47, colored pixels lifted a little, warm tint (red up, blue down) weighted to the mid-tones */
+static void style_retro(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y0 = px_gray(src), y = y0 + ((((255 - y0) * 28) >> 8) * chroma_w(src) >> 8);
+        dst[0] = clamp8(y + (((src[0] - y0) * 120) >> 8)); dst[1] = clamp8(y + (((src[1] - y0) * 120) >> 8)); dst[2] = clamp8(y + (((src[2] - y0) * 120) >> 8));
+        keep_luma(dst, y);
+        int w = (y * (255 - y)) >> 6;
+        dst[0] = clamp8(dst[0] + ((28 * w) >> 8)); dst[2] = clamp8(dst[2] - ((36 * w) >> 8)); dst[3] = src[3];
+    }
+}
+/* comic: chroma x2.7 in steps of 64, the luma of colored pixels in 5 levels (flat color areas) */
+static void style_comic(uint8_t *dst, const uint8_t *src, unsigned n) {
+    for (unsigned x = 0; x < n; ++x, src += 4, dst += 4) {
+        int y0 = px_gray(src), y = chroma_w(src) >= 128 ? (y0 + 25) / 51 * 51 : y0;
+        dst[0] = clamp8(y + qstep(((src[0] - y0) * 700) >> 8, 64)); dst[1] = clamp8(y + qstep(((src[1] - y0) * 700) >> 8, 64)); dst[2] = clamp8(y + qstep(((src[2] - y0) * 700) >> 8, 64));
+        keep_luma(dst, y); dst[3] = src[3];
+    }
+}
+
+struct color_style { int id; const char *name; style_fn row; };   /* row NULL = the plane is copied as it is */
+static const struct color_style color_styles[] = {
+    {0, "标准", NULL},
+    {1, "鲜艳", style_vivid},
+    {2, "柔和", style_soft},
+    {3, "复古", style_retro},
+    {4, "漫画", style_comic},
+};
+static style_fn color_style_fn(int id) {
+    for (unsigned i = 0; i < sizeof color_styles / sizeof color_styles[0]; i++) if (color_styles[i].id == id) return color_styles[i].row;
+    return NULL;
+}
+/* ctl/color_styles: one "id<TAB>name" line per style, for the settings page */
+static void publish_color_styles(const char *path) {
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    for (unsigned i = 0; i < sizeof color_styles / sizeof color_styles[0]; i++) fprintf(f, "%d\t%s\n", color_styles[i].id, color_styles[i].name);
+    fclose(f); chmod(path, 0644);
+}
 
 static void blit(uint8_t* fb, unsigned fbstride, const uint8_t* src, const struct rect* r, int dither) {
     if (color_enabled && rgb_plane && fb_bytes == 4) {
-        for (unsigned y=r->y;y<r->y+r->h;++y) memcpy(fb+(size_t)y*fbstride+(size_t)r->x*4,rgb_plane+((size_t)y*g_panel_w+r->x)*4,(size_t)r->w*4);
+        style_fn sf = color_style_fn(color_style);
+        for (unsigned y=r->y;y<r->y+r->h;++y) {
+            uint8_t *d = fb+(size_t)y*fbstride+(size_t)r->x*4; const uint8_t *s = rgb_plane+((size_t)y*g_panel_w+r->x)*4;
+            if (sf) sf(d, s, r->w); else memcpy(d, s, (size_t)r->w*4);
+        }
         return;
     }
     for (unsigned y = r->y; y < r->y + r->h; y++) {
@@ -441,6 +525,7 @@ struct mtk_marker { uint32_t update_marker, collision_test; };
 #define MTK_WFM_GL16 3u
 #define MTK_WFM_REAGL 4u
 #define MTK_WFM_A2 6u
+static int g_force_partial;        /* 1 while the soft keyboard is up on a color panel: no update is promoted to a full-mode (flashing) one */
 static int g_fbfd = -1;
 static int g_direct = -1;          /* -1 not tried yet, 1 works, 0 failed or disabled (fbink is used) */
 static uint32_t g_marker;
@@ -454,7 +539,7 @@ static int mtk_update_region(const struct rect* r, const char* mode, int flash) 
     if (x + w > g_panel_w) w = g_panel_w - x;
     if (y + h > g_panel_h) h = g_panel_h - y;
     if (w <= 1 || h <= 1) return 1;                 /* tiny regions may upset the driver (KOReader skips them too) */
-    unsigned wfm = fb_bytes == 4 ? 257u : mtk_wfm(mode);
+    unsigned wfm = fb_bytes == 4 ? (!strcmp(mode, "DU") ? MTK_WFM_DU : 257u) : mtk_wfm(mode);
     // /* like KOReader: a flashing update waits until the previous one was submitted; GC16, REAGL and a full-screen flash wait until it is done */
     // if (g_marker && flash) { uint32_t m = g_marker; ioctl(g_fbfd, MTK_WAIT_SUBMISSION, &m); }
     // if (g_marker && (wfm == MTK_WFM_REAGL || wfm == MTK_WFM_GC16 || (flash && w == g_panel_w && h == g_panel_h))) {
@@ -464,7 +549,7 @@ static int mtk_update_region(const struct rect* r, const char* mode, int flash) 
     struct mtk_update u; memset(&u, 0, sizeof u);
     u.update_region.top = y; u.update_region.left = x; u.update_region.width = w; u.update_region.height = h;
     u.waveform_mode = wfm;
-    u.update_mode = (flash || (fb_bytes == 4 && w == g_panel_w && h == g_panel_h) || wfm == MTK_WFM_REAGL) ? 1 : 0;     /* REAGL is always a full-mode update: it drives every pixel and cleans the ghosts, without a visible flash */
+    u.update_mode = (flash || (fb_bytes == 4 && !g_force_partial && w == g_panel_w && h == g_panel_h) || wfm == MTK_WFM_REAGL) ? 1 : 0;     /* REAGL is always a full-mode update: it drives every pixel and cleans the ghosts, without a visible flash */
     if (++g_marker == 0) g_marker = 1;
     u.update_marker = g_marker;
     u.temp = 4096;                                  /* TEMP_USE_AMBIENT */
@@ -582,7 +667,7 @@ static int reap_fbink(void) {
     return changed;
 }
 
-/* ---- screenshot: the last frame Android drew, as an 8-bit gray PNG. Stored (uncompressed) deflate blocks, so no zlib is needed. ---- */
+/* ---- screenshot: the last frame Android drew, as an 8-bit gray PNG, or an 8-bit RGB PNG when the color plane is given. Stored (uncompressed) deflate blocks, so no zlib is needed. ---- */
 static uint32_t crc_tab[256];
 static uint32_t crc_run(uint32_t c, const uint8_t* p, size_t n) {
     if (!crc_tab[1]) for (uint32_t i = 0; i < 256; i++) { uint32_t v = i; for (int k = 0; k < 8; k++) v = (v & 1) ? 0xedb88320u ^ (v >> 1) : v >> 1; crc_tab[i] = v; }
@@ -598,11 +683,18 @@ static int png_chunk(FILE* f, const char* type, const uint8_t* d, uint32_t n) {
     put32(b, c ^ 0xffffffffu);
     return fwrite(b, 1, 4, f) == 4 ? 0 : -1;
 }
-static int save_png(const char* path, const uint8_t* g, unsigned w, unsigned h) {
-    size_t rawn = (size_t)(w + 1) * h, nblk = (rawn + 65534) / 65535, zn = 2 + nblk * 5 + rawn + 4;
+static int save_png(const char* path, const uint8_t* g, const uint8_t* rgba, unsigned w, unsigned h) {
+    unsigned bp = rgba ? 3 : 1;   /* bytes per pixel of the PNG */
+    size_t rawn = (size_t)(w * bp + 1) * h, nblk = (rawn + 65534) / 65535, zn = 2 + nblk * 5 + rawn + 4;
     uint8_t* raw = malloc(rawn); uint8_t* z = malloc(zn);
     if (!raw || !z) { free(raw); free(z); return -1; }
-    for (unsigned y = 0; y < h; y++) { raw[(size_t)y * (w + 1)] = 0; memcpy(raw + (size_t)y * (w + 1) + 1, g + (size_t)y * w, w); }
+    for (unsigned y = 0; y < h; y++) {
+        uint8_t* row = raw + (size_t)y * (w * bp + 1);
+        row[0] = 0;
+        if (!rgba) { memcpy(row + 1, g + (size_t)y * w, w); continue; }
+        const uint8_t* q = rgba + (size_t)y * w * 4;
+        for (unsigned x = 0; x < w; x++, q += 4) { row[1 + x * 3] = q[0]; row[2 + x * 3] = q[1]; row[3 + x * 3] = q[2]; }
+    }
     size_t o = 0; z[o++] = 0x78; z[o++] = 0x01;
     for (size_t i = 0; i < rawn; i += 65535) {
         size_t n = rawn - i < 65535 ? rawn - i : 65535;
@@ -612,7 +704,7 @@ static int save_png(const char* path, const uint8_t* g, unsigned w, unsigned h) 
     uint32_t a = 1, s2 = 0;
     for (size_t i = 0; i < rawn; i++) { a = (a + raw[i]) % 65521; s2 = (s2 + a) % 65521; }
     put32(z + o, (s2 << 16) | a); o += 4;
-    uint8_t ih[13] = { 0 }; put32(ih, w); put32(ih + 4, h); ih[8] = 8;
+    uint8_t ih[13] = { 0 }; put32(ih, w); put32(ih + 4, h); ih[8] = 8; ih[9] = rgba ? 2 : 0;
     char tmp[420]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
     FILE* f = fopen(tmp, "wb"); int rc = -1;
     if (f) {
@@ -631,11 +723,11 @@ static int save_png(const char* path, const uint8_t* g, unsigned w, unsigned h) 
 #define BAR_Y (g_panel_h - 230)   /* near the bottom, 230 px above the edge (make-assets.py keeps the name clear of it) */
 static int bar_x0, bar_w;   /* same width as the visible part of the picture (splash_bounds); the defaults are set in main */
 /* the visible width of the logo: the columns that have dark pixels above the bar. Without a picture the default stays. */
-static void splash_bounds(const uint8_t* img) {
+static void splash_bounds(const uint8_t* img, unsigned bpp) {
     int minx = g_panel_w, maxx = -1;
     for (int y = 0; y < BAR_Y - 8; y++) {
-        const uint8_t* row = img + (size_t)y * g_panel_w;
-        for (int x = 0; x < g_panel_w; x++) if (row[x] < 0xe0) { if (x < minx) minx = x; if (x > maxx) maxx = x; }
+        const uint8_t* row = img + (size_t)y * g_panel_w * bpp;
+        for (int x = 0; x < g_panel_w; x++) if ((bpp == 1 ? row[x] : px_gray(row + (size_t)x * 4)) < 0xe0) { if (x < minx) minx = x; if (x > maxx) maxx = x; }
     }
     if (maxx - minx >= 100) { bar_x0 = minx; bar_w = maxx - minx + 1; }
 }
@@ -659,13 +751,58 @@ static void splash_bar(uint8_t* fb, unsigned stride, int pct) {
         }
     }
 }
-static uint8_t* load_raw(const char* path) {        /* a full-screen 8-bit gray picture of exactly the panel size, else it is ignored */
+/* a full-screen picture: 8-bit gray (*bpp = 1) or RGBA (*bpp = 4, R G B A). The file starts with a 20 byte header: "EMBIMG1" and a zero byte, then width, height and bytes per pixel as
+ * three 32-bit little endian numbers, then the pixels. A picture of another size than the panel is scaled to fit (nearest neighbour, the aspect ratio is kept) and centered on a white
+ * ground, so the same picture works on every panel. A file without the header is accepted only when its size is exactly the panel size (gray or RGBA), else it is ignored. */
+static unsigned le32(const unsigned char* p) { return (unsigned)p[0] | (unsigned)p[1] << 8 | (unsigned)p[2] << 16 | (unsigned)p[3] << 24; }
+static uint8_t* load_raw(const char* path, unsigned* bpp) {
     if (!path) return NULL;
-    struct stat st; if (stat(path, &st) != 0 || (unsigned long long)st.st_size != (unsigned long long)g_panel_w * g_panel_h) return NULL;
     FILE* f = fopen(path, "rb"); if (!f) return NULL;
-    uint8_t* b = malloc((size_t)g_panel_w * g_panel_h);
-    if (b && fread(b, 1, (size_t)g_panel_w * g_panel_h, f) != (size_t)g_panel_w * g_panel_h) { free(b); b = NULL; }
-    fclose(f); return b;
+    struct stat st; if (fstat(fileno(f), &st) != 0) { fclose(f); return NULL; }
+    unsigned long long sz = (unsigned long long)st.st_size, n1 = (unsigned long long)g_panel_w * g_panel_h, off = 0;
+    unsigned sw = g_panel_w, sh = g_panel_h, sb = 0;
+    unsigned char h[20];
+    if (sz >= 20 && fread(h, 1, 20, f) == 20 && !memcmp(h, "EMBIMG1", 8)) {
+        sw = le32(h + 8); sh = le32(h + 12); sb = le32(h + 16); off = 20;
+        if (!sw || !sh || sw > 8192 || sh > 8192 || (sb != 1 && sb != 4) || sz != off + (unsigned long long)sw * sh * sb) { fclose(f); return NULL; }
+    } else {
+        sb = sz == n1 ? 1 : sz == n1 * 4 ? 4 : 0;
+        if (!sb) { fclose(f); return NULL; }
+    }
+    size_t isz = (size_t)sw * sh * sb;
+    uint8_t* b = malloc(isz);
+    if (!b || fseek(f, (long)off, SEEK_SET) != 0 || fread(b, 1, isz, f) != isz) { free(b); fclose(f); return NULL; }
+    fclose(f);
+    *bpp = sb;
+    if (sw == g_panel_w && sh == g_panel_h) return b;
+    uint8_t* o = malloc((size_t)n1 * sb);
+    if (!o) { free(b); return NULL; }
+    memset(o, 0xff, (size_t)n1 * sb);   /* white ground (an RGBA white is opaque) */
+    unsigned dw, dh;
+    if ((unsigned long long)g_panel_w * sh <= (unsigned long long)g_panel_h * sw) { dw = g_panel_w; dh = (unsigned)((unsigned long long)sh * g_panel_w / sw); }
+    else { dh = g_panel_h; dw = (unsigned)((unsigned long long)sw * g_panel_h / sh); }
+    if (!dw) dw = 1;
+    if (!dh) dh = 1;
+    unsigned ox = (g_panel_w - dw) / 2, oy = (g_panel_h - dh) / 2;
+    for (unsigned y = 0; y < dh; y++) {
+        unsigned sy = (unsigned)((unsigned long long)y * sh / dh);
+        for (unsigned x = 0; x < dw; x++) {
+            unsigned sx = (unsigned)((unsigned long long)x * sw / dw);
+            memcpy(o + ((size_t)(oy + y) * g_panel_w + ox + x) * sb, b + ((size_t)sy * sw + sx) * sb, sb);
+        }
+    }
+    free(b);
+    return o;
+}
+/* draws a loaded picture over the whole frame buffer; an RGBA picture keeps its colors only on a color panel with color switched on */
+static void draw_raw(uint8_t* fb, unsigned fbstride, const uint8_t* img, unsigned bpp, int color) {
+    for (unsigned y = 0; y < g_panel_h; y++) {
+        uint8_t* dst = fb + (size_t)y * fbstride;
+        const uint8_t* src = img + (size_t)y * g_panel_w * bpp;
+        if (bpp == 1) copy_gray(dst, src, g_panel_w);
+        else if (color && fb_bytes == 4) memcpy(dst, src, (size_t)g_panel_w * 4);
+        else for (unsigned x = 0; x < g_panel_w; ++x) put_gray(dst, x, px_gray(src + (size_t)x * 4));
+    }
 }
 static int read_int_file(const char* path, int def) {
     FILE* f = fopen(path, "r"); if (!f) return def;
@@ -761,6 +898,7 @@ int main(int argc, char** argv) {
     unlink(ctlclear); unlink(ctlfreeze);
     { char cap[300]; snprintf(cap,sizeof cap,"%s/color_supported",ctl);
       FILE *f=fopen(cap,"w"); if(f) { fprintf(f,"%d\n",color_supported); fclose(f); chmod(cap,0644); } }
+    { char sty[300]; snprintf(sty,sizeof sty,"%s/color_styles",ctl); if (color_supported) publish_color_styles(sty); else unlink(sty); }
     conf_save(&cf, ctlconf, 0666);
     long long conf_mt = conf_stamp(ctlconf);
 
@@ -845,17 +983,18 @@ int main(int argc, char** argv) {
     unlink(ctlprog);
     /* "returning to Kindle" page: embrith.sh creates ctl/exiting as the first step of leaving Android. The page is drawn at once and stays
      * on the panel (the Kindle UI repaints it when it is back); the old Kindle page is NOT restored over it. */
-    uint8_t* exitpage = load_raw(exit_file); int exiting = 0; double last_exitcheck = 0;
+    unsigned exit_bpp = 1, restart_bpp = 1, splash_bpp = 1;
+    uint8_t* exitpage = load_raw(exit_file, &exit_bpp); int exiting = 0; double last_exitcheck = 0;
     char ctlexiting[300]; snprintf(ctlexiting, sizeof ctlexiting, "%s/exiting", ctl);
     unlink(ctlexiting);
     /* "restarting" page: ctl/restarting is created when a restart is requested from Android. Same handling as the exit page. */
-    uint8_t* restartpage = load_raw(restart_file);
+    uint8_t* restartpage = load_raw(restart_file, &restart_bpp);
     char ctlrestarting[300]; snprintf(ctlrestarting, sizeof ctlrestarting, "%s/restarting", ctl);
     unlink(ctlrestarting);
-    splash = load_raw(splash_file);
+    splash = load_raw(splash_file, &splash_bpp);
     if (splash) {
-        for (unsigned y = 0; y < g_panel_h; y++) copy_gray(fb + (size_t)y * fbstride, splash + (size_t)y * g_panel_w, g_panel_w);
-        splash_bounds(splash);
+        draw_raw(fb, fbstride, splash, splash_bpp, cf.color);
+        splash_bounds(splash, splash_bpp);
         splash_bar(fb, fbstride, 0);
         refresh_region(&full, "GC16", 1);
         splash_active = 1; splash_pct = 0; splash_t0 = now_ms(); last_prog = splash_t0; repaint = 0;
@@ -864,22 +1003,23 @@ int main(int argc, char** argv) {
     unsigned n_fast = 0, n_slow = 0, n_settle = 0, n_local = 0, n_clear = 0, n_flash = 0, retries = 0;
     unsigned pages = 0; double last_page = -10000; int fo_pending = 0; double last_flash = -10000;
     int ov_open = 0; struct rect ov_bars[MAXBANDS + 1]; int ov_nbars = 0;
-    unsigned kbd_h = 0; double kbd_t = -10000;
+    unsigned kbd_h = 0; double kbd_t = -10000; int kb_was = 0;
+    double repaint_hold = 0; int color_flip = 0;   /* a change of the look (contrast, ...) is repainted only when it has been quiet for 500 ms; a switch of color mode needs the full-mode update */
     struct rect torn_r = {0, 0, 0, 0}; int torn_have = 0;
     g_prev = calloc((size_t)g_panel_w * g_panel_h, 1);
 
-    color_enabled = cf.color;
+    color_enabled = cf.color; color_style = cf.color_style;
     while (!g_stop) {
         double t = now_ms();
         if (reap_fbink() && !repaint) repaint = 2;          /* a refresh was lost: the next variant starts with a full flashing redraw */
         if ((exitpage || restartpage) && !exiting && t - last_exitcheck >= 100) {
             last_exitcheck = t;
-            const uint8_t* pg = NULL;
-            if (exitpage && access(ctlexiting, F_OK) == 0) pg = exitpage;
-            else if (restartpage && access(ctlrestarting, F_OK) == 0) pg = restartpage;
+            const uint8_t* pg = NULL; unsigned pg_bpp = 1;
+            if (exitpage && access(ctlexiting, F_OK) == 0) { pg = exitpage; pg_bpp = exit_bpp; }
+            else if (restartpage && access(ctlrestarting, F_OK) == 0) { pg = restartpage; pg_bpp = restart_bpp; }
             if (pg) {
                 exiting = 1; splash_active = 0;
-                for (unsigned y = 0; y < g_panel_h; y++) copy_gray(fb + (size_t)y * fbstride, pg + (size_t)y * g_panel_w, g_panel_w);
+                draw_raw(fb, fbstride, pg, pg_bpp, cf.color);
                 refresh_region(&full, "GC16", 1);
                 printf("exit page shown\n"); fflush(stdout);
             }
@@ -893,12 +1033,13 @@ int main(int argc, char** argv) {
             if (m && m != conf_mt) {
                 struct conf n = cf; conf_load(&n, ctlconf);
                 if (!color_supported) n.color = 0;
-                int look = n.color != cf.color || n.contrast != cf.contrast || n.invert != cf.invert || n.dither != cf.dither || (g_white && n.white_at != cf.white_at);
-                cf = n; color_enabled = cf.color; conf_mt = m; build_lut(&cf);
+                int look = n.color != cf.color || n.contrast != cf.contrast || n.invert != cf.invert || n.color_style != cf.color_style || n.dither != cf.dither || (g_white && n.white_at != cf.white_at);
+                int flip = n.color != cf.color;
+                cf = n; color_enabled = cf.color; color_style = cf.color_style; conf_mt = m; build_lut(&cf);
                 if (persist) conf_save(&cf, persist, 0644);
-                if (look) repaint = 1;               /* the screen has to be redrawn with the new table */
-                printf("conf: contrast %.1f dither %d local %s invert %d gestures %d flash-every %u flash-only %d\n",
-                       cf.contrast, cf.dither, wfm_name(cf.local_wfm), cf.invert, cf.gestures, cf.flash_every, cf.flash_only);
+                if (look) { repaint = 1; repaint_hold = t + 500; if (flip) color_flip = 1; }   /* the screen has to be redrawn with the new table */
+                printf("conf: contrast %.1f dither %d local %s invert %d gestures %d flash-every %u flash-only %d color %d style %d\n",
+                       cf.contrast, cf.dither, wfm_name(cf.local_wfm), cf.invert, cf.gestures, cf.flash_every, cf.flash_only, cf.color, cf.color_style);
             }
             {   /* ctl/white: written by the launcher when a chosen app comes to the front (1) or goes away (0) */
                 int w = 0; FILE* wf = fopen(ctlwhite, "r");
@@ -928,7 +1069,7 @@ int main(int argc, char** argv) {
                     strftime(ts, sizeof ts, "%Y%m%d_%H%M%S", &tmv);
                     mkdir(shots_dir, 0777);
                     snprintf(out, sizeof out, "%s/screenshot_%s.png", shots_dir, ts);
-                    printf("screenshot: %s %s\n", out, save_png(out, sdata, g_panel_w, g_panel_h) == 0 ? "saved" : "FAILED");
+                    printf("screenshot: %s %s\n", out, save_png(out, sdata, (color_enabled && rgb_plane && fb_bytes == 4) ? rgb_plane : NULL, g_panel_w, g_panel_h) == 0 ? "saved" : "FAILED");
                     repaint = 2;                          /* full flashing redraw, so that the user sees that a screenshot was taken */
                 }
             }
@@ -963,9 +1104,13 @@ int main(int argc, char** argv) {
         }
 
         /* ---- redraw everything: after a table change (grayscale refresh) or on request (flashing, removes ghosting) ---- */
-        if (repaint && !frozen && !(seq & 1)) {
+        if (repaint && !frozen && !(seq & 1) && (repaint == 2 || t >= repaint_hold)) {
             blit(fb, fbstride, sdata, &full, cf.dither); track(sdata, &full);
+            /* color panel, only the shades changed (contrast, invert, dither): a local-mode update of the whole panel, no flash. A switch of the
+             * color mode, or a clear that was asked for, keeps the full-mode update. */
+            g_force_partial = color_enabled && fb_bytes == 4 && repaint == 1 && !color_flip;
             refresh_region(&full, "GC16", repaint == 2);
+            g_force_partial = 0; color_flip = 0;
             if (repaint == 2) n_clear++;
             repaint = 0; settle_needed = 0; last_refresh = last_spawn = now_ms(); ov_open = 0;
             acked = seq; __atomic_store_n(&hdr->ack, acked, __ATOMIC_RELEASE);
@@ -982,8 +1127,62 @@ int main(int argc, char** argv) {
                 continue;
             }
             if (color_enabled && fb_bytes == 4) {
+                int kb_fast;      /* 1 while the keyboard stays up: its keys use the fast waveform; the frames where it appears or goes away use GC16 */
+                { unsigned h = kbd_height(ctlkbd); if (h) { kbd_h = h; kbd_t = t; } else if (t - kbd_t > 1000) kbd_h = 0; kb_fast = h != 0 && kb_was; kb_was = h != 0; }
+                if (kbd_h > 0) {
+                    /* soft keyboard up (ctl/kbd): only the pixels that really changed, as small local updates, never one for the whole panel
+                     * (that would flash). Inside the keyboard the black/white waveform, above it the usual one. No page turn animation. */
+                    struct rect kb_bands[MAXBANDS + 3];
+                    int nkb = split_dirty(sdata, &r, kb_bands);
+                    if (nkb == 0) { acked = seq; __atomic_store_n(&hdr->ack, acked, __ATOMIC_RELEASE); continue; }
+                    unsigned kb_top = g_panel_h - kbd_h;
+                    for (int i = 0, n0 = nkb; i < n0 && nkb < MAXBANDS + 3; i++)    /* a band across the top of the keyboard: one band above it, one inside */
+                        if (kb_bands[i].y + 8 < kb_top && kb_bands[i].y + kb_bands[i].h > kb_top + 8) {
+                            kb_bands[nkb] = kb_bands[i]; kb_bands[nkb].y = kb_top; kb_bands[nkb].h = kb_bands[i].y + kb_bands[i].h - kb_top;
+                            kb_bands[i].h = kb_top - kb_bands[i].y; nkb++;
+                        }
+                    for (int i = 0; i < nkb; i++) blit(fb, fbstride, sdata, &kb_bands[i], 0);
+                    if (__atomic_load_n(&hdr->seq, __ATOMIC_ACQUIRE) != seq) { retries++; continue; }     /* torn: g_prev is untouched, the bands are found again */
+                    g_force_partial = 1;
+                    for (int i = 0; i < nkb; i++) refresh_region(&kb_bands[i], kb_bands[i].y + 8 >= kb_top && kb_fast ? "DU" : "GC16", 0);
+                    g_force_partial = 0;
+                    for (int i = 0; i < nkb; i++) track(sdata, &kb_bands[i]);
+                    acked = seq; __atomic_store_n(&hdr->ack, acked, __ATOMIC_RELEASE);
+                    last_spawn = last_refresh = t; settle_needed = 0; continue;
+                }
+                if (r.w == g_panel_w && r.h == g_panel_h) {
+                    /* the whole window was invalidated, but a full-panel update flashes on the color panel: when little really changed (a slider, a
+                     * switch, a clock) only the changed bands are sent, as local updates. A page turn, or a change of more than 30% of the
+                     * panel, keeps the one update for the whole rectangle. */
+                    char lh = turn_hint(ctlturn);
+                    struct rect lb[MAXBANDS + 3];
+                    int nl = (lh == 'n' || lh == 'p' || lh == 'N' || lh == 'P') ? 0 : split_dirty(sdata, &r, lb);
+                    unsigned long la = 0;
+                    for (int i = 0; i < nl; i++) la += (unsigned long)lb[i].w * lb[i].h;
+                    if (nl > 0 && la * 100 < (unsigned long)g_panel_w * g_panel_h * 30) {
+                        for (int i = 0; i < nl; i++) blit(fb, fbstride, sdata, &lb[i], 0);
+                        if (__atomic_load_n(&hdr->seq, __ATOMIC_ACQUIRE) != seq) { retries++; continue; }
+                        g_force_partial = 1;
+                        for (int i = 0; i < nl; i++) refresh_region(&lb[i], "GC16", 0);
+                        g_force_partial = 0;
+                        for (int i = 0; i < nl; i++) track(sdata, &lb[i]);
+                        acked = seq; __atomic_store_n(&hdr->ack, acked, __ATOMIC_RELEASE);
+                        last_spawn = last_refresh = t; settle_needed = 0; continue;
+                    }
+                }
                 blit(fb,fbstride,sdata,&r,0);
                 if (__atomic_load_n(&hdr->seq,__ATOMIC_ACQUIRE)!=seq) { repaint=1; retries++; continue; }
+                {   /* diag: count non-gray pixels in the dirty rect of the RGBA plane, log every 10th frame */
+                    static unsigned color_diag_n;
+                    if ((color_diag_n++ % 10) == 0) {
+                        unsigned long nongray = 0, total = (unsigned long)r.w * r.h;
+                        for (unsigned y = r.y; y < r.y + r.h; ++y) {
+                            const uint8_t* q = rgb_plane + ((size_t)y * g_panel_w + r.x) * 4;
+                            for (unsigned x = 0; x < r.w; ++x, q += 4) if (q[0] != q[1] || q[1] != q[2]) nongray++;
+                        }
+                        printf("color diag: flags %u rect %ux%u+%u+%u nongray %lu of %lu\n", (unsigned)hdr->flags, r.w, r.h, r.x, r.y, nongray, total);
+                    }
+                }
                 char hint = turn_hint(ctlturn);
                 int animate = cf.page_anim && !g_noanim && !fresh_file(ctlnoswipe,1500) &&
                     (hint == 'n' || hint == 'p' || hint == 'N' || hint == 'P') &&

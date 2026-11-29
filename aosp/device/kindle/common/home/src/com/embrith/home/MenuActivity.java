@@ -213,7 +213,7 @@ public class MenuActivity extends Activity {
         if (tab == -1) { Dock.refresh(this, dockBar); applyWall(); }
         render();
         if (tab < 0 && cp != null) cp.start();
-        if (tab == -1 && homeBox != null) homeBox.area().update();
+        if (tab == -1 && homeBox != null) homeBox.refresh();
     }
 
     @Override
@@ -603,9 +603,6 @@ public class MenuActivity extends Activity {
             "过滤阈值\t灰度不小于这个数的颜色按纯白显示, 数字越小, 过滤的范围越大. "
             + "注意: 阈值太小时, 浅灰色的图片细节和浅色文字会一起被过滤成白色而看不见; 阈值对所有选中的应用共用, 没选中的应用不受影响. "
             + "建议先用默认值, 底色仍发灰就调小, 图片发白就调大.");
-        if ("1".equals(Ctl.text("color_supported"))) Ui.add(g, Ui.switchRow(this, "彩色显示（KC）", "1".equals(Ctl.get("COLOR", "0")), new Ui.OnToggle() {
-            @Override public void toggled(boolean on) { Ctl.set("COLOR", on ? "1" : "0"); }
-        }));
         Ui.add(g, Ui.nav(this, "色温设置", "", open(AmberScheduleActivity.class)));
         Ui.add(g, Ui.switchRow(this, "反色显示", "1".equals(Ctl.get("INVERT", "0")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Ctl.set("INVERT", on ? "1" : "0"); }
@@ -617,6 +614,8 @@ public class MenuActivity extends Activity {
         Ui.add(g, Ui.nav(this, "阅读背景过滤", wn == 0 ? "未开启" : wn + Ui.t(this, " 个应用"), open(WhiteAppsActivity.class)));
         Ui.add(g, choiceRow("过滤阈值", WHITE, WHITE_TEXT, null, "ctl", "WHITE_AT", "224",
             "灰度不小于这个数的浅色显示为纯白", Ctl.get("WHITE_AT", "224")));
+
+        colorGroup();
 
         g = section("屏幕刷新",
             "局部刷新\t局部刷新同 Kindle:只刷新变化的地方,翻页每隔几页整屏闪一次去残影.关闭局部刷新 = 整屏闪刷(兼容),每次变化都闪一次."
@@ -637,6 +636,41 @@ public class MenuActivity extends Activity {
             @Override public void onClick(View v) { editAnimSteps(); }
         });
         Ui.add(g, animRow);
+    }
+
+    // 显示: 彩色屏幕(Kindle Colorsoft)的全部选项. 色彩方案的列表由显示侧发布在 ctl/color_styles(每行 "编号 TAB 名称"), 这里不写死, 新增方案不用改这里
+    private void colorGroup() {
+        if (!"1".equals(Ctl.text("color_supported"))) return;
+        LinearLayout g = section("彩色屏幕",
+            "彩色显示\t打开后按彩色显示, 关闭则显示为灰度.",
+            "色彩方案\t选中后立即生效, 只在开启彩色显示时有效. 文字和灰度图不受方案影响.",
+            "主题色\t开关的打开状态, 选中项的标记, 对话框的按钮和输入框的颜色; 只在开启彩色显示时生效.",
+            "书库主题色\t书库里封面角标, 日历, 柱状图, 进度环和进度条的颜色. 默认跟随上面的主题色, 也可以单独设置; 只在开启彩色显示时生效.");
+        Ui.add(g, Ui.switchRow(this, "彩色显示", "1".equals(Ctl.get("COLOR", "0")), new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { Ctl.set("COLOR", on ? "1" : "0"); }
+        }));
+        java.util.List<String> st = Ctl.lines("color_styles");
+        if (st != null && !st.isEmpty()) {
+            String[] ids = new String[st.size()];
+            String[] text = new String[st.size()];
+            for (int i = 0; i < ids.length; i++) {
+                String[] kv = st.get(i).split("\t", 2);
+                ids[i] = kv[0].trim();
+                text[i] = kv.length > 1 ? kv[1].trim() : ids[i];
+            }
+            Ui.add(g, choiceRow("色彩方案", ids, text, null, "ctl", "COLOR_STYLE", ids[0],
+                "选中后立即生效; 只在开启彩色显示时有效", Ctl.get("COLOR_STYLE", ids[0])));
+        }
+        Ui.add(g, Ui.nav(this, "主题色", "", open(AccentActivity.class)));
+        Ui.add(g, Ui.nav(this, "书库主题色", "", new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MenuActivity.this, AccentActivity.class).putExtra("key", "lib_accent")); }
+        }));
+        Ui.add(g, Ui.nav(this, "打卡日历颜色", "", new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MenuActivity.this, AccentActivity.class).putExtra("key", "cal_check_accent")); }
+        }));
+        Ui.add(g, Ui.nav(this, "统计日历颜色", "", new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MenuActivity.this, AccentActivity.class).putExtra("key", "cal_heat_accent")); }
+        }));
     }
 
     private Ui.Row fontFileRow() {
@@ -753,6 +787,7 @@ public class MenuActivity extends Activity {
         verRow = Ui.row(this, "Embrith 版本", "", null);
         Ui.add(g, verRow);
         Ui.add(g, Ui.nav(this, "检查更新", "", open(NetUpdateActivity.class)));
+        Ui.add(g, Ui.nav(this, "备份与恢复", "", open(BackupActivity.class)));
         Ui.add(g, Ui.nav(this, "关于 Embrith", "", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new Ui.Builder(MenuActivity.this)

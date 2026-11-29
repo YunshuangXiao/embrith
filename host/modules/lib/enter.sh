@@ -6,7 +6,8 @@
 # Needs: KD_BASE (folder with data/), KD_SET (settings folder), KD_WALL (wallpapers folder), KD_IMG (embrith.raw), KD_ROOT_OFF and KD_ROOT_LEN (the root tar inside it), KD_LOOP (loop device already attached to the system part)
 #
 # Referenced project: VeraDroid, GPL-3.0-or-later, Copyright (C) 2026 the VeraDroid contributors. Files consulted:
-#   host/pw6/boot/lib/memory.sh              Java heap limits for a ~1 GB device
+#   host/pw6/boot/lib/memory.sh              Java heap limits for a ~1 GB device (the values in the init.kindle.rc block below; they now come from KD_HEAP_GROWTH /
+#                                            KD_HEAP_SIZE, computed from the RAM size in container.sh, Embrith's own formula)
 #   host/pw6/boot/lib/slim.sh                services a reader does not use (config.disable_*), ro.zygote.disable_gl_preload
 set -e
 umask 022
@@ -19,17 +20,17 @@ echo "ro.embrith.stage=${KD_STAGE:-init}" >> "$R/default.prop"
 echo "persist.sys.usb.config=none" >> "$R/default.prop"   # there is no adbd binary: do not respawn it every 5 s
 [ -n "$KD_PANEL" ] && echo "kindle.hwc.panel=$KD_PANEL" >> "$R/default.prop"   # panel size for the display HAL (WxH, read from the framebuffer)
 [ -n "$KD_PPI" ] && echo "ro.sf.lcd_density=$KD_PPI" >> "$R/default.prop"   # pixel density from the model table (default.prop is read before build.prop)
-# Java heap limits (same values as veradroid for a ~1 GB device). Without them apps get a ~16 MB heap and the launcher dies with OutOfMemoryError (screen is 1272x1696 at 300 dpi).
+# Java heap limits (KD_HEAP_GROWTH / KD_HEAP_SIZE come from the RAM size, see container.sh; the defaults are the values for a ~1 GB device). Without them apps get a ~16 MB heap and the launcher dies with OutOfMemoryError (screen is 1272x1696 at 300 dpi).
 # They are set with "setprop" in post-fs-data: init loads /system/build.prop (96m/256m from the image) AFTER early-init, so a setprop in
 # early-init is overwritten, while post-fs-data runs before zygote (class main) is started.
 if ! grep -q "dalvik.vm.heapgrowthlimit" "$R/init.kindle.rc"; then
-cat >> "$R/init.kindle.rc" <<'RC'
+cat >> "$R/init.kindle.rc" <<RC
 
 # appended by the launcher (enter.sh): java heap limits
 on post-fs-data
     setprop dalvik.vm.heapstartsize 8m
-    setprop dalvik.vm.heapgrowthlimit 256m
-    setprop dalvik.vm.heapsize 512m
+    setprop dalvik.vm.heapgrowthlimit ${KD_HEAP_GROWTH:-256m}
+    setprop dalvik.vm.heapsize ${KD_HEAP_SIZE:-512m}
     setprop dalvik.vm.heaptargetutilization 0.75
     setprop dalvik.vm.heapminfree 512k
     setprop dalvik.vm.heapmaxfree 8m

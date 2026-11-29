@@ -6,6 +6,12 @@
 # Referenced project: KOReader, AGPL-3.0, https://github.com/koreader/koreader (COPYING in that project). Files consulted:
 #   frontend/device/kindle/device.lua        powerd keeps its own screensaver, goingToScreenSaver / outOfScreenSaver handling
 #   frontend/luasettings.lua                 the settings table is read once at start
+#
+# Referenced project: VeraDroid, GPL-3.0-or-later, Copyright (C) 2026 the VeraDroid contributors. File consulted:
+#   host/legacy/boot/lib/memory.sh           proc_limit_apply(): the background process limit through "service call activity 51 i32 N", set once after boot
+#                                            (cmd_start, PROC_LIMIT). Adapted; Copyright (C) 2026 the VeraDroid contributors remains on that part.
+#                                            heap_values(): the idea that the Java heap limits follow the RAM size (the formula in cmd_start is Embrith's own:
+#                                            1/4 of the RAM, twice that for the heap size, rounded up to 64 MB; no VeraDroid code is used for it)
 
 # WebView switch. Embrith itself uses no WebView; apps do. WEBVIEW in ctl/conf: 0 = old (Chromium 52, AOSP), anything else or unset = new
 # (Chromium 119, default). Both stay in the image, webview_apply (modules/install/webview.sh) enables one of them and sets qemu.gles.
@@ -185,6 +191,7 @@ cmd_start() {
   app_count_refresh
   app_count_refresh
   app_count_refresh
+  [ -f "$SET/display.conf.import" ] && mv -f "$SET/display.conf.import" "$SET/display.conf"   # display.conf imported from a backup: kdispd rewrites the file when it exits, so it is put in place here
   "$RUNBIN/kdispd" --fbink "$FBINK" --conf "$SET/display.conf" --shots "$SHOTS" $SPLASH >> "$LOGD/kdispd.log" 2>&1 &
   icons_prepare
   lipc_props_detect
@@ -276,6 +283,12 @@ cmd_start() {
   KD_PANEL=$(hw_panel | tr ' ' x); [ -n "$KD_PANEL" ] || { report_auto; cmd_stop; die "cannot read the panel size from the framebuffer"; }
   KD_PPI=$(hw_ppi); [ -n "$KD_PPI" ] && say "panel $KD_PANEL, $KD_PPI ppi" || say "WARNING: panel $KD_PANEL, model $(hw_devcode) not in conf/models.conf, the density of the image stays"
   say "starting Android (log: $LOGD/enter.log)"
+  # Java heap limits follow the RAM: growth limit = 1/4 of it, heap size = twice that, rounded up to 64 MB (1 GB device: 256m / 512m)
+  RAM_MB=$(hw_ram_mb); case "$RAM_MB" in ''|*[!0-9]*|0) RAM_MB=1024 ;; esac
+  HG=$(( (RAM_MB / 4 + 63) / 64 * 64 )); [ "$HG" -lt 64 ] && HG=64
+  KD_HEAP_GROWTH="${HG}m"; KD_HEAP_SIZE="$((HG * 2))m"
+  say "java heap: growth limit $KD_HEAP_GROWTH, heap size $KD_HEAP_SIZE (RAM ${RAM_MB} MB)"
+  export KD_HEAP_GROWTH="$KD_HEAP_GROWTH" KD_HEAP_SIZE="$KD_HEAP_SIZE"
   export KD_PANEL="$KD_PANEL" KD_PPI="$KD_PPI" KD_BINDER_VER="$KD_BINDER_VER"
   export KD_BASE="$BASE" KD_SET="$SET" KD_WALL="$WALL" KD_IMG="$BASE/embrith.raw" KD_ROOT_OFF="$ROOT_OFF" KD_ROOT_LEN="$ROOT_LEN" KD_LOOP="$LOOP" KD_STAGE="$STAGE" KD_TOUCH_NAMES="$KD_TOUCH_NAMES" KD_STYLUS_NAMES="$KD_STYLUS_NAMES"
   # the subshell puts itself into the freezer group, then execs unshare: every process of the container is inherited into it
@@ -322,6 +335,10 @@ cmd_start() {
     [ "$(conf_val NET_UPDATE_AUTO)" = 1 ] && ( sh "$MOD/install/netupdate.sh" auto ) </dev/null >/dev/null 2>&1 &    # auto update: look for a newer GitHub release (at most once per 20 h)
     echo "$t" > "$SET/boot_secs" 2>/dev/null
     progress 100
+    # background process limit (service call activity 51 = IActivityManager.setProcessLimit, Android 7.1.x), once per boot
+    # (adapted from VeraDroid host/legacy/boot/lib/memory.sh proc_limit_apply(), GPL-3.0-or-later, Copyright (C) 2026 the VeraDroid contributors; see the file header)
+    PL=$PROC_LIMIT; [ "$PL" = auto ] && { if [ "$(hw_ram_mb)" -lt 700 ] 2>/dev/null; then PL=4; else PL=; fi; }
+    case "$PL" in ''|*[!0-9]*|0) ;; *) say "background process limit $PL"; ( ct_sh_t 30 "service call activity 51 i32 $PL" ) </dev/null >/dev/null 2>&1 & ;; esac
     # e-ink: no window / transition / animator animations (every animation frame is one more partial refresh, like KOReader has none)
     ( ct_sh_t 30 'settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0' ) </dev/null >/dev/null 2>&1 &
     if [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -le 300 ] && [ "${STAY_AFTER_BOOT:-60}" -gt 0 ]; then
@@ -368,7 +385,7 @@ cmd_start() {
 # inside can see or remount the Kindle's filesystems.
 hide_host() {
   w=0
-  while [ "$w" -lt 30 ]; do
+  while [ "$w" -lt 150 ]; do   # init may need over a minute to build the root (tar into tmpfs) before pivot_root
     alive || return 0
     [ -e "/proc/$(init_pid)/root/host/var/tmp/embrith-bin/kutil" ] && break
     sleep 1

@@ -13,6 +13,10 @@
 #                                           eMMC and loop devices (protect_host: same loop, READAHEAD_KB default 128, readahead.saved)
 #                                           Adapted from readahead_on(): the read_ahead_kb loop in protect_host (device list, checks,
 #                                           readahead.saved format). Copyright (C) 2026 the VeraDroid contributors remains on that part.
+#      host/pw6/boot/lib/memory.sh          swappiness 100 and overcommit_memory 1 on a RAM under 700 MB (protect_host / unprotect_host, overcommit.saved).
+#                                           Adapted from zram_on() (sw=40, 100 on a low RAM device, VM_SWAPPINESS overrides) and overcommit_on() /
+#                                           overcommit_restore() (save the old value, restore it on stop). The measurements behind the rule are in
+#                                           VeraDroid docs/slim-android.md section 7; Copyright (C) 2026 the VeraDroid contributors remains on that part.
 
 # ---- Kindle UI: pause (not stop) the way KOReader does it on FW 5.x ----
 # Source of the sequence: KOReader platform/kindle/koreader.sh (AGPL-3.0, public): pillow disableEnablePillow disable (FW >= 5.6.5),
@@ -30,9 +34,8 @@ ui_pause() {
         lipc-set-prop -s com.lab126.blanket unload splash 2>/dev/null; lipc-set-prop -s com.lab126.blanket unload screensaver 2>/dev/null   # KOReader frameworkStopped()
         stop lab126_gui >/dev/null 2>&1; usleep 1250000 2>/dev/null || sleep 2   # KOReader: wait for the framework teardown
         killall -STOP awesome 2>/dev/null   # awesome survives the stop and draws the Kindle's own USB page; volumd keeps running (MTP needs it)
-        if [ "$(cat /sys/class/graphics/fb0/bits_per_pixel 2>/dev/null)" = 32 ] && initctl status x 2>/dev/null | grep -q start/; then
-          stop x >/dev/null 2>&1 && : > "$ST/x_stopped"
-        fi
+        # x stays running on purpose: on the Colorsoft (FW 5.18.6) com.lab126.blanket disappears once x is stopped, powerd then
+        # logs "Splash screen is on. Ignoring power button" and sleep does nothing (on-device test; the cause is not proven)
         echo stop > "$ST/ui_paused"; say "Kindle framework stopped (lab126_gui)"
       elif initctl status lab126_gui 2>/dev/null | grep -q stop/; then
         # already stopped (an earlier session or a test left it so): the same state as after our own stop. Pause would leave nobody to
@@ -116,6 +119,9 @@ usb_eject() {
 }
 
 usb_check() {
+  # USB_CHECK=0 (custom.conf wins over default.conf) pauses the detection, e.g. in an emulator whose virtual UDC is always configured; read once per watchdog
+  [ -n "$USB_CK" ] || USB_CK=$(set_get USB_CHECK "$USB_CHECK")
+  [ "$USB_CK" = 0 ] && return 0
   [ -f "$ST/asleep" ] || [ -d "$ST/sleeplock" ] && return 0
   if [ -f "$ST/usb_ejected" ]; then      # wait for the cable to be pulled: one lipc call every 6 s, only in this state
     [ $((${el:-0} - ${USB_T:-0})) -ge 6 ] || return 0
@@ -139,7 +145,7 @@ oom_guard() {
 # ---- keep the Kindle alive while Android is hungry ----
 # - when memory runs out the kernel's OOM killer must pick Android, not the Kindle's power/Wi-Fi/SSH daemons
 # - crash dumps of paused Kindle services would be written into the 64MB /var tmpfs and fill it: throw them away
-# - compressed swap: swappiness 40 (as veradroid on a ~1 GB Kindle: 100 also swaps out pages of the running app), no swap read-ahead
+# - compressed swap: swappiness 40 on a ~1 GB Kindle (100 would also swap out pages of the running app), 100 under 700 MB RAM; no swap read-ahead
 # - storage read-ahead raised (4 KB makes every page fault of an app's odex/apk a single-page read); the old values are restored on stop
 protect_host() {
   # Android's reboot/shutdown path (android_reboot, also reached by init's "Security failure") first asks the kernel to
@@ -158,7 +164,14 @@ protect_host() {
   done
   cat /proc/sys/kernel/core_pattern > "$ST/core_pattern" 2>/dev/null; echo '|/bin/true' > /proc/sys/kernel/core_pattern 2>/dev/null
   echo "$(cat /proc/sys/vm/swappiness) $(cat /proc/sys/vm/page-cluster)" > "$ST/vm.saved" 2>/dev/null
-  echo "${VM_SWAPPINESS:-40}" > /proc/sys/vm/swappiness 2>/dev/null; echo 0 > /proc/sys/vm/page-cluster 2>/dev/null
+  # small RAM (under 700 MB): swappiness 100 (compress anonymous pages instead of dropping the odex/apk pages of the running app, veradroid slim-android.md section 7)
+  # and overcommit_memory 1 (the heuristic mode refuses big private mappings such as ART's heap and the zygote fork); both are restored on stop
+  sw=40
+  if [ "$(hw_ram_mb)" -lt 700 ] 2>/dev/null; then
+    sw=100
+    if [ -w /proc/sys/vm/overcommit_memory ]; then cat /proc/sys/vm/overcommit_memory > "$ST/overcommit.saved" 2>/dev/null; echo 1 > /proc/sys/vm/overcommit_memory 2>/dev/null; fi
+  fi
+  echo "${VM_SWAPPINESS:-$sw}" > /proc/sys/vm/swappiness 2>/dev/null; echo 0 > /proc/sys/vm/page-cluster 2>/dev/null
   : > "$ST/readahead.saved"
   for b in /sys/block/mmcblk0 /sys/block/loop[0-9]*; do
     f=$b/queue/read_ahead_kb
@@ -182,6 +195,7 @@ unprotect_host() {
     while read -r b old; do [ -n "$b" ] && [ -w "$b/queue/read_ahead_kb" ] && echo "$old" > "$b/queue/read_ahead_kb" 2>/dev/null; done < "$ST/readahead.saved"
     rm -f "$ST/readahead.saved"
   fi
+  if [ -f "$ST/overcommit.saved" ]; then cat "$ST/overcommit.saved" > /proc/sys/vm/overcommit_memory 2>/dev/null; rm -f "$ST/overcommit.saved"; fi
   if [ -f "$ST/vm.saved" ]; then read -r sw pc < "$ST/vm.saved"; echo "$sw" > /proc/sys/vm/swappiness 2>/dev/null; echo "$pc" > /proc/sys/vm/page-cluster 2>/dev/null; rm -f "$ST/vm.saved"; fi
 }
 
@@ -213,10 +227,11 @@ cmd_icons() {         # candidates for icons.map, and the properties of powerd -
 }
 
 # powerd property name for "auto brightness" differs between firmwares: conf/default.conf FL_AUTO_PROP wins, otherwise the name is
-# guessed from `lipc-probe -v`. Empty = not available (the panel shows it greyed out).
+# guessed from `lipc-probe -v`. Empty = not available (the panel hides it). It also needs a readable alsLux: no light sensor value, no auto brightness.
 lipc_props_detect() {
   P=$(timeout 10 lipc-probe -v com.lab126.powerd 2>/dev/null | tr -s ' \t:,' '\n\n\n\n' | grep -E '^[A-Za-z][A-Za-z0-9_]+$' | sort -u)
   fa=${FL_AUTO_PROP:-$(echo "$P" | grep -iE 'auto.?bright|bright.?auto|auto.?(fl|light)|(fl|light).?auto' | grep -viE '^als' | head -n 1)}
+  [ -n "$fa" ] && { als=$(timeout 5 lipc-get-prop com.lab126.powerd alsLux 2>/dev/null | tr -dc '0-9'); [ -n "$als" ] || fa=; }
   printf 'FL_AUTO_PROP=%s\n' "$fa" > "$ST/lipcprops"
   say "powerd: auto brightness '${fa:-none}' (FL_AUTO_PROP in conf/default.conf overrides)"
 }
