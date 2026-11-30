@@ -131,10 +131,13 @@ saver_draw() {
 
 # Wi-Fi off while asleep. On the Colorsoft every suspend attempt fails with EBUSY while the Wi-Fi chip is powered
 # (suspend_stats: success 0, failed_suspend rising, last_failed_dev empty; with wirelessEnable 0 the suspend succeeds).
-# powerd cuts the Wi-Fi network after the lock, the chip itself stays up. SLEEP_WIFI_OFF=0 in ctl/conf turns this off.
+# powerd cuts the Wi-Fi network after the lock, the chip itself stays up.
+# SLEEP_WIFI_OFF in ctl/conf: 1 = always, 0 = never, not set = only on a color panel (ctl/color_supported is 1, the Colorsoft).
 # wifi_sleep_on only undoes what wifi_sleep_off did (the marker file $ST/wifi_off).
 wifi_sleep_off() {
-  [ "$(sed -n 's/^SLEEP_WIFI_OFF=//p' "$K_CTL/conf" 2>/dev/null | tr -dc '01')" = 0 ] && return 0
+  wo=$(sed -n 's/^SLEEP_WIFI_OFF=//p' "$K_CTL/conf" 2>/dev/null | tr -dc '01')
+  [ "$wo" = 0 ] && return 0
+  [ -n "$wo" ] || [ "$(cat "$K_CTL/color_supported" 2>/dev/null | tr -dc '01')" = 1 ] || return 0   # not set: color panel only
   [ "$(timeout 5 lipc-get-prop com.lab126.cmd wirelessEnable 2>/dev/null)" = 0 ] && return 0   # already off: leave it off
   if timeout 10 lipc-set-prop com.lab126.cmd wirelessEnable 0 2>/dev/null; then : > "$ST/wifi_off"; plog "wifi: off for sleep"
   else plog "wifi: could not switch off for sleep"; fi
