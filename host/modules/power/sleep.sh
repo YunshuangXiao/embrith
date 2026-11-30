@@ -63,7 +63,7 @@ fz_drain() {          # $1 = seconds: thaw, SIGKILL whatever is left in the grou
   [ "$(fz_tasks)" -eq 0 ]
 }
 # sleep state files: never carried over a stop
-sleep_state_clear() { rm -f "$ST/asleep" "$ST/frozen" "$ST/wake_pending" "$K_CTL/freeze"; rmdir "$ST/sleeplock" 2>/dev/null; return 0; }
+sleep_state_clear() { wifi_sleep_on; rm -f "$ST/asleep" "$ST/frozen" "$ST/wake_pending" "$K_CTL/freeze"; rmdir "$ST/sleeplock" 2>/dev/null; return 0; }
 
 # lock screen picture: the "lock" setting of the Android home app (WallpaperActivity, saved in its preference file
 # shared_prefs/embrith.xml as lock_wall; the Android side is not changed). Empty = blank, a file = that picture,
@@ -129,6 +129,24 @@ saver_draw() {
   return 0
 }
 
+# Wi-Fi off while asleep. On the Colorsoft every suspend attempt fails with EBUSY while the Wi-Fi chip is powered
+# (suspend_stats: success 0, failed_suspend rising, last_failed_dev empty; with wirelessEnable 0 the suspend succeeds).
+# powerd cuts the Wi-Fi network after the lock, the chip itself stays up. SLEEP_WIFI_OFF=0 in ctl/conf turns this off.
+# wifi_sleep_on only undoes what wifi_sleep_off did (the marker file $ST/wifi_off).
+wifi_sleep_off() {
+  [ "$(sed -n 's/^SLEEP_WIFI_OFF=//p' "$K_CTL/conf" 2>/dev/null | tr -dc '01')" = 0 ] && return 0
+  [ "$(timeout 5 lipc-get-prop com.lab126.cmd wirelessEnable 2>/dev/null)" = 0 ] && return 0   # already off: leave it off
+  if timeout 10 lipc-set-prop com.lab126.cmd wirelessEnable 0 2>/dev/null; then : > "$ST/wifi_off"; plog "wifi: off for sleep"
+  else plog "wifi: could not switch off for sleep"; fi
+  return 0
+}
+wifi_sleep_on() {
+  [ -f "$ST/wifi_off" ] || return 0
+  rm -f "$ST/wifi_off"
+  timeout 10 lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null && plog "wifi: on again" || plog "wifi: could not switch on again"
+  return 0
+}
+
 # goingToScreenSaver: freeze first (no more Android writes), then the picture. powerd suspends after this returns.
 sleep_enter() {
   [ -f "$ST/asleep" ] && return 0
@@ -149,6 +167,7 @@ sleep_enter() {
   screensaver_show
   sleep 1.5 2>/dev/null || sleep 2                        # the picture reaches the panel (GC16)
   date +%s > "$ST/asleep"
+  wifi_sleep_off
   batt_sample S
   rmdir "$ST/sleeplock" 2>/dev/null
   if [ -f "$ST/wake_pending" ]; then rm -f "$ST/wake_pending"; say "sleep: wake came during the picture, waking up again"; sleep_leave; fi
@@ -161,6 +180,7 @@ sleep_leave() {
   if [ ! -f "$ST/asleep" ]; then [ -d "$ST/sleeplock" ] && touch "$ST/wake_pending"; return 0; fi
   sl_a=$(cat "$ST/asleep" 2>/dev/null)
   thaw_android
+  ( wifi_sleep_on ) </dev/null >/dev/null 2>&1 &   # in the background: the redraw below does not wait for the Wi-Fi
   rm -f "$ST/asleep" "$ST/frozen" "$ST/wake_pending" "$K_CTL/freeze"
   batt_sample W   # after the thaw: sampling never delays the wake-up
   date +%s > "$ST/woke"
