@@ -1,0 +1,3204 @@
+# Embrith language file: Portuguese (Brazil), made from template.pot.
+msgid ""
+msgstr ""
+"Project-Id-Version: Embrith\n"
+"Language: pt_BR\n"
+"Language-Team: Português (Brasil)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "色温设置"
+msgstr "Configurações de temperatura de cor"
+
+msgid "亮度"
+msgstr "Brilho"
+
+msgid "不可用"
+msgstr "Indisponível"
+
+msgid "自动调整亮度"
+msgstr "Brilho automático"
+
+msgid "色温"
+msgstr "Temperatura de cor"
+
+msgid "色温启动时间设置"
+msgstr "Agendamento da temperatura de cor"
+
+msgid "开始时间"
+msgstr "Hora de início"
+
+msgid "结束时间"
+msgstr "Hora de término"
+
+msgid "开启后,在开始和结束时间之间使用时段色温;其余时间(或关闭时)使用上面的默认色温.开始晚于结束表示跨过午夜(如 21:00 到次日 07:00)."
+msgstr "Quando ativado, a temperatura de cor agendada é usada entre a hora de início e a de término; fora desse período (ou quando desativado) vale a temperatura de cor padrão acima. Uma hora de início posterior à de término significa que o período passa da meia-noite (por exemplo, das 21:00 às 07:00 do dia seguinte)."
+
+msgid "上午"
+msgstr "AM"
+
+msgid "下午"
+msgstr "PM"
+
+msgid "好"
+msgstr "OK"
+
+msgid "请输入有效时间 (0 到 23 时, 0 到 59 分)"
+msgstr "Digite uma hora válida (horas de 0 a 23, minutos de 0 a 59)"
+
+msgid "请输入有效时间 (1 到 12 时, 0 到 59 分)"
+msgstr "Digite uma hora válida (horas de 1 a 12, minutos de 0 a 59)"
+
+msgid "取消"
+msgstr "Cancelar"
+
+msgid "关"
+msgstr "Desativado"
+
+msgid "应用管理"
+msgstr "Gerenciar apps"
+
+msgid "卸载"
+msgstr "Desinstalar"
+
+msgid "没有自己安装的应用"
+msgstr "Nenhum app instalado pelo usuário"
+
+msgid "正在优化应用 (dex2oat)"
+msgstr "Otimizando apps (dex2oat)"
+
+msgid "编译期间已停掉其他应用, 请不要操作, 完成后自动返回"
+msgstr "Outros apps foram encerrados durante a compilação. Não toque na tela; esta página fecha sozinha ao terminar"
+
+msgid "出错: "
+msgstr "Erro: "
+
+msgid "准备中..."
+msgstr "Preparando..."
+
+msgid "USB 已连接"
+msgstr "USB conectado"
+
+msgid "电脑正通过 MTP 访问 Kindle 的存储, 现在可以传输文件.\nEmbrith 仍在运行. 传输完成后点\"弹出连接\", 或直接拔线."
+msgstr "O computador está acessando o armazenamento do Kindle por MTP; já é possível transferir arquivos.\nO Embrith continua em execução. Toque em \"Ejetar\" ao terminar ou desconecte o cabo."
+
+msgid "警告"
+msgstr "Aviso"
+
+msgid "不要修改, 移动或删除 system 文件夹里的任何内容.\nEmbrith 的系统镜像和数据在其中, 运行期间改动会损坏数据."
+msgstr "Não altere, mova nem apague nada na pasta system.\nEla guarda a imagem do sistema e os dados do Embrith; alterações durante a execução corrompem os dados."
+
+msgid "弹出连接"
+msgstr "Ejetar"
+
+msgid "无"
+msgstr "Nenhum"
+
+msgid "刷新屏幕(去残影)"
+msgstr "Atualizar tela (remover efeito fantasma)"
+
+msgid "反色"
+msgstr "Inverter"
+
+msgid "返回"
+msgstr "Voltar"
+
+msgid "回到桌面"
+msgstr "Ir para a área de trabalho"
+
+msgid "前光开/关"
+msgstr "Ligar/desligar luz frontal"
+
+msgid "调节前光亮度"
+msgstr "Ajustar luz frontal"
+
+msgid "调节色温"
+msgstr "Ajustar temperatura de cor"
+
+msgid "Wi-Fi 开/关"
+msgstr "Ligar/desligar Wi-Fi"
+
+msgid "下拉状态栏"
+msgstr "Abrir barra de status"
+
+msgid "打开设置"
+msgstr "Abrir configurações"
+
+msgid "休眠"
+msgstr "Suspender"
+
+msgid "截图"
+msgstr "Captura de tela"
+
+msgid "双指轻点"
+msgstr "Toque com dois dedos"
+
+msgid "双指长按 2 秒"
+msgstr "Pressionar com dois dedos por 2 s"
+
+msgid "双指左右滑"
+msgstr "Deslizar com dois dedos para a esquerda ou direita"
+
+msgid "双指上下滑(左半屏)"
+msgstr "Deslizar com dois dedos para cima ou para baixo (metade esquerda)"
+
+msgid "双指上下滑(右半屏)"
+msgstr "Deslizar com dois dedos para cima ou para baixo (metade direita)"
+
+msgid "右上角长按 2 秒"
+msgstr "Pressionar o canto superior direito por 2 s"
+
+msgid "左下角长按 2 秒"
+msgstr "Pressionar o canto inferior esquerdo por 2 s"
+
+msgid "右下角长按 2 秒"
+msgstr "Pressionar o canto inferior direito por 2 s"
+
+msgid "手势"
+msgstr "Gestos"
+
+msgid "启用手势"
+msgstr "Ativar gestos"
+
+msgid "自定义手势"
+msgstr "Gestos personalizados"
+
+msgid "恢复默认手势"
+msgstr "Restaurar gestos padrão"
+
+msgid "设了动作后, 贴边起滑的触摸不再传给应用; 没设动作的边缘不受影响."
+msgstr "Depois que uma ação é definida, o toque que começa nessa borda deixa de ser enviado ao app; bordas sem ação não são afetadas."
+
+msgid "角落轻点和双击不拦截触摸, 应用同时也会收到. 一次双击会先触发一次轻点的动作."
+msgstr "Toques nos cantos e toques duplos não bloqueiam o toque: o app também o recebe. Um toque duplo executa primeiro a ação do toque simples."
+
+msgid "设置首页"
+msgstr "Início das configurações"
+
+msgid "右边缘"
+msgstr "Borda direita"
+
+msgid "左边缘"
+msgstr "Borda esquerda"
+
+msgid "顶边"
+msgstr "Borda superior"
+
+msgid "显示隐藏文件(夹)"
+msgstr "Mostrar arquivos (pastas) ocultos"
+
+msgid "双击"
+msgstr "Toque duplo"
+
+msgid "轻点"
+msgstr "Toque"
+
+msgid "长按"
+msgstr "Pressionar"
+
+msgid "缩放"
+msgstr "Pinça"
+
+msgid "斜向"
+msgstr "Diagonal"
+
+msgid "单指滑动"
+msgstr "Deslizes com um dedo"
+
+msgid "单指点按"
+msgstr "Toques com um dedo"
+
+msgid "双指滑动"
+msgstr "Deslizes com dois dedos"
+
+msgid "双指点按"
+msgstr "Toques com dois dedos"
+
+msgid "下一页"
+msgstr "Próxima página"
+
+msgid "上一页"
+msgstr "Página anterior"
+
+msgid "前光最亮"
+msgstr "Luz frontal no máximo"
+
+msgid "前光关到最暗"
+msgstr "Luz frontal no mínimo"
+
+msgid "色温最暖"
+msgstr "Mais quente"
+
+msgid "色温最冷"
+msgstr "Mais fria"
+
+msgid "切换应用(最近任务)"
+msgstr "Alternar app (tarefas recentes)"
+
+msgid "双指手势"
+msgstr "Gestos com dois dedos"
+
+msgid "双指向右上滑"
+msgstr "Deslizar com dois dedos para cima e à direita"
+
+msgid "双指向左上滑"
+msgstr "Deslizar com dois dedos para cima e à esquerda"
+
+msgid "双指向右下滑"
+msgstr "Deslizar com dois dedos para baixo e à direita"
+
+msgid "双指向左下滑"
+msgstr "Deslizar com dois dedos para baixo e à esquerda"
+
+msgid "双指捏合"
+msgstr "Pinça com dois dedos"
+
+msgid "双指张开"
+msgstr "Afastar com dois dedos"
+
+msgid "边缘滑动(单指)"
+msgstr "Deslizes nas bordas (um dedo)"
+
+msgid "沿左边缘上滑"
+msgstr "Deslizar para cima na borda esquerda"
+
+msgid "沿左边缘下滑"
+msgstr "Deslizar para baixo na borda esquerda"
+
+msgid "沿右边缘上滑"
+msgstr "Deslizar para cima na borda direita"
+
+msgid "沿右边缘下滑"
+msgstr "Deslizar para baixo na borda direita"
+
+msgid "角落(单指)"
+msgstr "Cantos (um dedo)"
+
+msgid "左上角轻点"
+msgstr "Tocar no canto superior esquerdo"
+
+msgid "右上角轻点"
+msgstr "Tocar no canto superior direito"
+
+msgid "左下角轻点"
+msgstr "Tocar no canto inferior esquerdo"
+
+msgid "右下角轻点"
+msgstr "Tocar no canto inferior direito"
+
+msgid "左上角双击"
+msgstr "Toque duplo no canto superior esquerdo"
+
+msgid "右上角双击"
+msgstr "Toque duplo no canto superior direito"
+
+msgid "左下角双击"
+msgstr "Toque duplo no canto inferior esquerdo"
+
+msgid "右下角双击"
+msgstr "Toque duplo no canto inferior direito"
+
+msgid "其他"
+msgstr "Outros"
+
+msgid "只控制以下支持自定义的手势. 固定手势不受此开关影响, 始终有效."
+msgstr "Controla apenas os gestos personalizáveis abaixo. Os gestos fixos não são afetados por este botão e sempre funcionam."
+
+msgid "固定手势(不可改)"
+msgstr "Gestos fixos (não podem ser alterados)"
+
+msgid "单指从顶边右半向下滑"
+msgstr "Deslizar um dedo para baixo a partir da metade direita da borda superior"
+
+msgid "单指从顶边左半向下滑"
+msgstr "Deslizar um dedo para baixo a partir da metade esquerda da borda superior"
+
+msgid "全屏刷新"
+msgstr "Atualização de tela cheia"
+
+msgid "状态栏"
+msgstr "Barra de status"
+
+msgid "单指从底边左半向上滑"
+msgstr "Deslizar um dedo para cima a partir da metade esquerda da borda inferior"
+
+msgid "单指从底边右半向上滑"
+msgstr "Deslizar um dedo para cima a partir da metade direita da borda inferior"
+
+msgid "单指按住左上角 3 秒"
+msgstr "Pressionar o canto superior esquerdo com um dedo por 3 s"
+
+msgid "退出 Embrith"
+msgstr "Sair do Embrith"
+
+msgid "重启或退出菜单"
+msgstr "Menu de reiniciar ou sair"
+
+msgid "重启 Kindle"
+msgstr "Reiniciar o Kindle"
+
+msgid "正在重启 Kindle..."
+msgstr "Reiniciando o Kindle..."
+
+msgid "同时按左上角和右下角"
+msgstr "Pressionar juntos os cantos superior esquerdo e inferior direito"
+
+msgid "同时按左下角和右上角"
+msgstr "Pressionar juntos os cantos inferior esquerdo e superior direito"
+
+msgid "Embrith · 余烬"
+msgstr "Embrith · 余烬"
+
+msgid "回到 Kindle"
+msgstr "Voltar ao Kindle"
+
+msgid "退出"
+msgstr "Sair"
+
+msgid "重启"
+msgstr "Reiniciar"
+
+msgid "关机"
+msgstr "Desligar"
+
+msgid "选择操作"
+msgstr "Escolha uma ação"
+
+msgid "安装应用"
+msgstr "Instalar app"
+
+msgid "从 Kindle 的文件夹里选择 apk 文件"
+msgstr "Escolher um arquivo apk em uma pasta do Kindle"
+
+msgid "生成日志"
+msgstr "Gerar logs"
+
+msgid "立即生成"
+msgstr "Gerar agora"
+
+msgid "最近 5 分钟"
+msgstr "Últimos 5 minutos"
+
+msgid "正在生成, 请稍等..."
+msgstr "Gerando, aguarde..."
+
+msgid "读取中..."
+msgstr "Lendo..."
+
+msgid "Kindle 侧没有回应"
+msgstr "Sem resposta do lado do Kindle"
+
+msgid "没有日志文件"
+msgstr "Nenhum arquivo de log"
+
+msgid "日志文件, 点一下查看或删除"
+msgstr "Arquivos de log; toque em um para ver ou apagar"
+
+msgid "全部删除"
+msgstr "Apagar tudo"
+
+msgid " 个"
+msgstr " itens"
+
+msgid "查看"
+msgstr "Ver"
+
+msgid "删除"
+msgstr "Apagar"
+
+msgid "正在删除..."
+msgstr "Apagando..."
+
+msgid "删除 logs/report/ 里的全部日志文件"
+msgstr "Apagar todos os arquivos de log em logs/report/"
+
+msgid "阅读背景过滤"
+msgstr "Filtro de fundo na leitura"
+
+msgid "未开启"
+msgstr "Desativado"
+
+msgid " 个应用"
+msgstr " apps"
+
+msgid "翻页动画"
+msgstr "Animação de virar página"
+
+msgid "全部开启"
+msgstr "Ativada em todos os apps"
+
+msgid " 个应用关闭"
+msgstr " apps desativados"
+
+msgid "系统页面"
+msgstr "Páginas do sistema"
+
+msgid "自动(默认)"
+msgstr "Automático (padrão)"
+
+msgid "始终动画"
+msgstr "Sempre animar"
+
+msgid "始终局部刷新"
+msgstr "Sempre atualização parcial"
+
+msgid "系统页面翻页"
+msgstr "Virada de página do sistema"
+
+msgid "自动: 设了壁纸并打开全局桌面应用时, 系统页面翻页改用局部刷新(只刷变化的文字, 不用翻页动画), 避免壁纸出现黑影; 没有壁纸时用翻页动画. 始终动画: 一律用翻页动画. 始终局部刷新: 一律不用翻页动画."
+msgstr "Automático: quando há um papel de parede definido e a opção Apps na área de trabalho global está ativada, as páginas do sistema viram com atualização parcial (só o texto alterado é redesenhado, sem animação) para que o papel de parede não receba sombra preta; sem papel de parede, a animação é usada. Sempre animar: a animação é sempre usada. Sempre atualização parcial: a animação nunca é usada."
+
+msgid "每个应用默认都打开翻页动画. 取消勾选后, 从桌面进入这个应用时翻页不使用翻页动画, 改为按自动整屏闪的间隔刷新. 翻页动画不自然或黑块太多时可以关掉. 只对从桌面启动的应用有效."
+msgstr "A animação de virar página vem ativada em todos os apps por padrão. Desmarque um app para desativar a animação nele: as páginas passam a atualizar como a atualização completa automática. Use isto quando a animação parecer pouco natural ou deixar muitos blocos pretos. Apenas para apps iniciados na tela inicial."
+
+msgid "过滤阈值"
+msgstr "Limite de branco"
+
+msgid "灰度不小于这个数的浅色显示为纯白"
+msgstr "Cinzas claros neste nível ou acima aparecem como branco puro"
+
+msgid "240: 只过滤近乎白色的背景"
+msgstr "240: apenas fundos quase brancos"
+
+msgid "224: 浅灰和浅米色(默认)"
+msgstr "224: cinza claro e creme (padrão)"
+
+msgid "208: 更深的米色"
+msgstr "208: creme mais escuro"
+
+msgid "192: 中浅灰"
+msgstr "192: cinza médio-claro"
+
+msgid "选中的应用(从桌面启动)里, 比阈值浅的背景一律显示为纯白, 文字和图片的深色部分不变, 让阅读页的灰色底色在墨水屏上更干净. 过滤阈值: 灰度不小于这个数的颜色按纯白显示, 数字越小, 过滤的范围越大. 注意: 阈值太小时, 浅灰色的图片细节和浅色文字会一起被过滤成白色而看不见; 阈值对所有选中的应用共用, 没选中的应用不受影响. 建议先用默认值, 底色仍发灰就调小, 图片发白就调大."
+msgstr "Nos apps escolhidos (iniciados na tela inicial), fundos mais claros que o limite aparecem como branco puro; texto escuro e partes de imagem permanecem. Isso mantém limpo, em e-ink, o fundo cinza das páginas dos apps de leitura. Limite de branco: cores com nível de cinza igual ou acima deste número aparecem como branco puro; um número menor clareia mais. Observação: com um limite muito baixo, detalhes cinza claros de imagens e textos claros também são clareados e ficam invisíveis. O limite é compartilhado por todos os apps escolhidos; apps não escolhidos não são afetados. Comece com o padrão; diminua se o fundo ainda parecer cinza, aumente se as imagens parecerem desbotadas."
+
+msgid "打开后, 从桌面进入这个应用时, 浅灰和米色的背景会显示为纯白, 深色字不变. 只对从桌面启动的应用有效. 灰度阈值在显示设置里调."
+msgstr "Quando ativado, fundos cinza claro e creme deste app aparecem como branco puro; o texto escuro permanece. Apenas para apps iniciados na tela inicial. O limite de cinza fica nas configurações de Tela."
+
+msgid "电源"
+msgstr "Energia"
+
+msgid "网络"
+msgstr "Rede"
+
+msgid "显示"
+msgstr "Tela"
+
+msgid "高级"
+msgstr "Avançado"
+
+msgid "开发者模式"
+msgstr "Modo desenvolvedor"
+
+msgid "默认只能连接 Kindle 里已经保存的 Wi-Fi 网络. 打开后, 在网络页的选择 Wi-Fi 网络里可以直接输入新网络的密码并加入. 注意: 密码会以明文写入控制目录的一个临时文件(仅文件所有者可读, Kindle 侧读取后立即删除), 再交给 Kindle 的 wifid 保存; Kindle 保存的网络信息里同样含明文密码, 发送日志或截图前请先去掉. 关闭后只能连接已保存的网络, 已保存的网络不受影响. 打开时会先弹出安全说明, 确认后才生效."
+msgstr "Por padrão, só é possível entrar em redes Wi-Fi já salvas no Kindle. Quando ativado, você pode digitar a senha de uma rede nova diretamente em Escolher uma rede Wi-Fi, na página Rede, e entrar nela. Atenção: a senha é gravada em texto simples em um arquivo temporário no diretório de controle (legível apenas pelo dono do arquivo e apagado logo depois que o lado do Kindle o lê) e depois entregue ao wifid do Kindle para ser salva; as informações de rede salvas pelo Kindle também contêm a senha em texto simples, portanto remova-a antes de enviar logs ou capturas de tela. Quando desativado, só é possível entrar em redes salvas; as redes salvas não são afetadas. Um aviso de segurança é exibido ao ativar, e só entra em vigor depois que você confirmar."
+
+msgid "给开发和调试用, 普通使用请保持关闭. 打开或关闭后, 下次启动 Embrith 时生效(可以用电源页的重启 Embrith).\n\n打开后权限的变化:\n1. 日志: 调试日志持续写入 Kindle 存储里 embrith 文件夹的 logs 目录(平时只放在内存里, 有大小上限). 重启后日志还在, 但会不断占用存储空间和闪存寿命, 不会自动清理, 需要自己删除. 日志里可能含有 Wi-Fi 名称, 应用包名等个人信息, 发给别人前请先检查. 另外还会保存每次停止时的内核日志, 应用列表, 以及启动失败时的现场.\n2. 安装: 启动时, Kindle 上 embrith 文件夹的 src 里有什么就覆盖安装什么: 不校验文件是否完整, 不比较版本号, 版本更低, 内容缺失或损坏的包也会被装上, 可能导致 Embrith 无法启动. 只覆盖放进 src 的文件, 没放的保持不变. 被替换的文件会保留 .old 副本, 本次安卓启动成功后才删除; 启动不成功, 下次运行时自动还原.\n3. 提示: 安装过程中的屏幕提示会多停留几秒, 方便查看.\n\n不受影响: 你的设置, 壁纸, 截图和应用数据不会被安装动作改动.\n关闭后恢复普通模式: 更新包必须完整, 校验通过, 并且版本号更高才会安装."
+msgstr "Para desenvolvimento e depuração; mantenha desativado no uso normal. Depois de ativar ou desativar, vale a partir da próxima inicialização do Embrith (você pode usar Reiniciar o Embrith na página Energia).\n\nO que muda quando está ativado:\n1. Logs: os logs de depuração são gravados continuamente na pasta logs dentro da pasta embrith do armazenamento do Kindle (normalmente ficam na memória, com limite de tamanho). Os logs sobrevivem a uma reinicialização, mas continuam ocupando espaço e vida útil da memória flash e nunca são limpos automaticamente, portanto apague-os você mesmo. Os logs podem conter informações pessoais, como nomes de Wi-Fi e nomes de pacotes de apps; confira antes de compartilhar. O log do kernel de cada parada, a lista de apps e o estado de uma inicialização que falhou também são salvos.\n2. Instalação: na inicialização, tudo o que estiver em src na pasta embrith do Kindle é instalado por cima dos arquivos atuais: os arquivos não são verificados quanto à integridade e as versões não são comparadas, então um pacote mais antigo, incompleto ou danificado também é instalado e pode impedir o Embrith de iniciar. Apenas os arquivos que você colocou em src são substituídos; os que você não colocou ficam como estão. Os arquivos substituídos são mantidos como cópias .old e apagados somente depois que o Android iniciar com sucesso; se a inicialização falhar, são restaurados automaticamente na próxima execução.\n3. Avisos: as mensagens na tela durante a instalação ficam alguns segundos a mais para que você possa lê-las.\n\nNão são afetados: suas configurações, papéis de parede, capturas de tela e dados de apps não são alterados pela instalação.\nQuando desativado, o modo normal volta: um pacote de atualização precisa estar completo, passar na verificação e ter número de versão maior para ser instalado."
+
+msgid "Embrith 版本"
+msgstr "Versão do Embrith"
+
+msgid "共享文件夹"
+msgstr "Pastas compartilhadas"
+
+msgid "未共享"
+msgstr "Não compartilhada"
+
+msgid " 个文件夹"
+msgstr " pastas"
+
+msgid "不能共享整个存储"
+msgstr "O armazenamento inteiro não pode ser compartilhado"
+
+msgid "请进入文件夹后选择"
+msgstr "Abra uma pasta para escolher"
+
+msgid "已随上级文件夹共享"
+msgstr "Compartilhada com a pasta superior"
+
+msgid "共享这个文件夹"
+msgstr "Compartilhar esta pasta"
+
+msgid "这个文件夹打不开 (或者 Kindle 的存储没有接入)"
+msgstr "Não foi possível abrir esta pasta (ou o armazenamento do Kindle não está conectado)"
+
+msgid "已共享"
+msgstr "Compartilhada"
+
+msgid "含已共享的子文件夹"
+msgstr "Contém subpastas compartilhadas"
+
+msgid "这里没有子文件夹"
+msgstr "Nenhuma subpasta aqui"
+
+msgid "把选中的 Kindle 文件夹以只读方式共享给安卓. 安卓里的路径是 /data/media/0/Kindle/ 加上它在 Kindle 上的位置, 例如 documents/weread. 改动在下次启动或重启 Embrith 后生效. 注意: 共享是只读的, 安卓应用不能修改或删除里面的文件; 选中上级文件夹后, 它下面的子文件夹不用再选; 不能共享整个存储, system 和 embrith 文件夹不会出现在这里; 共享出去的文件夹, 有存储权限的安卓应用都能读取, 隐私文件请不要共享."
+msgstr "As pastas do Kindle escolhidas são compartilhadas com o Android somente para leitura. No Android, o caminho é /data/media/0/Kindle/ mais a posição da pasta no Kindle, por exemplo documents/weread. As alterações valem a partir da próxima vez que o Embrith iniciar ou reiniciar. Atenção: o compartilhamento é somente leitura, então os apps do Android não podem alterar nem apagar os arquivos; depois que uma pasta é escolhida, suas subpastas não precisam ser escolhidas de novo; o armazenamento inteiro não pode ser compartilhado, e as pastas system e embrith não aparecem aqui; apps do Android com permissão de armazenamento podem ler uma pasta compartilhada, portanto não compartilhe arquivos privados."
+
+msgid "把选中的 Kindle 文件夹以只读方式共享给安卓, 安卓里的路径是 /data/media/0/Kindle/ 加上它在 Kindle 上的位置. 改动在下次启动或重启 Embrith 后生效. 注意: 共享是只读的, 应用不能修改或删除里面的文件; 不能共享整个存储, 也不能共享 system 和 embrith 文件夹; 共享出去的文件夹, 有存储权限的安卓应用都能读取, 隐私文件请不要共享."
+msgstr "As pastas do Kindle escolhidas são compartilhadas com o Android somente para leitura; no Android, o caminho é /data/media/0/Kindle/ mais a posição da pasta no Kindle. As alterações valem a partir da próxima vez que o Embrith iniciar ou reiniciar. Atenção: o compartilhamento é somente leitura, então os apps não podem alterar nem apagar os arquivos; o armazenamento inteiro e as pastas system e embrith não podem ser compartilhados; apps do Android com permissão de armazenamento podem ler uma pasta compartilhada, portanto não compartilhe arquivos privados."
+
+msgid "重启并更新 >"
+msgstr "Reiniciar e atualizar >"
+
+msgid "检查本地更新"
+msgstr "Verificar atualização local"
+
+msgid "校验更新"
+msgstr "Atualização verificada"
+
+msgid "强制更新"
+msgstr "Atualização forçada"
+
+msgid "没有更新包"
+msgstr "Nenhum pacote de atualização"
+
+msgid "缺少 VERSION"
+msgstr "VERSION ausente"
+
+msgid "Kindle 的 embrith/src 里没有更新包."
+msgstr "Não há pacote de atualização em embrith/src no Kindle."
+
+msgid "embrith/src 里有文件, 但没有读到 VERSION, 校验更新不会安装它."
+msgstr "embrith/src tem arquivos, mas não foi possível ler VERSION; uma atualização verificada não o instalará."
+
+msgid "更新包版本: "
+msgstr "Versão do pacote: "
+
+msgid " (含 embrith.raw)"
+msgstr " (com embrith.raw)"
+
+msgid " (纯代码, 不含 embrith.raw)"
+msgstr " (somente código, sem embrith.raw)"
+
+msgid "\n当前版本: "
+msgstr "\nVersão atual: "
+
+msgid "版本不高于当前版本: 校验更新会跳过它, 需要覆盖请用强制更新."
+msgstr "A versão não é maior que a atual: uma atualização verificada vai ignorá-lo; use uma atualização forçada para sobrescrever."
+
+msgid "校验更新可以安装它."
+msgstr "Uma atualização verificada pode instalá-lo."
+
+msgid "检查本地更新: 看 Kindle 上 embrith 文件夹的 src 里有没有更新包, 以及它的版本号. 校验更新: 重启前按常规规则安装; 更新包必须完整, 校验通过, 并且版本号高于当前版本, 否则不安装, 照常重启. 强制更新: 重启前不校验, 不比较版本号, 直接覆盖安装 src 里的文件; 版本更低, 不完整或损坏的包也会被装上, 可能导致 Embrith 无法启动, 只对这一次生效. 两种更新都会重启 Embrith, 约需一分钟; 安装失败或启动失败时, 下次运行会自动还原."
+msgstr "Verificar atualização local: procura um pacote de atualização em src na pasta embrith do Kindle e mostra sua versão. Atualização verificada: instala antes da reinicialização pelas regras normais; o pacote precisa estar completo, passar na verificação e ter versão maior que a atual, caso contrário não é instalado e o Embrith apenas reinicia. Atualização forçada: antes da reinicialização, os arquivos em src são instalados por cima dos atuais sem nenhuma verificação nem comparação de versão; um pacote mais antigo, incompleto ou danificado também é instalado e pode impedir o Embrith de iniciar; vale somente desta vez. Ambas reiniciam o Embrith, o que leva cerca de um minuto; se a instalação ou a inicialização falhar, a próxima execução restaura os arquivos antigos automaticamente."
+
+msgid "重启 Embrith, 并在重启前把 embrith/src 里的文件直接覆盖安装: 不校验是否完整, 不比较版本号, 只覆盖放进 src 的文件. 版本更低, 不完整或损坏的包也会被装上, 可能导致 Embrith 无法启动. 被替换的文件会保留 .old 副本, 启动失败时下次运行自动还原. 只对这一次生效, 不改变开发者模式的设置."
+msgstr "Reinicia o Embrith e, antes da reinicialização, instala os arquivos de embrith/src diretamente por cima dos atuais: sem verificação de integridade e sem comparação de versão, e apenas os arquivos que você colocou em src são substituídos. Um pacote mais antigo, incompleto ou danificado também é instalado e pode impedir o Embrith de iniciar. Os arquivos substituídos são mantidos como cópias .old e restaurados automaticamente na próxima execução se a inicialização falhar. Vale somente desta vez e não altera a configuração do modo desenvolvedor."
+
+msgid "重启 Embrith, 并在重启前安装 Kindle 上 embrith/src 里的更新包. 更新包必须完整, 校验通过, 并且版本号高于当前版本, 否则不安装, 照常重启. 重启约需一分钟."
+msgstr "Reinicia o Embrith e, antes da reinicialização, instala o pacote de atualização que está em embrith/src no Kindle. O pacote precisa estar completo, passar na verificação e ter versão maior que a atual, caso contrário não é instalado e o Embrith apenas reinicia. A reinicialização leva cerca de um minuto."
+
+msgid "个性化"
+msgstr "Personalização"
+
+msgid "通用"
+msgstr "Geral"
+
+msgid "刷新屏幕"
+msgstr "Atualizar tela"
+
+msgid "主页"
+msgstr "Início"
+
+msgid "开关前光"
+msgstr "Alternar luz frontal"
+
+msgid "退出Embrith"
+msgstr "Sair do Embrith"
+
+msgid "每翻 1 页整屏闪一次(最干净,最慢)"
+msgstr "Atualização completa a cada página (mais limpa, mais lenta)"
+
+msgid "每翻 3 页整屏闪一次"
+msgstr "Atualização completa a cada 3 páginas"
+
+msgid "每翻 6 页整屏闪一次(默认,同 Kindle)"
+msgstr "Atualização completa a cada 6 páginas (padrão, igual ao Kindle)"
+
+msgid "每翻 10 页整屏闪一次"
+msgstr "Atualização completa a cada 10 páginas"
+
+msgid "从不闪(残影要手动清除)"
+msgstr "Nunca atualizar por completo (remover o efeito fantasma manualmente)"
+
+msgid "每 1 页"
+msgstr "A cada página"
+
+msgid "每 3 页"
+msgstr "A cada 3 páginas"
+
+msgid "每 6 页"
+msgstr "A cada 6 páginas"
+
+msgid "每 10 页"
+msgstr "A cada 10 páginas"
+
+msgid "从不"
+msgstr "Nunca"
+
+msgid "2 分钟"
+msgstr "2 minutos"
+
+msgid "5 分钟"
+msgstr "5 minutos"
+
+msgid "10 分钟(默认)"
+msgstr "10 minutos (padrão)"
+
+msgid "15 分钟"
+msgstr "15 minutos"
+
+msgid "30 分钟"
+msgstr "30 minutos"
+
+msgid "较小"
+msgstr "Menor"
+
+msgid "标准(默认)"
+msgstr "Normal (padrão)"
+
+msgid "较大"
+msgstr "Maior"
+
+msgid "最大"
+msgstr "Máximo"
+
+msgid "小"
+msgstr "Pequeno"
+
+msgid "大"
+msgstr "Grande"
+
+msgid "特大"
+msgstr "Muito grande"
+
+msgid "桌面"
+msgstr "Área de trabalho"
+
+msgid "未知"
+msgstr "Desconhecido"
+
+msgid "开"
+msgstr "Ativado"
+
+msgid "未连接"
+msgstr "Não conectado"
+
+msgid "电量"
+msgstr "Bateria"
+
+msgid "睡眠定时器"
+msgstr "Temporizador de suspensão"
+
+msgid "没有触摸就自动休眠(同按电源键)的时限"
+msgstr "Suspender automaticamente após um período sem toques (igual ao botão de energia)"
+
+msgid "重启 Embrith"
+msgstr "Reiniciar o Embrith"
+
+msgid "重启并更新"
+msgstr "Reiniciar e atualizar"
+
+msgid "先安装 Kindle 上放好的新版本, 再重启"
+msgstr "Instalar a nova versão colocada no Kindle e reiniciar"
+
+msgid "正在重启并更新 Embrith..."
+msgstr "Reiniciando e atualizando o Embrith..."
+
+msgid "正在重启 Embrith..."
+msgstr "Reiniciando o Embrith..."
+
+msgid "正在回到 Kindle..."
+msgstr "Voltando ao Kindle..."
+
+msgid "检查更新"
+msgstr "Verificar atualizações"
+
+msgid "当前版本"
+msgstr "Versão atual"
+
+msgid "最新版本"
+msgstr "Versão mais recente"
+
+msgid "现在更新"
+msgstr "Atualizar agora"
+
+msgid "更新日志"
+msgstr "Histórico de alterações"
+
+msgid "自动更新"
+msgstr "Atualização automática"
+
+msgid "正在检查..."
+msgstr "Verificando..."
+
+msgid "已是最新版本"
+msgstr "Atualizado"
+
+msgid "发现新版本"
+msgstr "Nova versão encontrada"
+
+msgid "正在下载..."
+msgstr "Baixando..."
+
+msgid "已下载"
+msgstr "Baixado"
+
+msgid "请先检查更新"
+msgstr "Verifique as atualizações primeiro"
+
+msgid "Kindle 上没有 curl"
+msgstr "O curl não está instalado no Kindle"
+
+msgid "无法连接 GitHub, 请检查 Wi-Fi"
+msgstr "Não foi possível acessar o GitHub, verifique o Wi-Fi"
+
+msgid "没有找到发布的版本"
+msgstr "Nenhuma versão encontrada"
+
+msgid "发布的版本号格式不对"
+msgstr "A versão publicada tem formato inválido"
+
+msgid "发布里没有 .zip 安装包"
+msgstr "A versão publicada não tem pacote .zip"
+
+msgid "Kindle 上没有 unzip"
+msgstr "O unzip não está instalado no Kindle"
+
+msgid "安装包不完整"
+msgstr "O pacote está incompleto"
+
+msgid "出错"
+msgstr "Erro"
+
+msgid "下载并更新"
+msgstr "Baixar e atualizar"
+
+msgid "这个版本没有写更新日志."
+msgstr "Esta versão não tem histórico de alterações."
+
+msgid "新版本 "
+msgstr "Nova versão "
+
+msgid "下载新版本 "
+msgstr "Baixar nova versão "
+
+msgid " 已下载. 重启 Embrith 并安装它, 约需一分钟."
+msgstr " foi baixada. Reinicie o Embrith e instale-a, leva cerca de um minuto."
+
+msgid ", 然后重启 Embrith 并安装. 下载需要几分钟, 请保持 Wi-Fi 连接."
+msgstr ", depois reinicie o Embrith e instale-a. O download leva alguns minutos; mantenha o Wi-Fi ligado."
+
+msgid "从 GitHub 的最新发布(release)更新 Embrith, 和重启并更新里的本地手动更新互不影响. 现在更新: 下载新版本, 然后重启 Embrith 安装, 约需几分钟. 自动更新: 开启后, 每次启动 Embrith 时(20 小时内最多一次)检查并下载新版本, 在下次从 Kindle 启动 Embrith 时安装, 不会自动重启. 需要先连上 Wi-Fi."
+msgstr "Atualiza o Embrith a partir da versão mais recente do GitHub. É independente da atualização local manual em Reiniciar e atualizar. Atualizar agora: baixa a nova versão e depois reinicia o Embrith para instalá-la, alguns minutos. Atualização automática: quando ativada, a cada inicialização do Embrith (no máximo uma vez a cada 20 horas) procura uma nova versão e a baixa; ela é instalada na próxima vez que o Embrith for iniciado a partir do Kindle, e nada reinicia sozinho. O Wi-Fi precisa estar conectado antes."
+
+msgid "重启只重启安卓容器, 不会回到 Kindle, 约一分钟后回到桌面."
+msgstr "Reinicia apenas o contêiner Android; você não volta ao Kindle. A tela inicial volta em cerca de um minuto."
+
+msgid "退出后回到 Kindle 原来的界面."
+msgstr "Sair do Embrith e voltar à tela do Kindle como estava."
+
+msgid "休眠同 Kindle:按电源键或合上磁吸保护套即休眠,显示锁屏图片并暂停安卓,再按电源键或打开保护套唤醒.睡眠定时器在本页设置."
+msgstr "A suspensão funciona como no Kindle: pressione o botão de energia ou feche a capa magnética para suspender. A imagem da tela de bloqueio é exibida e o Android é pausado. Pressione o botão de energia ou abra a capa para despertar. O temporizador de suspensão é definido nesta página."
+
+msgid "重启与退出"
+msgstr "Reiniciar e sair"
+
+msgid "重启只重启安卓容器, 不会回到 Kindle, 约一分钟后回到桌面; 退出后回到 Kindle 原来的界面. 任何时候单指按住屏幕左上角 3 秒也能退出."
+msgstr "Reiniciar reinicia apenas o contêiner Android e não volta ao Kindle; a área de trabalho volta em cerca de um minuto. Sair volta à interface original do Kindle. A qualquer momento, pressionar o canto superior esquerdo da tela com um dedo por 3 s também sai."
+
+msgid "蓝牙"
+msgstr "Bluetooth"
+
+msgid "选择 Wi-Fi 网络"
+msgstr "Escolher uma rede Wi-Fi"
+
+msgid "选择蓝牙设备"
+msgstr "Escolher um dispositivo Bluetooth"
+
+msgid "Wi-Fi 与蓝牙"
+msgstr "Wi-Fi e Bluetooth"
+
+msgid "SSH 远程登录"
+msgstr "Login remoto por SSH"
+
+msgid "本机网络"
+msgstr "Rede local"
+
+msgid "Kindle 的 IP 地址"
+msgstr "Endereço IP do Kindle"
+
+msgid "SSH 端口 2222,用户 root,可以用密钥文件,密码或免密登录.来源优先级: Embrith 内置 dropbear → KOReader → Kindle 自带; 自定义密码和免密只对内置 dropbear 有效. 电脑提示主机密钥已变化(REMOTE HOST IDENTIFICATION HAS CHANGED)时,在电脑上执行 ssh-keygen -R \"[IP]:2222\"."
+msgstr "Porta SSH 2222, usuário root; há suporte a arquivo de chave, senha ou login sem senha. Prioridade da origem: dropbear integrado do Embrith > KOReader > o próprio do Kindle; senha personalizada e login sem senha só funcionam com o dropbear integrado. Se o computador avisar que a chave do host mudou (REMOTE HOST IDENTIFICATION HAS CHANGED), execute ssh-keygen -R \"[IP]:2222\" no computador."
+
+msgid "壁纸与锁屏图片"
+msgstr "Papel de parede e imagem da tela de bloqueio"
+
+msgid "自定义按钮 1"
+msgstr "Botão personalizado 1"
+
+msgid "自定义按钮 2"
+msgstr "Botão personalizado 2"
+
+msgid "自定义按钮 3"
+msgstr "Botão personalizado 3"
+
+msgid "自定义按钮 4"
+msgstr "Botão personalizado 4"
+
+msgid "自定义按钮 5"
+msgstr "Botão personalizado 5"
+
+msgid "自定义按钮 6"
+msgstr "Botão personalizado 6"
+
+msgid "飞行模式"
+msgstr "Modo avião"
+
+msgid "按时间自动启用色温"
+msgstr "Ativar temperatura de cor por agendamento"
+
+msgid "下拉面板"
+msgstr "Painel suspenso"
+
+msgid "下拉面板里有一行四个自定义按钮."
+msgstr "O painel suspenso tem uma linha de quatro botões personalizáveis."
+
+msgid "设置首页左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 右边的圆形按钮可以自定义, 个数按屏幕宽度决定, 按从左到右,从上到下的顺序排列."
+msgstr "O quadrado à esquerda do início das configurações é fixo em Modo avião, Wi-Fi, Bluetooth e Inverter; os botões redondos à direita são personalizáveis. A quantidade que cabe depende da largura da tela; eles são dispostos da esquerda para a direita, de cima para baixo."
+
+msgid "桌面组件"
+msgstr "Widgets da área de trabalho"
+
+msgid "按类型勾选组件, 方框里的数字是排列顺序; 右侧是宽:高(一行宽 10, 宽 5 的可两个并排, 宽 10 的独占一行, 一行的高度取其中最高的, 桌面最多放 9 个单位高; 5:6 的前面或后面连续两个 5:3 会上下叠放在它旁边). 勾选后在\"调整顺序\"里用 ▲ ▼ 排序并查看预览. 回到桌面后在组件上长按进行设置. 屏幕时间需要给桌面授予使用情况访问权限."
+msgstr "Marque os widgets por tipo; o número na caixa é a ordem. O valor à direita é largura:altura (uma linha tem 10 de largura; dois widgets de largura 5 cabem lado a lado, um widget de largura 10 ocupa a linha inteira; uma linha tem a altura do seu widget mais alto, e a área de trabalho comporta no máximo 9 unidades de altura; dois widgets 5:3 logo antes ou depois de um 5:6 ficam empilhados ao lado dele). Depois de marcar, use Reordenar para organizá-los com as setas e ver uma prévia. De volta à área de trabalho, mantenha um widget pressionado para configurá-lo. O Tempo de tela precisa que o acesso ao uso seja concedido à área de trabalho."
+
+msgid "字体"
+msgstr "Fontes"
+
+msgid "字体大小"
+msgstr "Tamanho da fonte"
+
+msgid "只改文字大小"
+msgstr "Altera apenas o tamanho do texto"
+
+msgid "把 ttf 或 otf 字体文件放进 Kindle 的 fonts 文件夹, 在这里选择. 系统字体重启 Embrith 后生效, 字体大小立即生效."
+msgstr "Coloque arquivos de fonte ttf ou otf na pasta fonts do Kindle e escolha uma aqui. A mudança da fonte do sistema vale depois de reiniciar o Embrith; o tamanho da fonte vale imediatamente."
+
+msgid "反色显示"
+msgstr "Tela invertida"
+
+msgid "反色显示把整个屏幕黑白对调,适合夜间."
+msgstr "A tela invertida troca preto e branco em toda a tela, adequada para uso à noite."
+
+msgid "局部刷新"
+msgstr "Atualização parcial"
+
+msgid "自动全屏刷新"
+msgstr "Atualização automática de tela cheia"
+
+msgid "翻页时只刷新变化的部分,每隔几页自动整屏闪一次去残影"
+msgstr "Ao virar páginas, só as áreas alteradas são atualizadas, com uma atualização completa automática a cada algumas páginas para remover o efeito fantasma"
+
+msgid "翻页动画步长"
+msgstr "Passos da animação de virar página"
+
+msgid "刷新方式"
+msgstr "Modo de atualização"
+
+msgid "局部刷新同 Kindle:只刷新变化的地方,翻页每隔几页整屏闪一次去残影.关闭局部刷新 = 整屏闪刷(兼容),每次变化都闪一次.有残影时双指轻点(默认手势)或状态栏\"刷新屏幕\"可以手动整屏刷新."
+msgstr "A atualização parcial funciona como no Kindle: só as áreas alteradas são atualizadas, com uma atualização completa a cada algumas páginas para remover o efeito fantasma. Desativar a atualização parcial significa piscar a tela inteira (compatível): cada mudança pisca uma vez. Quando surgir efeito fantasma, um toque com dois dedos (gesto padrão) ou \"Atualizar tela\" na barra de status atualiza a tela inteira manualmente."
+
+msgid "抖动"
+msgstr "Pontilhado"
+
+msgid "对比度与抖动"
+msgstr "Contraste e pontilhado"
+
+msgid "对比度(gamma 1.0 ~ 2.5):数字越大,文字越黑,浅灰越白.抖动:灰度画面用 8×8 有序抖动,图片更细腻,文字不受影响."
+msgstr "Contraste (gama de 1,0 a 2,5): quanto maior o número, mais preto o texto e mais brancos os cinzas claros. Pontilhado: imagens em tons de cinza usam pontilhado ordenado 8x8 para figuras mais finas; o texto não é afetado."
+
+msgid "显示大小"
+msgstr "Tamanho da tela"
+
+msgid "所有界面的元素,间隔和字一起缩放"
+msgstr "Dimensiona juntos os elementos, o espaçamento e o texto de todas as telas"
+
+msgid "大小"
+msgstr "Tamanho"
+
+msgid "显示大小同时缩放布局, 间隔和文字, 对所有应用生效, 切换后界面会重新排版一次. 字体大小在下面的\"字体\"里设置."
+msgstr "O tamanho da tela dimensiona juntos o layout, o espaçamento e o texto de todos os apps; a tela é organizada mais uma vez depois da troca. O tamanho da fonte é definido em Fontes, abaixo."
+
+msgid "系统默认"
+msgstr "Padrão do sistema"
+
+msgid "系统字体"
+msgstr "Fonte do sistema"
+
+msgid "选好后重启 Embrith 生效; 字体需包含中文才会显示中文"
+msgstr "Vale depois de reiniciar o Embrith; a fonte precisa conter glifos chineses para exibir chinês"
+
+msgid "对比度"
+msgstr "Contraste"
+
+msgid "设备名称"
+msgstr "Nome do dispositivo"
+
+msgid "关于 Embrith"
+msgstr "Sobre o Embrith"
+
+msgid "设备名称:"
+msgstr "Nome do dispositivo: "
+
+msgid "\n内核:"
+msgstr "\nKernel: "
+
+msgid "\n版权: "
+msgstr "\nDireitos autorais: "
+
+msgid "\n许可证: "
+msgstr "\nLicença: "
+
+msgid "设备名称显示在下拉状态栏里."
+msgstr "O nome do dispositivo aparece na barra de status suspensa."
+
+msgid "24 小时制"
+msgstr "Relógio de 24 horas"
+
+msgid "从 Kindle 选择 apk"
+msgstr "Escolher um apk do Kindle"
+
+msgid "apk 用 USB 拷到 Kindle 存储的任意位置,在这里选中后由 Kindle 侧静默安装,一般要一两分钟."
+msgstr "Copie o apk para qualquer lugar do armazenamento do Kindle por USB e selecione-o aqui; o lado Kindle o instala em silêncio, geralmente em um ou dois minutos."
+
+msgid "内存"
+msgstr "Memória"
+
+msgid "内存管理"
+msgstr "Gerenciamento de memória"
+
+msgid "释放后台应用"
+msgstr "Liberar apps em segundo plano"
+
+msgid "优化: dex2oat"
+msgstr "Otimizar: dex2oat"
+
+msgid "打开后先在全屏页里把还没编译的应用编成 speed(机器码), 编完或出错自动退出, 期间不能操作; 之后新装的应用(桌面安装, 浏览器或应用内下载更新)安装时自动编译. 注意: 编译很占内存, 大应用要几分钟到十几分钟, 期间请不要重启或退出 Embrith; 编译后的文件会多占一些存储空间; 中途被打断时, 再打开一次开关即可重新编译. 关闭后新装的应用不再编译, 已编译的不受影响."
+msgstr "Quando ativado, uma página em tela cheia primeiro compila para speed (código de máquina) os apps ainda não compilados e fecha sozinha ao terminar ou em caso de erro; você não pode operar nesse período. Depois, os apps recém-instalados (instalados pela área de trabalho, ou baixados ou atualizados no navegador ou em apps) são compilados automaticamente na instalação. Atenção: a compilação usa muita memória; apps grandes levam de alguns minutos a uma dezena de minutos, e o Embrith não deve ser reiniciado nem encerrado nesse tempo. Os arquivos compilados ocupam um pouco mais de armazenamento. Se for interrompida, desative e ative o botão de novo para compilar outra vez. Quando desativado, os apps recém-instalados deixam de ser compilados; os já compilados não são afetados."
+
+msgid "新版 WebView"
+msgstr "WebView mais recente"
+
+msgid "Embrith系统全局不使用网页内核, 新版(Chromium 119)和旧版(Chromium 52)网页内核主要在应用中使用(以下用新版, 旧版指代). 两版网页内核在JavaScript 引擎, Web API, 渲染管线, 安全模型, 网络协议和 WebView 系统集成方面都有非常大差距, 对内存的占用也大有不同. Embrith默认启用新版网页内核. 需注意: 切换回旧版网页内核可以适当减小内存压力, 但是可能会打不开应用内部分页面, 例如验证码."
+msgstr "O próprio Embrith não usa mecanismo web em todo o sistema; os mecanismos web mais recente (Chromium 119) e mais antigo (Chromium 52) são usados principalmente dentro dos apps (chamados abaixo de mais recente e mais antigo). Os dois diferem muito em mecanismo JavaScript, Web APIs, pipeline de renderização, modelo de segurança, protocolos de rede e integração do WebView com o sistema, e o uso de memória é muito diferente. O Embrith ativa o mecanismo mais recente por padrão. Atenção: voltar ao mecanismo mais antigo pode aliviar um pouco a pressão de memória, mas algumas páginas dentro dos apps podem não abrir, por exemplo captchas."
+
+msgid "已切换, 重新打开使用网页的应用后生效"
+msgstr "Alterado. Reabra os apps que mostram páginas web para aplicar"
+
+msgid "整屏重绘"
+msgstr "Redesenho completo"
+
+msgid "打开(默认)后, 应用每次刷新都重画整个屏幕, 可以避免书籍封面等区域出现黑框; 关闭则只重画变化的部分, 更流畅更省电, 但黑框可能再次出现. 注意: 切换后需要重新打开应用才生效, 已经打开的应用请先退出; 打开时刷新稍慢, 耗电略多."
+msgstr "Quando ativado (padrão), os apps redesenham a tela inteira a cada atualização, o que evita caixas pretas em volta de capas de livros e áreas semelhantes. Quando desativado, só as partes alteradas são redesenhadas: mais fluido e mais econômico para a bateria, mas as caixas pretas podem voltar. Atenção: reabra um app depois de alternar e feche antes os apps que já estiverem abertos. Quando ativado, as atualizações são um pouco mais lentas e gastam um pouco mais de energia."
+
+msgid "已切换, 重新打开应用后生效"
+msgstr "Alterado. Reabra os apps para aplicar"
+
+msgid "输入 1 到 60 的数字, 越大越慢越细腻 (默认 12)"
+msgstr "Digite um número de 1 a 60; quanto maior, mais lento e suave (padrão 12)"
+
+msgid "请输入 1 到 60 的数字"
+msgstr "Digite um número de 1 a 60"
+
+msgid "正在释放内存..."
+msgstr "Liberando memória..."
+
+msgid "已释放 "
+msgstr "Liberados "
+
+msgid " MB, 现在可用 "
+msgstr " MB, agora disponíveis "
+
+msgid "可用 "
+msgstr "Disponível "
+
+msgid " MB / 共 "
+msgstr " MB / total "
+
+msgid "允许输入 Wi-Fi 密码"
+msgstr "Permitir digitar senhas de Wi-Fi"
+
+msgid "Wi-Fi 和蓝牙属于 Kindle. 这里可以开关, 也可以在已保存的网络和已配对的蓝牙设备之间切换; 新蓝牙设备请先用 Kindle 自己的设置配对一次. 新 Wi-Fi 网络默认也要先用 Kindle 自己的设置添加; 在 \"高级\" 里打开 \"允许输入 Wi-Fi 密码\" 后可以在选择网络时直接输入密码(见开启时的安全说明)."
+msgstr "Wi-Fi e Bluetooth pertencem ao Kindle. Você pode ligá-los ou desligá-los aqui e alternar entre redes salvas e dispositivos Bluetooth pareados. Pareie novos dispositivos Bluetooth uma vez nas configurações do Kindle antes. Por padrão, redes Wi-Fi novas também precisam ser adicionadas antes nas configurações do Kindle; depois de ativar \"Permitir digitar senhas de Wi-Fi\" em \"Avançado\", você pode digitar a senha diretamente ao escolher uma rede (veja o aviso de segurança exibido ao ativar)."
+
+msgid "开启后, 在选择网络时可以直接输入新网络的密码.\n\n安全说明: 密码会以明文写入控制目录的一个临时文件(仅文件所有者可读, Kindle 侧读取后立即删除), 再交给 Kindle 的 wifid 保存. Kindle 保存的网络信息里同样含明文密码, 发送日志或截图前请先去掉.\n\n不开启时只能扫描并连接已保存的网络."
+msgstr "Quando ativado, você pode digitar a senha de uma rede nova diretamente ao escolher uma rede.\n\nAviso de segurança: a senha é gravada em texto simples em um arquivo temporário no diretório de controle (legível apenas pelo dono e apagado pelo lado Kindle logo depois de lido) e depois entregue ao wifid do Kindle para ser salva. As informações de rede salvas pelo Kindle também contêm a senha em texto simples, portanto remova-a antes de enviar logs ou capturas de tela.\n\nQuando desativado, só é possível buscar e conectar a redes salvas."
+
+msgid "我了解, 开启"
+msgstr "Entendi, ativar"
+
+msgid "檀香山"
+msgstr "Honolulu"
+
+msgid "安克雷奇"
+msgstr "Anchorage"
+
+msgid "洛杉矶"
+msgstr "Los Angeles"
+
+msgid "丹佛"
+msgstr "Denver"
+
+msgid "芝加哥"
+msgstr "Chicago"
+
+msgid "纽约"
+msgstr "Nova York"
+
+msgid "圣保罗"
+msgstr "São Paulo"
+
+msgid "伦敦"
+msgstr "Londres"
+
+msgid "巴黎 / 布鲁塞尔 / 柏林"
+msgstr "Paris / Bruxelas / Berlim"
+
+msgid "雅典"
+msgstr "Atenas"
+
+msgid "莫斯科"
+msgstr "Moscou"
+
+msgid "迪拜"
+msgstr "Dubai"
+
+msgid "卡拉奇"
+msgstr "Carachi"
+
+msgid "新德里"
+msgstr "Nova Délhi"
+
+msgid "达卡"
+msgstr "Daca"
+
+msgid "曼谷"
+msgstr "Bangkok"
+
+msgid "北京"
+msgstr "Pequim"
+
+msgid "东京"
+msgstr "Tóquio"
+
+msgid "悉尼"
+msgstr "Sydney"
+
+msgid "奥克兰"
+msgstr "Auckland"
+
+msgid "时区"
+msgstr "Fuso horário"
+
+msgid "语言"
+msgstr "Idioma"
+
+msgid "无法更改时区"
+msgstr "Não foi possível alterar o fuso horário"
+
+msgid "平时不往 Kindle 存储持续写日志. 点这里生成最近 5 分钟的完整日志, 保存在 Kindle 的 logs/report/ 目录, 可以在里面查看和删除."
+msgstr "Os logs não são gravados continuamente no armazenamento do Kindle. Toque aqui para gerar o log completo dos últimos 5 minutos, salvo na pasta logs/report/ do Kindle, onde você pode vê-lo e apagá-lo."
+
+msgid "只列出已配对的设备. 新设备请先在 Kindle 的设置里配对一次. "
+msgstr "Só aparecem dispositivos pareados. Pareie novos dispositivos uma vez nas configurações do Kindle antes. "
+
+msgid "刷新"
+msgstr "Atualizar"
+
+msgid "桌面应用"
+msgstr "Apps da área de trabalho"
+
+msgid "每行显示"
+msgstr "Por linha"
+
+msgid "桌面上每行放几个应用图标, 可选 4, 5, 6 个. 图标之间的间距自动调整."
+msgstr "Quantos ícones de apps a área de trabalho mostra por linha: 4, 5 ou 6. O espaço entre os ícones se ajusta automaticamente."
+
+msgid "4 个(默认)"
+msgstr "4 (padrão)"
+
+msgid "5 个"
+msgstr "5"
+
+msgid "6 个"
+msgstr "6"
+
+msgid "桌面每行放几个应用图标"
+msgstr "Quantos ícones de apps a área de trabalho mostra por linha"
+
+msgid "清理"
+msgstr "Limpar"
+
+msgid "关闭"
+msgstr "Fechar"
+
+msgid "正在读取..."
+msgstr "Lendo..."
+
+msgid "Kindle 侧没有响应"
+msgstr "Sem resposta do lado Kindle"
+
+msgid "Wi-Fi 已关闭"
+msgstr "O Wi-Fi está desligado"
+
+msgid "蓝牙已关闭"
+msgstr "O Bluetooth está desligado"
+
+msgid "没有找到网络"
+msgstr "Nenhuma rede encontrada"
+
+msgid "没有已配对的设备"
+msgstr "Nenhum dispositivo pareado"
+
+msgid "网络("
+msgstr "Redes ("
+
+msgid "设备("
+msgstr "Dispositivos ("
+
+msgid "已连接"
+msgstr "Conectado"
+
+msgid "已配对"
+msgstr "Pareado"
+
+msgid "已连接  "
+msgstr "Conectado  "
+
+msgid "已保存  "
+msgstr "Salva  "
+
+msgid "企业  "
+msgstr "Corporativa  "
+
+msgid "加密  "
+msgstr "Criptografada  "
+
+msgid "已经连接到 "
+msgstr "Já conectado a "
+
+msgid "不支持企业网络"
+msgstr "Redes corporativas não são suportadas"
+
+msgid "正在连接 "
+msgstr "Conectando a "
+
+msgid "正在断开 "
+msgstr "Desconectando de "
+
+msgid "列表来自 Kindle 最近一次扫描. 点未保存的加密网络可输入密码; 企业网络不支持. "
+msgstr "A lista vem da última busca do Kindle. Toque em uma rede criptografada que não está salva para digitar a senha; redes corporativas não são suportadas. "
+
+msgid "列表来自 Kindle 最近一次扫描. 未保存的加密网络请先在 Kindle 的设置里连接一次, 或在设置的网络页允许输入 Wi-Fi 密码; 企业网络不支持. "
+msgstr "A lista vem da última busca do Kindle. Para redes criptografadas ainda não salvas, conecte-se uma vez nas configurações do Kindle antes, ou permita digitar senhas de Wi-Fi na página Rede das Configurações; redes corporativas não são suportadas. "
+
+msgid "密码(8 到 63 个字符)"
+msgstr "Senha (8 a 63 caracteres)"
+
+msgid "连接"
+msgstr "Conectar"
+
+msgid "密码长度应为 8 到 63 个字符"
+msgstr "A senha deve ter de 8 a 63 caracteres"
+
+msgid "暂不支持含引号或反斜杠的网络名或密码"
+msgstr "Nomes de rede ou senhas com aspas ou barras invertidas ainda não são suportados"
+
+msgid "请先在 Kindle 的设置里连接一次这个网络, 或在设置的网络页允许输入 Wi-Fi 密码"
+msgstr "Conecte-se a esta rede uma vez nas configurações do Kindle antes, ou permita digitar senhas de Wi-Fi na página Rede das Configurações"
+
+msgid "自动 (默认)"
+msgstr "Automático (padrão)"
+
+msgid "阿里 223.5.5.5"
+msgstr "Alibaba 223.5.5.5"
+
+msgid "腾讯 119.29.29.29"
+msgstr "Tencent 119.29.29.29"
+
+msgid "谷歌 8.8.8.8"
+msgstr "Google 8.8.8.8"
+
+msgid "自定义..."
+msgstr "Personalizado..."
+
+msgid "DNS 服务器"
+msgstr "Servidor DNS"
+
+msgid "本机网络是安卓容器里的 eth0, 由 Kindle 的 Wi-Fi 转发出去. Wi-Fi 和蓝牙的开关在设置的网络页."
+msgstr "A rede local é eth0 dentro do contêiner Android, encaminhada para fora pelo Wi-Fi do Kindle. Os botões de Wi-Fi e Bluetooth ficam na página Rede das Configurações."
+
+msgid "DNS 已设置"
+msgstr "DNS definido"
+
+msgid "例如 1.1.1.1 8.8.8.8"
+msgstr "Por exemplo 1.1.1.1 8.8.8.8"
+
+msgid "自定义 DNS (IPv4, 最多 3 个)"
+msgstr "DNS personalizado (IPv4, até 3)"
+
+msgid "请输入 1 到 3 个 IPv4 地址"
+msgstr "Digite de 1 a 3 endereços IPv4"
+
+msgid "没有这个网卡(Kindle 侧没有提供网络:需要 bin/slirp4netns)"
+msgstr "Essa interface de rede não existe (o lado Kindle não fornece rede: é necessário bin/slirp4netns)"
+
+msgid "已启用"
+msgstr "Ativado"
+
+msgid "未启用"
+msgstr "Não ativado"
+
+msgid ",地址 "
+msgstr ", endereço "
+
+msgid "读取失败"
+msgstr "Falha na leitura"
+
+msgid "选择 apk 文件"
+msgstr "Escolher um arquivo apk"
+
+msgid "这里没有文件夹和 apk 文件"
+msgstr "Nenhuma pasta ou arquivo apk aqui"
+
+msgid "安装"
+msgstr "Instalar"
+
+msgid "覆盖安装"
+msgstr "Instalar por cima"
+
+msgid "\n\n已安装: "
+msgstr "\n\nInstalado: "
+
+msgid ")\n将安装: "
+msgstr ")\nPara instalar: "
+
+msgid "\n版本低于已安装版本, 将降级安装."
+msgstr "\nEsta versão é mais antiga que a instalada e será rebaixada."
+
+msgid "\n应用数据保留."
+msgstr "\nOs dados do app são mantidos."
+
+msgid "正在安装"
+msgstr "Instalando"
+
+msgid "这可能要一两分钟, 请稍候..."
+msgstr "Isso pode levar um ou dois minutos, aguarde..."
+
+msgid "安装完成"
+msgstr "Instalação concluída"
+
+msgid "安装失败"
+msgstr "Falha na instalação"
+
+msgid "没有响应"
+msgstr "Sem resposta"
+
+msgid "Kindle 一侧没有回应, 请看 logs/last-run.txt"
+msgstr "Sem resposta do lado Kindle; veja logs/last-run.txt"
+
+msgid "SSH 设置"
+msgstr "Configurações de SSH"
+
+msgid "端口"
+msgstr "Porta"
+
+msgid "登录方式"
+msgstr "Método de login"
+
+msgid "连接命令"
+msgstr "Comando de conexão"
+
+msgid "切换后几秒内生效. 两个来源可以同时开, 但端口不能相同; 改端口时正在运行的会自动重启. 关闭只停监听, 已连接的会话保留. 登录方式按各来源的 dropbear 提供: Embrith 有 密钥文件 / 密码(可自定义) / 免密, KOReader 有 密钥文件 / 系统密码(Kindle root) / 免密, 没有自定义密码. 不启动安卓时, 在 Kindle 书库里点 SSH 书目也能开关."
+msgstr "As alterações valem em poucos segundos. As duas origens podem estar ativadas ao mesmo tempo, mas as portas precisam ser diferentes; uma que esteja em execução reinicia automaticamente quando sua porta muda. Desativar apenas interrompe a escuta; as sessões conectadas permanecem. Os métodos de login seguem o dropbear de cada origem: o Embrith tem arquivo de chave / senha (personalizável) / sem senha; o KOReader tem arquivo de chave / senha do sistema (root do Kindle) / sem senha, sem senha personalizada. Quando o Android não está em execução, a entrada SSH na biblioteca do Kindle também pode ativá-lo ou desativá-lo."
+
+msgid "Kindle 上没有找到 "
+msgstr "Nenhum dropbear para "
+
+msgid " 的 dropbear"
+msgstr " encontrado no Kindle"
+
+msgid " 端口"
+msgstr " porta"
+
+msgid "端口范围 1 到 65535"
+msgstr "Intervalo de portas: de 1 a 65535"
+
+msgid "这个端口已被另一个来源使用"
+msgstr "Esta porta já é usada pela outra origem"
+
+msgid "密钥文件"
+msgstr "Arquivo de chave"
+
+msgid "不使用密码"
+msgstr "Sem senha"
+
+msgid "密码(自定义)"
+msgstr "Senha (personalizada)"
+
+msgid "密码(Kindle root)"
+msgstr "Senha (root do Kindle)"
+
+msgid "未安装"
+msgstr "Não instalado"
+
+msgid "Wi-Fi 未连接"
+msgstr "Wi-Fi não conectado"
+
+msgid "公钥文件"
+msgstr "Arquivo de chave pública"
+
+msgid "未找到(放到 "
+msgstr "Não encontrado (coloque em "
+
+msgid "注意"
+msgstr "Observação"
+
+msgid "同一网络里任何人都能以 root 登录"
+msgstr "Qualquer pessoa na mesma rede pode entrar como root"
+
+msgid "使用密钥文件"
+msgstr "Usar arquivo de chave"
+
+msgid "使用密码"
+msgstr "Usar senha"
+
+msgid "登录方式 · KOReader"
+msgstr "Método de login - KOReader"
+
+msgid "使用系统密码(Kindle root)"
+msgstr "Usar senha do sistema (root do Kindle)"
+
+msgid "当前"
+msgstr "Atual"
+
+msgid "密钥文件: 电脑公钥放到 /mnt/us/.ssh/authorized_keys(或 embrith/ssh/). 密码: 留空用 Kindle root 密码, 或设自定义密码(只以哈希保存). 不使用密码: 同一网络的任何人都能登录, 只建议临时使用. "
+msgstr "Arquivo de chave: coloque a chave pública do seu computador em /mnt/us/.ssh/authorized_keys (ou embrith/ssh/). Senha: deixe vazio para usar a senha de root do Kindle, ou defina uma senha personalizada (guardada apenas como hash). Sem senha: qualquer pessoa na mesma rede pode entrar; recomendado apenas para uso temporário. "
+
+msgid "KOReader 的 dropbear 只有三种: 密钥文件(公钥放到 /mnt/us/koreader/settings/SSH/authorized_keys), 系统密码(Kindle root 的密码, 不能自定义), 不使用密码(同一网络的任何人都能登录, 只建议临时使用). "
+msgstr "O dropbear do KOReader tem apenas três métodos: arquivo de chave (coloque a chave pública em /mnt/us/koreader/settings/SSH/authorized_keys), senha do sistema (a senha de root do Kindle, não pode ser personalizada) e sem senha (qualquer pessoa na mesma rede pode entrar; recomendado apenas para uso temporário). "
+
+msgid "正在应用..."
+msgstr "Aplicando..."
+
+msgid "公钥:"
+msgstr "Chave pública: "
+
+msgid "没有公钥文件,将无法登录"
+msgstr "Sem arquivo de chave pública; o login não vai funcionar"
+
+msgid "任何人都能以 root 登录"
+msgstr "Qualquer pessoa pode entrar como root"
+
+msgid "自定义密码"
+msgstr "Senha personalizada"
+
+msgid "Kindle root 密码"
+msgstr "Senha de root do Kindle"
+
+msgid "没有找到公钥文件"
+msgstr "Arquivo de chave pública não encontrado"
+
+msgid "请先把电脑上的公钥(如 id_ed25519.pub)复制为 Kindle 的 "
+msgstr "Copie antes a chave pública do seu computador (como id_ed25519.pub) para este arquivo no Kindle: "
+
+msgid ",否则切换后无法登录.仍然切换?"
+msgstr ". Caso contrário, você não conseguirá entrar depois de trocar. Trocar mesmo assim?"
+
+msgid "切换"
+msgstr "Trocar"
+
+msgid "同一网络里的任何人都能不输密码以 root 登录这台 Kindle.只建议在自己的网络里临时使用.确定?"
+msgstr "Qualquer pessoa na mesma rede pode entrar neste Kindle como root sem senha. Recomendado apenas para uso temporário na sua própria rede. Tem certeza?"
+
+msgid "确定"
+msgstr "OK"
+
+msgid "留空 = 使用 Kindle root 密码"
+msgstr "Vazio = usar a senha de root do Kindle"
+
+msgid "设置 SSH 密码"
+msgstr "Definir senha do SSH"
+
+msgid "密码至少 4 位"
+msgstr "A senha deve ter pelo menos 4 caracteres"
+
+msgid "无法生成密码哈希"
+msgstr "Não foi possível gerar o hash da senha"
+
+msgid "无法显示状态栏"
+msgstr "Não foi possível mostrar a barra de status"
+
+msgid "M月d日 EEEE  HH:mm"
+msgstr "EEE, d MMM  HH:mm"
+
+msgid "M月d日 EEEE  h:mm a"
+msgstr "EEE, d MMM  h:mm a"
+
+msgid "蓝牙 "
+msgstr "Bluetooth "
+
+msgid "时间设置  "
+msgstr "Agendamento  "
+
+msgid "冷"
+msgstr "Fria"
+
+msgid "暖"
+msgstr "Quente"
+
+msgid "(不支持)"
+msgstr " (não suportado)"
+
+msgid "详情 ›"
+msgstr "Detalhes ›"
+
+msgid "详情 >"
+msgstr "Detalhes >"
+
+msgid "不褪色"
+msgstr "Sem esmaecer"
+
+msgid "80%(很淡)"
+msgstr "80% (muito claro)"
+
+msgid "每次回到桌面"
+msgstr "Toda vez que voltar à área de trabalho"
+
+msgid "每 30 分钟"
+msgstr "A cada 30 minutos"
+
+msgid "每小时"
+msgstr "A cada hora"
+
+msgid "每天"
+msgstr "Todos os dias"
+
+msgid "已选"
+msgstr "Selecionado"
+
+msgid "纯白"
+msgstr "Branco liso"
+
+msgid "文件夹 "
+msgstr "Pasta "
+
+msgid "(随机)"
+msgstr " (aleatório)"
+
+msgid "桌面壁纸"
+msgstr "Papel de parede da área de trabalho"
+
+msgid "锁屏图片"
+msgstr "Imagem da tela de bloqueio"
+
+msgid "壁纸与锁屏"
+msgstr "Papel de parede e tela de bloqueio"
+
+msgid "纯白(无图片)"
+msgstr "Branco liso (sem imagem)"
+
+msgid "从 Kindle 选择"
+msgstr "Escolher no Kindle"
+
+msgid "Embrith 壁纸文件夹"
+msgstr "Pasta de papéis de parede do Embrith"
+
+msgid "选择图片"
+msgstr "Escolher uma imagem"
+
+msgid "可以选 Kindle 存储里任意一张 png / jpg 图片,或一个文件夹(随机切换).进入文件夹后,点\"使用此文件夹\"即按该文件夹随机,点图片即用这一张.图片会按屏幕裁切并转成灰度."
+msgstr "Você pode escolher qualquer imagem png / jpg do armazenamento do Kindle, ou uma pasta (alternância aleatória). Depois de entrar em uma pasta, toque em \"Usar esta pasta\" para escolher aleatoriamente dentro dela, ou toque em uma imagem para usá-la. As imagens são cortadas para a tela e convertidas para tons de cinza."
+
+msgid "褪色"
+msgstr "Esmaecer"
+
+msgid "全局桌面应用"
+msgstr "Aplicar a toda a área de trabalho"
+
+msgid "应用于统计, 打卡, 概览, 主页, 阅读, 书库和设置首页."
+msgstr "Aplicado a estatísticas, check-in, visão geral, início, leitura, biblioteca e início das configurações."
+
+msgid "桌面壁纸切换间隔"
+msgstr "Intervalo de troca do papel de parede da área de trabalho"
+
+msgid "选了文件夹时,桌面壁纸按这个间隔随机换一张"
+msgstr "Quando uma pasta é escolhida, o papel de parede da área de trabalho muda para uma imagem aleatória neste intervalo"
+
+msgid "褪色与切换"
+msgstr "Esmaecimento e troca"
+
+msgid "褪色对桌面壁纸和锁屏图片分别设置.选了文件夹时:锁屏图片每次锁屏随机换一张;桌面壁纸按\"文件夹切换\"的间隔随机换."
+msgstr "O esmaecimento é definido separadamente para o papel de parede da área de trabalho e para a imagem da tela de bloqueio. Quando uma pasta é escolhida: a imagem da tela de bloqueio muda aleatoriamente cada vez que a tela é bloqueada; o papel de parede da área de trabalho muda aleatoriamente no intervalo de \"Troca da pasta\"."
+
+msgid " · 选择图片"
+msgstr " - escolha uma imagem"
+
+msgid "使用此文件夹(随机,"
+msgstr "Usar esta pasta (aleatório, "
+
+msgid " 张)"
+msgstr " imagens)"
+
+msgid "这个文件夹打不开(或者 Kindle 的存储没有接入)"
+msgstr "Não foi possível abrir esta pasta (ou o armazenamento do Kindle não está conectado)"
+
+msgid "这里没有文件夹和图片"
+msgstr "Nenhuma pasta ou imagem aqui"
+
+msgid "0 到 90"
+msgstr "0 a 90"
+
+msgid "褪色百分比 (0 到 90)"
+msgstr "Porcentagem de esmaecimento (0 a 90)"
+
+msgid "请输入 0 到 90 的整数"
+msgstr "Digite um número inteiro de 0 a 90"
+
+msgid "图片 1"
+msgstr "Imagem 1"
+
+msgid "图片 2"
+msgstr "Imagem 2"
+
+msgid "图片 3"
+msgstr "Imagem 3"
+
+msgid "自定义文字 1"
+msgstr "Texto personalizado 1"
+
+msgid "自定义文字 2"
+msgstr "Texto personalizado 2"
+
+msgid "屏幕时间: 总计"
+msgstr "Tempo de tela: total"
+
+msgid "屏幕时间: 单个应用 1"
+msgstr "Tempo de tela: app individual 1"
+
+msgid "屏幕时间: 单个应用 2"
+msgstr "Tempo de tela: app individual 2"
+
+msgid "空白 1"
+msgstr "Em branco 1"
+
+msgid "空白 2"
+msgstr "Em branco 2"
+
+msgid "空白 3"
+msgstr "Em branco 3"
+
+msgid "阅读统计"
+msgstr "Estatísticas de leitura"
+
+msgid "列表或网格"
+msgstr "Lista ou grade"
+
+msgid "列表(默认)"
+msgstr "Lista (padrão)"
+
+msgid "网格"
+msgstr "Grade"
+
+msgid "名称"
+msgstr "Nome"
+
+msgid "自然数字"
+msgstr "Natural"
+
+msgid "拼音"
+msgstr "Pinyin"
+
+msgid "修改时间"
+msgstr "Modificado"
+
+msgid "文件大小"
+msgstr "Tamanho do arquivo"
+
+msgid "类型"
+msgstr "Tipo"
+
+msgid "不分组"
+msgstr "Sem agrupamento"
+
+msgid "分组"
+msgstr "Agrupamento"
+
+msgid "列表"
+msgstr "Lista"
+
+msgid "书库和最近阅读用列表还是网格显示"
+msgstr "Mostrar a biblioteca e os livros recentes como lista ou grade"
+
+msgid "开启"
+msgstr "Ativado"
+
+msgid "阅读目标"
+msgstr "Meta de leitura"
+
+msgid "阅读记录的概览和打卡按这个目标计算, 屏幕时间也算阅读时间."
+msgstr "A visão geral e o check-in do registro de leitura usam esta meta; o tempo de tela conta como tempo de leitura."
+
+msgid "日目标"
+msgstr "Meta diária"
+
+msgid "周目标"
+msgstr "Meta semanal"
+
+msgid "月目标"
+msgstr "Meta mensal"
+
+msgid "年目标"
+msgstr "Meta anual"
+
+msgid "不设目标"
+msgstr "Sem meta"
+
+msgid "45 分钟"
+msgstr "45 minutos"
+
+msgid "1 小时"
+msgstr "1 hora"
+
+msgid "1.5 小时"
+msgstr "1,5 hora"
+
+msgid "2 小时"
+msgstr "2 horas"
+
+msgid "3.5 小时"
+msgstr "3,5 horas"
+
+msgid "5 小时"
+msgstr "5 horas"
+
+msgid "7 小时"
+msgstr "7 horas"
+
+msgid "10 小时"
+msgstr "10 horas"
+
+msgid "15 小时"
+msgstr "15 horas"
+
+msgid "20 小时"
+msgstr "20 horas"
+
+msgid "30 小时"
+msgstr "30 horas"
+
+msgid "50 小时"
+msgstr "50 horas"
+
+msgid "100 小时"
+msgstr "100 horas"
+
+msgid "180 小时"
+msgstr "180 horas"
+
+msgid "300 小时"
+msgstr "300 horas"
+
+msgid "500 小时"
+msgstr "500 horas"
+
+msgid "今日目标"
+msgstr "Meta de hoje"
+
+msgid "本周目标"
+msgstr "Meta desta semana"
+
+msgid "本月目标"
+msgstr "Meta deste mês"
+
+msgid "本年目标"
+msgstr "Meta deste ano"
+
+msgid "设置里没有设置阅读目标"
+msgstr "Nenhuma meta de leitura definida nas configurações"
+
+msgid "最近阅读显示"
+msgstr "Recentes mostra"
+
+msgid "一行封面(默认)"
+msgstr "Uma linha de capas (padrão)"
+
+msgid "两行封面"
+msgstr "Duas linhas de capas"
+
+msgid "书库的阅读页里, 最近阅读显示几行封面; 每行本数同 \"每行显示\""
+msgstr "Quantas linhas de capas Recentes mostra na página Leitura da biblioteca; livros por linha como em \"Livros por linha\""
+
+msgid "阅读记录内容"
+msgstr "Conteúdo do registro de leitura"
+
+msgid "阅读记录按日期汇总阅读时间, 点日历里的某天或某本书可以看详细记录. 方框里的数字是显示顺序, 先勾选的在前."
+msgstr "O registro de leitura soma o tempo de leitura por data; toque em um dia no calendário ou em um livro para ver os detalhes. O número na caixa é a ordem de exibição; o marcado primeiro vem primeiro."
+
+msgid "汇总"
+msgstr "Resumo"
+
+msgid "日历"
+msgstr "Calendário"
+
+msgid "书籍记录"
+msgstr "Livros"
+
+msgid "书库"
+msgstr "Biblioteca"
+
+msgid "最近阅读"
+msgstr "Recentes"
+
+msgid "阅读记录"
+msgstr "Registro de leitura"
+
+msgid "近 7 天"
+msgstr "Últimos 7 dias"
+
+msgid "本月"
+msgstr "Este mês"
+
+msgid "总计"
+msgstr "Total"
+
+msgid "读过的书"
+msgstr "Livros lidos"
+
+msgid "当天合计"
+msgstr "Total do dia"
+
+msgid "累计"
+msgstr "Acumulado"
+
+msgid "打开这本书"
+msgstr "Abrir este livro"
+
+msgid "更早"
+msgstr "Anteriores"
+
+msgid "‹ 返回"
+msgstr "‹ Voltar"
+
+msgid "设置里没有选择阅读记录的内容"
+msgstr "Nenhum conteúdo do registro de leitura selecionado nas configurações"
+
+msgid "设置里没有选择这一屏要显示的内容"
+msgstr "Nenhum painel selecionado para esta tela nas configurações"
+
+msgid "添加文件夹"
+msgstr "Adicionar pasta"
+
+msgid "图片 4"
+msgstr "Imagem 4"
+
+msgid "图片 5"
+msgstr "Imagem 5"
+
+msgid "图片 6"
+msgstr "Imagem 6"
+
+msgid "正在阅读"
+msgstr "Lendo agora"
+
+msgid "剩余 "
+msgstr "Restam "
+
+msgid "路径"
+msgstr "Caminho"
+
+msgid "包含"
+msgstr "Contém"
+
+msgid " 本书"
+msgstr " livros"
+
+msgid "修改"
+msgstr "Modificado"
+
+msgid "已读"
+msgstr "Leitura"
+
+msgid "进度"
+msgstr "Progresso"
+
+msgid "打开"
+msgstr "Abrir"
+
+msgid "还没有阅读记录"
+msgstr "Ainda não há histórico de leitura"
+
+msgid "已读 "
+msgstr "Lido "
+
+msgid "图片"
+msgstr "Imagens"
+
+msgid "文字"
+msgstr "Texto"
+
+msgid "阅读"
+msgstr "Leitura"
+
+msgid "空白"
+msgstr "Em branco"
+
+msgid "书名和作者"
+msgstr "Título e autor"
+
+msgid "封面角标"
+msgstr "Selo na capa"
+
+msgid "新"
+msgstr "Novo"
+
+msgid "调整顺序"
+msgstr "Reordenar"
+
+msgid "组件排序"
+msgstr "Ordem dos widgets"
+
+msgid "设置组件"
+msgstr "Widgets das configurações"
+
+msgid "完成"
+msgstr "Concluído"
+
+msgid "屏幕与前光"
+msgstr "Tela e luz frontal"
+
+msgid "电源与系统"
+msgstr "Energia e sistema"
+
+msgid "导航与应用"
+msgstr "Navegação e apps"
+
+msgid "前光设为"
+msgstr "Definir luz frontal"
+
+msgid "前光调亮"
+msgstr "Aumentar luz frontal"
+
+msgid "前光调暗"
+msgstr "Diminuir luz frontal"
+
+msgid "色温设为"
+msgstr "Definir tom quente"
+
+msgid "色温调暖"
+msgstr "Mais quente"
+
+msgid "色温调冷"
+msgstr "Mais frio"
+
+msgid "打开 Wi-Fi"
+msgstr "Ligar o Wi-Fi"
+
+msgid "关闭 Wi-Fi"
+msgstr "Desligar o Wi-Fi"
+
+msgid "弹出 USB"
+msgstr "Ejetar USB"
+
+msgid "前光亮度 (0-24)"
+msgstr "Nível da luz frontal (0-24)"
+
+msgid "色温 (0-24)"
+msgstr "Tom quente (0-24)"
+
+msgid "每次调亮"
+msgstr "Subir um passo"
+
+msgid "每次调暗"
+msgstr "Descer um passo"
+
+msgid "每次调暖"
+msgstr "Um passo mais quente"
+
+msgid "每次调冷"
+msgstr "Um passo mais frio"
+
+msgid "悬浮按钮位置"
+msgstr "Posição dos botões flutuantes"
+
+msgid "恢复默认"
+msgstr "Redefinir"
+
+msgid "悬浮按钮已恢复默认位置"
+msgstr "Os botões flutuantes voltaram à posição padrão"
+
+msgid "拖动到新位置, 松手保存"
+msgstr "Arraste para um novo lugar e solte para salvar"
+
+msgid "控制区\t下拉面板上方的控制区: 左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 中间是亮度和色温条; 最右边两个圆形按钮可以自定义."
+msgstr "Área de controle\tA área de controle no topo do painel suspenso: o quadrado à esquerda é fixo (modo avião, Wi-Fi, Bluetooth, inverter), as barras do meio são a luz frontal e o tom quente, e os dois botões redondos na borda direita podem ser personalizados."
+
+msgid "组件设置"
+msgstr "Configurações do widget"
+
+msgid "组件类型"
+msgstr "Tipo de widget"
+
+msgid "设置内容"
+msgstr "Configurar conteúdo"
+
+msgid "左右两列高度不一致, 矮的一列下方会留空隙"
+msgstr "As colunas esquerda e direita têm alturas diferentes; fica um espaço sob a mais curta"
+
+msgid "整屏组件"
+msgstr "Widget em tela cheia"
+
+msgid "通栏条"
+msgstr "Faixa de largura total"
+
+msgid "半屏竖条"
+msgstr "Coluna de meia tela"
+
+msgid "半宽条"
+msgstr "Faixa de meia largura"
+
+msgid "半宽横图"
+msgstr "Paisagem de meia largura"
+
+msgid "半宽细条"
+msgstr "Faixa fina de meia largura"
+
+msgid "整行宽, 占满除一行应用外的全部高度"
+msgstr "Toda a largura da linha, toda a altura exceto uma linha de apps"
+
+msgid "半行宽, 占满除一行应用外的全部高度"
+msgstr "Metade da largura da linha, toda a altura exceto uma linha de apps"
+
+msgid "半行宽的正方形"
+msgstr "Um quadrado de meia largura da linha"
+
+msgid "半行宽, 4:3 横向"
+msgstr "Metade da largura da linha, paisagem 4:3"
+
+msgid "半行宽, 4:1 细长"
+msgstr "Metade da largura da linha, fino 4:1"
+
+msgid "应用区"
+msgstr "Apps"
+
+msgid "组件设置\t设置组件是设置首页上方的自定义区域, 桌面组件是桌面上方的自定义区域, 宽度都同页面框. 在组件页里按尺寸选择各放几个(受剩余空间限制), 设置每个组件的类型, 排列顺序, 并预览整个区域; 所有边缘按格对齐, 没有被组件覆盖的格子保持空白. 桌面组件最高占满除一行应用外的全部高度, 其余留给应用区. 回到设置首页或桌面后在组件上长按可以设置内容(图片, 文字, 时钟样式和时区, 按钮动作, 屏幕时间的应用). 屏幕时间需要给桌面授予使用情况访问权限."
+msgstr "Configurações do widget\tOs widgets das configurações são a área personalizada acima das entradas do início das configurações, e os widgets da área de trabalho são a área personalizada no topo da área de trabalho; ambos têm a largura dos quadros das páginas. Na página de widgets, escolha quantos há de cada tamanho (limitado pelo espaço restante), o tipo e a ordem de cada um, e veja uma prévia de toda a área; todas as bordas se alinham às células, e as células que nenhum widget cobre ficam vazias. Os widgets da área de trabalho têm no máximo a altura total menos uma linha de apps; o resto fica para os apps. De volta ao início das configurações ou à área de trabalho, mantenha um widget pressionado para definir seu conteúdo (imagem, texto, estilo e fuso do relógio, ação do botão, o app de um widget de tempo de tela). O Tempo de tela precisa da permissão de acesso ao uso para a área de trabalho."
+
+msgid "上方是整个区域的样子 (缩小). 先选各尺寸的个数, 个数受剩余空间限制; 没有被组件覆盖的格子保持空白"
+msgstr "A prévia acima é a área inteira (reduzida). Primeiro escolha quantos há de cada tamanho; o número é limitado pelo espaço restante. As células que nenhum widget cobre ficam vazias"
+
+msgid "点组件修改类型和内容, 点 ▲ ▼ 调整顺序, 排在前面的先放"
+msgstr "Toque em um widget para mudar seu tipo e conteúdo, toque nas setas para reordenar; os primeiros são colocados primeiro"
+
+msgid "整行宽, 2 格高"
+msgstr "Toda a largura da linha, 2 células de altura"
+
+msgid "半行宽, 2 格高"
+msgstr "Metade da largura da linha, 2 células de altura"
+
+msgid "半行宽, 3:4 竖向"
+msgstr "Metade da largura da linha, retrato 3:4"
+
+msgid "半宽竖图"
+msgstr "Retrato de meia largura"
+
+msgid "剩余空间不足"
+msgstr "Não há espaço suficiente"
+
+msgid "这样排放不下"
+msgstr "Não caberiam nesta ordem"
+
+msgid "此组件没有可设置项, 到 个性化 > 设置组件 里选择类型"
+msgstr "Nada para configurar aqui; escolha um tipo em Personalização > Widgets das configurações"
+
+msgid "小方块"
+msgstr "Quadrado pequeno"
+
+msgid "大方块"
+msgstr "Quadrado grande"
+
+msgid "半宽小条"
+msgstr "Barra curta de meia largura"
+
+msgid "半宽大条"
+msgstr "Barra alta de meia largura"
+
+msgid "通栏"
+msgstr "Barra de largura total"
+
+msgid "与一级入口等高的正方形"
+msgstr "Um quadrado com a altura de uma entrada de primeiro nível"
+
+msgid "两个入口高的正方形"
+msgstr "Um quadrado com a altura de duas entradas"
+
+msgid "半行宽, 一个入口高"
+msgstr "Metade da largura da linha, a altura de uma entrada"
+
+msgid "半行宽, 两个入口高"
+msgstr "Metade da largura da linha, a altura de duas entradas"
+
+msgid "整行宽, 两个入口高"
+msgstr "Toda a largura da linha, a altura de duas entradas"
+
+msgid "按钮"
+msgstr "Botão"
+
+msgid "时钟"
+msgstr "Relógio"
+
+msgid "样式"
+msgstr "Estilo"
+
+msgid "跟随系统时区"
+msgstr "Fuso horário do sistema"
+
+msgid "时钟样式"
+msgstr "Estilo do relógio"
+
+msgid "按钮动作"
+msgstr "Ação do botão"
+
+msgid "简约刻度"
+msgstr "Marcas simples"
+
+msgid "数字 1-12"
+msgstr "Números 1-12"
+
+msgid "罗马数字"
+msgstr "Algarismos romanos"
+
+msgid "极简"
+msgstr "Minimalista"
+
+msgid "圆点刻度"
+msgstr "Pontos"
+
+msgid "数字时钟"
+msgstr "Digital"
+
+msgid "还没有勾选组件"
+msgstr "Nenhum widget marcado"
+
+msgid "点 ▲ ▼ 调整顺序; 预览是桌面上的样子 (缩小), 排在前面的先放"
+msgstr "Toque nas setas para reordenar; a prévia é o visual da área de trabalho (reduzido), os primeiros são colocados primeiro"
+
+msgid "桌面最多放 9 个单位高, 请先取消别的组件"
+msgstr "A área de trabalho comporta no máximo 9 unidades de altura; desmarque outro widget antes"
+
+msgid "长按选择图片"
+msgstr "Mantenha pressionado para escolher uma imagem"
+
+msgid "长按编辑文字"
+msgstr "Mantenha pressionado para editar o texto"
+
+msgid "屏幕时间"
+msgstr "Tempo de tela"
+
+msgid "长按选择应用"
+msgstr "Mantenha pressionado para escolher um app"
+
+msgid " 小时 "
+msgstr " h "
+
+msgid " 分"
+msgstr " min"
+
+msgid " 分钟"
+msgstr " min"
+
+msgid "今日"
+msgstr "Hoje"
+
+msgid " (未授权或无数据)"
+msgstr " (sem autorização ou sem dados)"
+
+msgid "自定义文字"
+msgstr "Texto personalizado"
+
+msgid "选择应用"
+msgstr "Escolher um app"
+
+msgid "此组件没有可设置项"
+msgstr "Este widget não tem opções"
+
+msgid "电源状态"
+msgstr "Estado da energia"
+
+msgid "系统操作"
+msgstr "Ações do sistema"
+
+msgid "无线连接"
+msgstr "Sem fio"
+
+msgid "网络服务"
+msgstr "Serviços de rede"
+
+msgid "显示布局"
+msgstr "Layout"
+
+msgid "屏幕效果"
+msgstr "Efeitos de tela"
+
+msgid "屏幕刷新"
+msgstr "Atualização de tela"
+
+msgid "外观"
+msgstr "Aparência"
+
+msgid "页边距"
+msgstr "Margem da página"
+
+msgid "所有页面的框到屏幕左右和底部边缘的距离, 设置后各页面自动重新排版. 默认 22 dp."
+msgstr "Distância dos quadros de cada página até as bordas esquerda, direita e inferior da tela; as páginas se reorganizam automaticamente. Padrão: 22 dp."
+
+msgid "22 dp (默认)"
+msgstr "22 dp (padrão)"
+
+msgid "书库位置"
+msgstr "Local da biblioteca"
+
+msgid "页面布局"
+msgstr "Layout da página"
+
+msgid "排序"
+msgstr "Ordenação"
+
+msgid "维护"
+msgstr "Manutenção"
+
+msgid "设备信息"
+msgstr "Informações do dispositivo"
+
+msgid "地区与语言"
+msgstr "Região e idioma"
+
+msgid "系统维护"
+msgstr "Manutenção do sistema"
+
+msgid "高级与兼容性"
+msgstr "Avançado e compatibilidade"
+
+msgid "系统"
+msgstr "Sistema"
+
+msgid "立即休眠"
+msgstr "Suspender agora"
+
+msgid "说明"
+msgstr "Informações"
+
+msgid "显示名称"
+msgstr "Mostrar nomes"
+
+msgid "书的名称"
+msgstr "Nomes dos livros"
+
+msgid "文件名(默认)"
+msgstr "Nome do arquivo (padrão)"
+
+msgid "书名"
+msgstr "Título"
+
+msgid "书名 - 作者"
+msgstr "Título - Autor"
+
+msgid "编辑属性"
+msgstr "Editar propriedades"
+
+msgid "保存"
+msgstr "Salvar"
+
+msgid "还原"
+msgstr "Redefinir"
+
+msgid "系列序号"
+msgstr "Número da série"
+
+msgid "标签 (逗号分隔)"
+msgstr "Tags (separadas por vírgula)"
+
+msgid "作者 - 书名"
+msgstr "Autor - Título"
+
+msgid "书在列表和网格里显示什么名称; 书名和作者来自书里的信息, 第一次显示时会在后台读取, 没有的显示文件名"
+msgstr "Como um livro é chamado na lista e na grade. O título e o autor vêm do próprio livro e são lidos em segundo plano na primeira vez; um livro sem eles mostra o nome do arquivo."
+
+msgid "文件夹内分组"
+msgstr "Agrupar livros em uma pasta"
+
+msgid "不分组(默认)"
+msgstr "Sem agrupamento (padrão)"
+
+msgid "作者"
+msgstr "Autor"
+
+msgid "系列"
+msgstr "Série"
+
+msgid "格式"
+msgstr "Formato"
+
+msgid "首字母"
+msgstr "Inicial"
+
+msgid "标签"
+msgstr "Tag"
+
+msgid "把文件夹里的书按条件分成虚拟文件夹, 点进去才看到书. 作者, 系列, 标签来自书里的信息(系列只有 epub 有), 没有的归入未知作者, 无系列, 无标签"
+msgstr "Divide os livros de uma pasta em pastas virtuais por uma condição; toque em uma para ver seus livros. Autor, série e tag vêm do próprio livro (só o epub tem série); um livro sem eles vai para Autor desconhecido, Sem série ou Sem tag."
+
+msgid "未知作者"
+msgstr "Autor desconhecido"
+
+msgid "无系列"
+msgstr "Sem série"
+
+msgid "无标签"
+msgstr "Sem tag"
+
+msgid "正在读取书籍信息..."
+msgstr "Lendo informações do livro..."
+
+msgid "只影响网格模式. 封面始终是 3:4, 设置每行显示和每屏行数后, 间距自动调整. 文件夹的封面显示文件夹名."
+msgstr "Somente no modo grade. As capas são sempre 3:4; o espaçamento se ajusta automaticamente às colunas e linhas definidas. A capa de uma pasta mostra o nome da pasta."
+
+msgid "Wi-Fi 和蓝牙属于 Kindle. 这里可以开关, 也可以在已保存的网络和已配对的蓝牙设备之间切换; 新蓝牙设备请先用 Kindle 自己的设置配对一次."
+msgstr "Wi-Fi e Bluetooth pertencem ao Kindle. Você pode ligá-los ou desligá-los aqui e alternar entre redes salvas e dispositivos Bluetooth pareados. Pareie novos dispositivos Bluetooth uma vez nas configurações do Kindle antes."
+
+msgid "选择"
+msgstr "Selecionar"
+
+msgid "全选"
+msgstr "Selecionar tudo"
+
+msgid "复制"
+msgstr "Copiar"
+
+msgid "剪切"
+msgstr "Recortar"
+
+msgid "粘贴"
+msgstr "Colar"
+
+msgid "TXT 章节"
+msgstr "Capítulos de TXT"
+
+msgid "章节正则"
+msgstr "Regex de capítulos"
+
+msgid "自己写一个正则式, 书里的每一行(去掉行首行尾的空白)只要能匹配上就算章节标题; 对不上或少于两章时用自动检测. 改了以后重新打开书生效, 阅读位置可能偏移."
+msgstr "Escreva uma expressão regular própria: toda linha do livro (sem espaços nas duas pontas) que corresponda a ela conta como título de capítulo. Se nada corresponder ou houver menos de dois capítulos, a detecção automática é usada. Vale quando o livro for aberto de novo; a posição de leitura pode mudar."
+
+msgid "例子"
+msgstr "Exemplo"
+
+msgid "自定义"
+msgstr "Personalizado"
+
+msgid "留空 = 自动检测"
+msgstr "Vazio = detecção automática"
+
+msgid "TXT 章节正则"
+msgstr "Regex de capítulos de TXT"
+
+msgid "正则式不正确: "
+msgstr "Expressão regular inválida: "
+
+msgid "恢复自动"
+msgstr "Voltar ao automático"
+
+msgid "上方是整个区域 (缩小). 在下方选一个组件, 再点预览里的格子, 组件的左上角放在点的格子上; 点预览里的组件可以选中它, 再点别的格子即移动. 没被覆盖的格子保持空白"
+msgstr "A área inteira está acima (reduzida). Escolha um widget abaixo e toque em uma célula na prévia: o canto superior esquerdo do widget vai para essa célula. Toque em um widget na prévia para selecioná-lo e depois em outra célula para movê-lo. As células não cobertas ficam vazias"
+
+msgid "没有待放组件. 在下方添加组件"
+msgstr "Nenhum widget aguardando posicionamento. Adicione widgets abaixo"
+
+msgid "待放组件 (点一下选中, 再点预览里的格子)"
+msgstr "Aguardando posicionamento (toque para selecionar e depois toque em uma célula na prévia)"
+
+msgid "添加组件 (加进来先在待放区, 选中后点预览放置)"
+msgstr "Adicionar widgets (começam na área de espera; selecione um e toque na prévia para posicioná-lo)"
+
+msgid "放不下: 和其他组件重叠"
+msgstr "Não cabe: sobrepõe outro widget"
+
+msgid "类型和内容"
+msgstr "Tipo e conteúdo"
+
+msgid "放回待放区"
+msgstr "Devolver à área de espera"
+
+msgid "组件太多了"
+msgstr "Widgets demais"
+
+msgid "屏幕时间: 单个应用"
+msgstr "Tempo de tela: um app"
+
+msgid "通栏细条"
+msgstr "Faixa fina de largura total"
+
+msgid "整行宽, 1 格高"
+msgstr "Toda a largura da linha, 1 célula de altura"
+
+msgid "四分之一行宽, 2 格高"
+msgstr "Um quarto da largura da linha, 2 células de altura"
+
+msgid "-"
+msgstr "-"
+
+msgid "+"
+msgstr "+"
+
+msgid ")"
+msgstr ")"
+
+msgid "概览"
+msgstr "Visão geral"
+
+msgid "打卡"
+msgstr "Check-in"
+
+msgid "统计"
+msgstr "Estatísticas"
+
+msgid "今日阅读"
+msgstr "Hoje"
+
+msgid "目标"
+msgstr "Meta"
+
+msgid "未设置"
+msgstr "Não definida"
+
+msgid "设置目标"
+msgstr "Definir meta"
+
+msgid "修改目标"
+msgstr "Alterar meta"
+
+msgid "累计时长"
+msgstr "Tempo total"
+
+msgid "累计本数"
+msgstr "Livros lidos"
+
+msgid "已读完本数"
+msgstr "Concluídos"
+
+msgid "完读本数"
+msgstr "Concluídos"
+
+msgid "本周小结"
+msgstr "Esta semana"
+
+msgid "阅读时长"
+msgstr "Tempo de leitura"
+
+msgid "APP 时长"
+msgstr "Tempo em apps"
+
+msgid "目标类型"
+msgstr "Tipo de meta"
+
+msgid "仅阅读时间"
+msgstr "Somente tempo de leitura"
+
+msgid "仅 APP 时间"
+msgstr "Somente tempo em apps"
+
+msgid "阅读和 APP 并排"
+msgstr "Leitura e apps lado a lado"
+
+msgid "选择 APP"
+msgstr "Escolher app"
+
+msgid "APP 目标"
+msgstr "Meta de apps"
+
+msgid "未选择"
+msgstr "Nenhum escolhido"
+
+msgid "累计打卡"
+msgstr "Check-ins"
+
+msgid "最长连续"
+msgstr "Maior sequência"
+
+msgid "当前连续"
+msgstr "Sequência atual"
+
+msgid "当前目标"
+msgstr "Meta atual"
+
+msgid " 天"
+msgstr " dias"
+
+msgid "本周阅读"
+msgstr "Esta semana"
+
+msgid "本月阅读"
+msgstr "Este mês"
+
+msgid "年阅读时长"
+msgstr "Tempo no ano"
+
+msgid "年完结书籍"
+msgstr "Concluídos no ano"
+
+msgid "3 小时"
+msgstr "3 horas"
+
+msgid "时段色温"
+msgstr "Temperatura de cor agendada"
+
+msgid "开启后, 在开始和结束时间之间使用时段色温; 其余时间(或关闭时)使用上面的默认色温."
+msgstr "Quando ativado, a temperatura de cor agendada é usada entre a hora de início e a de término; no restante do tempo (ou quando desativado) vale a temperatura de cor padrão acima."
+
+msgid "跨过午夜"
+msgstr "Passa da meia-noite"
+
+msgid "开始晚于结束表示跨过午夜(如 21:00 到次日 07:00)."
+msgstr "Um início posterior ao término significa que o período passa da meia-noite (por exemplo, das 21:00 às 07:00 do dia seguinte)."
+
+msgid "暗"
+msgstr "Escuro"
+
+msgid "亮"
+msgstr "Claro"
+
+msgid "自动亮度"
+msgstr "Brilho automático"
+
+msgid "休眠与唤醒"
+msgstr "Suspender e despertar"
+
+msgid "退出后回到 Kindle 原来的界面. 任何时候单指按住屏幕左上角 3 秒会弹出菜单: 重启 Embrith, 退出 Embrith, 重启 Kindle."
+msgstr "Depois de sair, você volta à interface do Kindle. A qualquer momento, manter um dedo no canto superior esquerdo da tela por 3 segundos abre um menu: Reiniciar o Embrith, Sair do Embrith, Reiniciar o Kindle."
+
+msgid "Wi-Fi 和蓝牙"
+msgstr "Wi-Fi e Bluetooth"
+
+msgid "设置首页和下拉面板"
+msgstr "Página inicial e painel suspenso"
+
+msgid "控制区"
+msgstr "Área de controle"
+
+msgid "设置首页和下拉面板上方的控制区相同: 左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 中间是亮度和色温条; 最右边两个圆形按钮可以自定义."
+msgstr "A área de controle no topo do início das configurações e do painel suspenso é a mesma: a caixa à esquerda é fixa em modo avião, Wi-Fi, Bluetooth e inverter; no meio ficam as barras de brilho e temperatura de cor; os dois botões redondos à direita podem ser personalizados."
+
+msgid "系统页边距"
+msgstr "Margem das páginas do sistema"
+
+msgid "底部栏"
+msgstr "Barra inferior"
+
+msgid "底部栏页面"
+msgstr "Páginas da barra inferior"
+
+msgid "勾选的页面显示在底部栏, 按勾选先后从左往右排列, 方框里的数字是位置; 在这些页面之间左右滑动切换, 两端相连. 至少保留一项."
+msgstr "As páginas marcadas aparecem na barra inferior, da esquerda para a direita na ordem em que foram marcadas; o número na caixa é a posição. Deslize para a esquerda ou para a direita para alternar entre essas páginas; as duas pontas se conectam. Pelo menos uma deve permanecer."
+
+msgid "至少保留一项"
+msgstr "Pelo menos uma deve permanecer"
+
+msgid "按类型勾选组件, 方框里的数字是排列顺序; 右侧是宽:高(一行宽 10, 宽 5 的可两个并排, 宽 10 的独占一行, 桌面最多放 9 个单位高; 按顺序依次放进最靠上靠左的空位, 后面的小组件会填进 5:6 旁边的空位, 两个 5:6 可以错位排列). 勾选后在\"调整顺序\"里用 ▲ ▼ 排序并查看预览. 回到桌面后在组件上长按进行设置. 屏幕时间需要给桌面授予使用情况访问权限."
+msgstr "Marque os widgets por tipo; o número na caixa é a ordem; à direita está largura:altura (uma linha tem 10 de largura, dois widgets de largura 5 ficam lado a lado, um widget de largura 10 ocupa a linha inteira, a área de trabalho comporta no máximo 9 unidades de altura; os widgets são colocados em ordem no espaço livre mais alto e mais à esquerda, os widgets pequenos seguintes preenchem o espaço ao lado de um 5:6, dois 5:6 podem ficar escalonados). Depois de marcar, ordene-os com as setas para cima e para baixo em \"Reordenar\" e veja a prévia. De volta à área de trabalho, mantenha um widget pressionado para configurá-lo. O Tempo de tela precisa da permissão de acesso ao uso para a área de trabalho."
+
+msgid "2 列"
+msgstr "2 colunas"
+
+msgid "3 列(默认)"
+msgstr "3 colunas (padrão)"
+
+msgid "4 列"
+msgstr "4 colunas"
+
+msgid "5 列"
+msgstr "5 colunas"
+
+msgid "3 列"
+msgstr "3 colunas"
+
+msgid "自动(封面 3:4, 可上下滑动)(默认)"
+msgstr "Automático (capa 3:4, rolagem para cima e para baixo) (padrão)"
+
+msgid "2 行"
+msgstr "2 linhas"
+
+msgid "3 行"
+msgstr "3 linhas"
+
+msgid "4 行"
+msgstr "4 linhas"
+
+msgid "5 行"
+msgstr "5 linhas"
+
+msgid "自动"
+msgstr "Automático"
+
+msgid "格式名(如 EPUB)(默认)"
+msgstr "Nome do formato (como EPUB) (padrão)"
+
+msgid "书名和格式名"
+msgstr "Título e nome do formato"
+
+msgid "格式和大小(默认)"
+msgstr "Formato e tamanho (padrão)"
+
+msgid "只显示格式"
+msgstr "Somente o formato"
+
+msgid "不显示"
+msgstr "Ocultar"
+
+msgid "名称(默认)"
+msgstr "Nome (padrão)"
+
+msgid "名称(数字按大小, 如 2 在 10 前)"
+msgstr "Nome (números por valor, 2 antes de 10)"
+
+msgid "名称(中文按拼音)"
+msgstr "Nome (chinês por pinyin)"
+
+msgid "修改时间(新的在前)"
+msgstr "Modificação (mais recentes primeiro)"
+
+msgid "大小(大的在前)"
+msgstr "Tamanho (maiores primeiro)"
+
+msgid "最近阅读(没读过的在后)"
+msgstr "Última leitura (não lidos por último)"
+
+msgid "书库文件夹"
+msgstr "Pastas da biblioteca"
+
+msgid "选择放书的文件夹, 书库首页只显示它们."
+msgstr "Escolha as pastas que guardam seus livros; o início da biblioteca mostra apenas elas."
+
+msgid "选择文件夹"
+msgstr "Escolher pastas"
+
+msgid "打开前询问"
+msgstr "Perguntar antes de abrir"
+
+msgid "网格模式"
+msgstr "Modo grade"
+
+msgid "最近页显示所在文件夹"
+msgstr "A página Recentes mostra a pasta"
+
+msgid "只影响列表模式."
+msgstr "Afeta apenas o modo lista."
+
+msgid "点书后先弹框确认, 防止在墨水屏上误触."
+msgstr "Tocar em um livro pede confirmação antes, para evitar toques acidentais na tela e-ink."
+
+msgid "网格模式每行放几本书"
+msgstr "Livros por linha no modo grade"
+
+msgid "每屏行数"
+msgstr "Linhas por tela"
+
+msgid "网格模式一屏放几行; 自动时封面按 3:4, 超过一屏上下滑动"
+msgstr "Linhas por tela no modo grade; com Automático as capas são 3:4 e você rola para cima e para baixo quando há mais que uma tela"
+
+msgid "无封面时显示"
+msgstr "Sem capa, mostrar"
+
+msgid "网格模式里没有封面图片的书显示什么"
+msgstr "O que um livro sem imagem de capa mostra no modo grade"
+
+msgid "列表里书名后显示"
+msgstr "Depois do título na lista, mostrar"
+
+msgid "列表模式下每本书右侧的小字"
+msgstr "O texto pequeno à direita de cada livro no modo lista"
+
+msgid "排序方式"
+msgstr "Ordenar por"
+
+msgid "倒序"
+msgstr "Ordem inversa"
+
+msgid "文件夹在前"
+msgstr "Pastas primeiro"
+
+msgid "清空最近记录"
+msgstr "Limpar lista de recentes"
+
+msgid "只清空最近阅读的列表, 阅读位置和书签不受影响."
+msgstr "Apenas a lista de livros lidos recentemente é limpa; as posições de leitura e os marcadores são mantidos."
+
+msgid "清空"
+msgstr "Limpar"
+
+msgid "已清空"
+msgstr "Limpo"
+
+msgid "清除封面缓存"
+msgstr "Limpar cache de capas"
+
+msgid "下次显示网格时会重新生成封面, 第一次会慢一些."
+msgstr "As capas são refeitas na próxima vez que a grade for exibida; a primeira vez é mais lenta."
+
+msgid "清除"
+msgstr "Limpar"
+
+msgid "字体文件"
+msgstr "Arquivos de fonte"
+
+msgid "gamma 1.0 ~ 2.5:数字越大,文字越黑,浅灰越白."
+msgstr "Gama de 1,0 a 2,5: quanto maior o número, mais preto o texto e mais branco o cinza claro."
+
+msgid "灰度画面用 8×8 有序抖动,图片更细腻,文字不受影响."
+msgstr "Imagens cinza usam pontilhado ordenado 8x8 para figuras mais finas; o texto não é afetado."
+
+msgid "彩色显示(KC)"
+msgstr "Tela colorida (KC)"
+
+msgid "中文"
+msgstr "Chinês"
+
+msgid "设备名称: "
+msgstr "Nome do dispositivo: "
+
+msgid "\n内核版本: "
+msgstr "\nVersão do kernel: "
+
+msgid "Embrith系统全局不使用网页内核, 新版(Chromium 119)和旧版(Chromium 52)网页内核主要在应用中使用(以下用新版, 旧版指代). 两版网页内核在JavaScript 引擎, Web API, 渲染管线, 安全模型, 网络协议和 WebView 系统集成方面都有非常大差距, 对内存的占用也大有不同. Embrith默认启用新版网页内核. 需注意: 切换回旧版网页内核可以适当减小内存压力, 但是可能会打不开应用内部分页面, 例如验证码. 注意: 切换后正在使用网页的应用会被系统结束, 未保存的内容会丢失, 请先保存; 重新打开该应用即生效, 不需要重启 Embrith; 如果重新打开后仍是旧内核, 请重启 Embrith. 内存紧张时, 新版内核会让后台应用更容易被系统结束."
+msgstr "O próprio Embrith não usa mecanismo web; os mecanismos web novo (Chromium 119) e antigo (Chromium 52) são usados principalmente dentro dos apps (abaixo, \"novo\" e \"antigo\" se referem a eles). Os dois diferem muito em mecanismo JavaScript, Web APIs, pipeline de renderização, modelo de segurança, protocolos de rede e integração do WebView, e também no uso de memória. O Embrith usa o mecanismo web novo por padrão. Atenção: voltar ao antigo pode aliviar a pressão de memória, mas algumas páginas dentro dos apps podem não abrir, por exemplo captchas. Atenção: depois da troca, os apps que estão usando uma página web são encerrados pelo sistema e o conteúdo não salvo é perdido, então salve antes; a mudança vale quando o app for aberto de novo, e não é preciso reiniciar o Embrith; se o mecanismo antigo ainda for usado depois de reabrir, reinicie o Embrith. Quando a memória está apertada, o mecanismo novo faz os apps em segundo plano serem encerrados pelo sistema com mais facilidade."
+
+msgid "注意: 编译很占内存, 大应用要几分钟到十几分钟, 期间请不要重启或退出 Embrith; 编译后的文件会多占一些存储空间; 中途被打断时, 再打开一次开关即可重新编译. 关闭后新装的应用不再编译, 已编译的不受影响."
+msgstr "Atenção: a compilação usa muita memória, um app grande leva de minutos a mais de dez minutos; não reinicie nem saia do Embrith nesse tempo; os arquivos compilados ocupam um pouco mais de armazenamento; se for interrompida, ative o botão de novo para compilar outra vez. Depois de desativar, os apps recém-instalados não são compilados; os já compilados não são afetados."
+
+msgid "GitHub 更新"
+msgstr "Atualização pelo GitHub"
+
+msgid "从 GitHub 的最新发布(release)更新 Embrith, 和重启并更新里的本地手动更新互不影响."
+msgstr "Atualiza o Embrith a partir da versão mais recente do GitHub; é independente da atualização local manual em Reiniciar e atualizar."
+
+msgid "下载新版本, 然后重启 Embrith 安装, 约需几分钟."
+msgstr "Baixa a nova versão e depois reinicia o Embrith para instalá-la, o que leva alguns minutos."
+
+msgid "开启后, 每次启动 Embrith 时(20 小时内最多一次)检查并下载新版本, 在下次从 Kindle 启动 Embrith 时安装, 不会自动重启."
+msgstr "Quando ativado, a cada inicialização do Embrith (no máximo uma vez a cada 20 horas) ele verifica e baixa uma nova versão, que é instalada na próxima vez que o Embrith for iniciado a partir do Kindle; ele não reinicia sozinho."
+
+msgid "网络条件"
+msgstr "Rede"
+
+msgid "需要先连上 Wi-Fi."
+msgstr "O Wi-Fi precisa estar conectado antes."
+
+msgid "共享方式"
+msgstr "Como funciona o compartilhamento"
+
+msgid "把选中的 Kindle 文件夹以只读方式共享给安卓. 安卓里的路径是 /data/media/0/Kindle/ 加上它在 Kindle 上的位置, 例如 documents/weread."
+msgstr "Compartilha as pastas do Kindle escolhidas com o Android somente para leitura. O caminho no Android é /data/media/0/Kindle/ mais o local no Kindle, por exemplo documents/weread."
+
+msgid "生效时间"
+msgstr "Quando entra em vigor"
+
+msgid "改动在下次启动或重启 Embrith 后生效."
+msgstr "As alterações valem a partir da próxima vez que o Embrith for iniciado ou reiniciado."
+
+msgid "注意事项"
+msgstr "Observações"
+
+msgid "共享是只读的, 安卓应用不能修改或删除里面的文件; 选中上级文件夹后, 它下面的子文件夹不用再选; 不能共享整个存储, system 和 embrith 文件夹不会出现在这里; 共享出去的文件夹, 有存储权限的安卓应用都能读取, 隐私文件请不要共享."
+msgstr "O compartilhamento é somente leitura; os apps do Android não podem alterar nem apagar os arquivos; depois que você escolhe uma pasta superior, não é preciso escolher de novo suas subpastas; o armazenamento inteiro não pode ser compartilhado, e as pastas system e embrith não aparecem aqui; uma pasta compartilhada pode ser lida por todo app do Android com permissão de armazenamento, portanto não compartilhe arquivos privados."
+
+msgid "来源与端口"
+msgstr "Origem e porta"
+
+msgid "切换后几秒内生效. 两个来源可以同时开, 但端口不能相同; 改端口时正在运行的会自动重启."
+msgstr "Vale alguns segundos depois da troca. As duas origens podem estar ativadas ao mesmo tempo, mas as portas precisam ser diferentes; quando uma porta é alterada, a que está em execução reinicia sozinha."
+
+msgid "关闭只停监听, 已连接的会话保留."
+msgstr "Desativar apenas interrompe a escuta; as sessões já conectadas permanecem."
+
+msgid "登录方式按各来源的 dropbear 提供: Embrith 有 密钥文件 / 密码(可自定义) / 免密, KOReader 有 密钥文件 / 系统密码(Kindle root) / 免密, 没有自定义密码."
+msgstr "Os métodos de login vêm do dropbear de cada origem: o Embrith tem arquivo de chave / senha (pode ser personalizada) / sem senha; o KOReader tem arquivo de chave / senha do sistema (root do Kindle) / sem senha, e sem senha personalizada."
+
+msgid "书库里的开关"
+msgstr "Alternar na biblioteca"
+
+msgid "不启动安卓时, 在 Kindle 书库里点 SSH 书目也能开关."
+msgstr "Quando o Android não está em execução, você também pode alternar tocando na entrada SSH na biblioteca do Kindle."
+
+msgid "电脑公钥放到 /mnt/us/.ssh/authorized_keys(或 embrith/ssh/)."
+msgstr "Coloque a chave pública do seu computador em /mnt/us/.ssh/authorized_keys (ou embrith/ssh/)."
+
+msgid "密码"
+msgstr "Senha"
+
+msgid "留空用 Kindle root 密码, 或设自定义密码(只以哈希保存)."
+msgstr "Deixe vazio para usar a senha de root do Kindle, ou defina uma senha personalizada (só um hash é guardado)."
+
+msgid "同一网络的任何人都能登录, 只建议临时使用."
+msgstr "Qualquer pessoa na mesma rede pode entrar; use apenas temporariamente."
+
+msgid "公钥放到 /mnt/us/koreader/settings/SSH/authorized_keys."
+msgstr "Coloque a chave pública em /mnt/us/koreader/settings/SSH/authorized_keys."
+
+msgid "系统密码"
+msgstr "Senha do sistema"
+
+msgid "Kindle root 的密码, 不能自定义."
+msgstr "A senha de root do Kindle; não pode ser personalizada."
+
+msgid "看 Kindle 上 embrith 文件夹的 src 里有没有更新包, 以及它的版本号."
+msgstr "Procura um pacote de atualização em src na pasta embrith do Kindle e mostra sua versão."
+
+msgid "重启前按常规规则安装; 更新包必须完整, 校验通过, 并且版本号高于当前版本, 否则不安装, 照常重启."
+msgstr "Instala pelas regras normais antes da reinicialização; o pacote precisa estar completo, passar na verificação e ter versão maior que a atual, caso contrário nada é instalado e o Embrith reinicia normalmente."
+
+msgid "重启前不校验, 不比较版本号, 直接覆盖安装 src 里的文件; 版本更低, 不完整或损坏的包也会被装上, 可能导致 Embrith 无法启动, 只对这一次生效."
+msgstr "Sem verificação e sem comparação de versão antes da reinicialização, os arquivos em src são instalados por cima dos atuais; um pacote de versão menor, incompleto ou danificado também é instalado e pode impedir o Embrith de iniciar; vale somente desta vez."
+
+msgid "重启与还原"
+msgstr "Reiniciar e restaurar"
+
+msgid "两种更新都会重启 Embrith, 约需一分钟; 安装失败或启动失败时, 下次运行会自动还原."
+msgstr "Os dois tipos de atualização reiniciam o Embrith, o que leva cerca de um minuto; se a instalação ou a inicialização falhar, a próxima execução restaura a versão antiga automaticamente."
+
+msgid "可选内容"
+msgstr "O que você pode escolher"
+
+msgid "可以选 Kindle 存储里任意一张 png / jpg 图片, 或一个文件夹(随机切换)."
+msgstr "Você pode escolher qualquer imagem png / jpg do armazenamento do Kindle, ou uma pasta (escolhida ao acaso)."
+
+msgid "选取方式"
+msgstr "Como escolher"
+
+msgid "进入文件夹后, 点\"使用此文件夹\"即按该文件夹随机, 点图片即用这一张. 图片会按屏幕裁切并转成灰度."
+msgstr "Dentro de uma pasta, toque em \"Usar esta pasta\" para escolher ao acaso dentro dela, ou toque em uma imagem para usá-la. As imagens são cortadas para a tela e convertidas em cinza."
+
+msgid "褪色对桌面壁纸和锁屏图片分别设置."
+msgstr "O esmaecimento é definido separadamente para o papel de parede da área de trabalho e para a imagem da tela de bloqueio."
+
+msgid "选了文件夹时"
+msgstr "Quando uma pasta é escolhida"
+
+msgid "锁屏图片每次锁屏随机换一张; 桌面壁纸按\"文件夹切换\"的间隔随机换."
+msgstr "A imagem da tela de bloqueio muda ao acaso cada vez que a tela é bloqueada; o papel de parede da área de trabalho muda ao acaso no intervalo de \"Troca da pasta\"."
+
+msgid "点上下箭头调整顺序; 预览是桌面上的样子 (缩小), 排在前面的先放"
+msgstr "Toque nas setas para cima e para baixo para mudar a ordem; a prévia mostra a área de trabalho (reduzida), e os widgets mais acima na lista são colocados primeiro"
+
+msgid "打不开这本漫画"
+msgstr "Este quadrinho não pode ser aberto"
+
+msgid "里面没有图片"
+msgstr "Não há imagens nele"
+
+msgid "正在打开..."
+msgstr "Abrindo..."
+
+msgid "已经是最后一页"
+msgstr "Esta é a última página"
+
+msgid "已经是第一页"
+msgstr "Esta é a primeira página"
+
+msgid "取消书签"
+msgstr "Remover marcador"
+
+msgid "添加书签"
+msgstr "Adicionar marcador"
+
+msgid "书签"
+msgstr "Marcadores"
+
+msgid "跳页"
+msgstr "Ir para a página"
+
+msgid "目录"
+msgstr "Sumário"
+
+msgid "方向: 右到左"
+msgstr "Direção: da direita para a esquerda"
+
+msgid "方向: 左到右"
+msgstr "Direção: da esquerda para a direita"
+
+msgid "适应: 适宽"
+msgstr "Ajuste: largura"
+
+msgid "适应: 整页"
+msgstr "Ajuste: página inteira"
+
+msgid "拆分跨页: 开"
+msgstr "Dividir páginas duplas: ativado"
+
+msgid "拆分跨页: 关"
+msgstr "Dividir páginas duplas: desativado"
+
+msgid "页码不对"
+msgstr "Número de página incorreto"
+
+msgid "这本书没有目录"
+msgstr "Este livro não tem sumário"
+
+msgid "已取消这页的书签"
+msgstr "Marcador desta página removido"
+
+msgid "已加书签"
+msgstr "Marcador adicionado"
+
+msgid "还没有书签"
+msgstr "Ainda não há marcadores"
+
+msgid "这本 epub 不是漫画"
+msgstr "Este epub não é um quadrinho"
+
+msgid "不是漫画文件"
+msgstr "Não é um arquivo de quadrinho"
+
+msgid "RAR (cbr) 格式暂不支持, 请先转成 cbz"
+msgstr "O formato RAR (cbr) ainda não é suportado; converta-o para cbz antes"
+
+msgid "7z (cb7) 格式暂不支持, 请先转成 cbz"
+msgstr "O formato 7z (cb7) ainda não é suportado; converta-o para cbz antes"
+
+msgid "不认识这种漫画格式"
+msgstr "Formato de quadrinho desconhecido"
+
+msgid "这一页太大"
+msgstr "Esta página é grande demais"
+
+msgid "epub 文件格式不对"
+msgstr "O formato do arquivo epub está incorreto"
+
+msgid "epub 里找不到内容清单"
+msgstr "A lista de conteúdo não foi encontrada no epub"
+
+msgid "这本书没有可读的内容"
+msgstr "Este livro não tem nada para ler"
+
+msgid "这一章太大"
+msgstr "Este capítulo é grande demais"
+
+msgid "选中放书的文件夹, 可以选多个; 选中上级文件夹后, 它下面的子文件夹不用再选."
+msgstr "Escolha as pastas que guardam seus livros; você pode escolher várias; depois de escolher uma pasta superior, não é preciso escolher de novo suas subpastas."
+
+msgid "共享"
+msgstr "Compartilhamento"
+
+msgid "Kindle 上的文件夹要先在 设置 > 共享文件夹 里共享, 共享后会出现在 Kindle 文件夹下."
+msgstr "Uma pasta do Kindle precisa primeiro ser compartilhada em Configurações > Pastas compartilhadas; depois disso, ela aparece em Pasta do Kindle."
+
+msgid "存储"
+msgstr "Armazenamento"
+
+msgid "已选文件夹"
+msgstr "Pastas escolhidas"
+
+msgid "不能选择整个存储"
+msgstr "O armazenamento inteiro não pode ser escolhido"
+
+msgid "已随上级文件夹选中"
+msgstr "Escolhida com a pasta superior"
+
+msgid "选择这个文件夹"
+msgstr "Escolher esta pasta"
+
+msgid "这个文件夹打不开"
+msgstr "Esta pasta não pode ser aberta"
+
+msgid "含已选的子文件夹"
+msgstr "Contém subpastas escolhidas"
+
+msgid "还没有选择文件夹"
+msgstr "Nenhuma pasta escolhida ainda"
+
+msgid "kfx 数据损坏"
+msgstr "Os dados do kfx estão danificados"
+
+msgid "这个 kfx 有 DRM 或压缩, 不支持"
+msgstr "Este kfx tem DRM ou compressão e não é suportado"
+
+msgid "不是 kfx 文件"
+msgstr "Não é um arquivo kfx"
+
+msgid "kfx 里没有阅读顺序"
+msgstr "Não há ordem de leitura no kfx"
+
+msgid "kfx 里没有读到文字"
+msgstr "Nenhum texto foi encontrado no kfx"
+
+msgid "最近"
+msgstr "Recentes"
+
+msgid "这里没有文件夹和书籍"
+msgstr "Nenhuma pasta ou livro aqui"
+
+msgid "选择放书的文件夹, 这里只显示它们"
+msgstr "Escolha as pastas que guardam seus livros; só elas aparecem aqui"
+
+msgid "mobi 文件损坏"
+msgstr "O arquivo mobi está danificado"
+
+msgid "开头"
+msgstr "Início"
+
+msgid "这本书是空的"
+msgstr "Este livro está vazio"
+
+msgid "不是 mobi 文件"
+msgstr "Não é um arquivo mobi"
+
+msgid "这本书有 DRM, 不能阅读"
+msgstr "Este livro tem DRM e não pode ser lido"
+
+msgid "文件太大"
+msgstr "O arquivo é grande demais"
+
+msgid "KF8 索引损坏"
+msgstr "O índice KF8 está danificado"
+
+msgid "KF8 缺少索引"
+msgstr "O índice KF8 está ausente"
+
+msgid "上边距"
+msgstr "Margem superior"
+
+msgid "下边距"
+msgstr "Margem inferior"
+
+msgid "左边距"
+msgstr "Margem esquerda"
+
+msgid "右边距"
+msgstr "Margem direita"
+
+msgid "打不开这本书"
+msgstr "Este livro não pode ser aberto"
+
+msgid "字号"
+msgstr "Tamanho da fonte"
+
+msgid "行距"
+msgstr "Espaçamento entre linhas"
+
+msgid "首行缩进"
+msgstr "Recuo da primeira linha"
+
+msgid "跳到"
+msgstr "Ir para"
+
+msgid "(空白)"
+msgstr "(em branco)"
+
+msgid "文件太大, 超过 24 MB"
+msgstr "O arquivo é grande demais, acima de 24 MB"
+
+msgid "全文"
+msgstr "Texto inteiro"
+
+msgid "SSH 端口 2222,用户 root,可以用密钥文件,密码或免密登录."
+msgstr "Porta SSH 2222, usuário root; há suporte a arquivo de chave, senha ou login sem senha."
+
+msgid "来源优先级"
+msgstr "Prioridade da origem"
+
+msgid "Embrith 内置 dropbear → KOReader → Kindle 自带; 自定义密码和免密只对内置 dropbear 有效."
+msgstr "Dropbear integrado do Embrith > KOReader > o próprio do Kindle; senha personalizada e login sem senha só funcionam com o dropbear integrado."
+
+msgid "主机密钥已变化"
+msgstr "Chave do host alterada"
+
+msgid "电脑提示主机密钥已变化(REMOTE HOST IDENTIFICATION HAS CHANGED)时,在电脑上执行 ssh-keygen -R \"[IP]:2222\"."
+msgstr "Se o computador avisar que a chave do host mudou (REMOTE HOST IDENTIFICATION HAS CHANGED), execute ssh-keygen -R \"[IP]:2222\" no computador."
+
+msgid "选中的应用(从桌面启动)里, 比阈值浅的背景一律显示为纯白, 文字和图片的深色部分不变, 让阅读页的灰色底色在墨水屏上更干净."
+msgstr "Nos apps escolhidos (iniciados na tela inicial), fundos mais claros que o limite aparecem como branco puro; texto escuro e partes de imagem permanecem. Isso mantém limpo, em e-ink, o fundo cinza das páginas dos apps de leitura."
+
+msgid "灰度不小于这个数的颜色按纯白显示, 数字越小, 过滤的范围越大. 注意: 阈值太小时, 浅灰色的图片细节和浅色文字会一起被过滤成白色而看不见; 阈值对所有选中的应用共用, 没选中的应用不受影响. 建议先用默认值, 底色仍发灰就调小, 图片发白就调大."
+msgstr "Cores com nível de cinza igual ou acima deste número aparecem como branco puro; um número menor clareia mais. Atenção: com um limite muito baixo, detalhes cinza claros de imagens e textos claros são clareados até sumir e ficam invisíveis; o limite é compartilhado por todos os apps escolhidos, e apps não escolhidos não são afetados. Comece com o padrão; diminua se o fundo ainda estiver cinza, aumente se as imagens ficarem brancas."
+
+msgid "设了壁纸并打开全局桌面应用时, 系统页面翻页改用局部刷新(只刷变化的文字, 不用翻页动画), 避免壁纸出现黑影; 没有壁纸时用翻页动画."
+msgstr "Quando há papel de parede definido e o app da área de trabalho global está ativado, as viradas de página do sistema usam atualização parcial (só o texto alterado é atualizado, sem animação de virar página) para evitar sombras escuras no papel de parede; sem papel de parede, a animação de virar página é usada."
+
+msgid "一律用翻页动画."
+msgstr "Sempre usar a animação de virar página."
+
+msgid "一律不用翻页动画."
+msgstr "Nunca usar a animação de virar página."
+
+msgid "黑色(默认)"
+msgstr "Preto (padrão)"
+
+msgid "多彩"
+msgstr "Multicolorido"
+
+msgid "色板"
+msgstr "Paleta"
+
+msgid "编辑色板"
+msgstr "Editar paleta"
+
+msgid "颜色1"
+msgstr "Cor 1"
+
+msgid "颜色2"
+msgstr "Cor 2"
+
+msgid "颜色3"
+msgstr "Cor 3"
+
+msgid "颜色4"
+msgstr "Cor 4"
+
+msgid "颜色5"
+msgstr "Cor 5"
+
+msgid "打卡日历颜色"
+msgstr "Cor do calendário de check-in"
+
+msgid "统计日历颜色"
+msgstr "Cor do calendário de estatísticas"
+
+msgid "跟随书库主题色(默认)"
+msgstr "Seguir a cor do tema da biblioteca (padrão)"
+
+msgid "日历的颜色, 默认跟随书库主题色. 只在开启彩色显示时生效. 自定义的色值格式是 #RRGGBB, 例如 #0050C8."
+msgstr "A cor do calendário; por padrão, a cor do tema da biblioteca. Só vale enquanto a tela colorida está ativada. Um valor personalizado tem o formato #RRGGBB, por exemplo #0050C8."
+
+msgid "色板里的颜色用于主题色的多彩模式, 也可以直接选作主题色. 色值格式是 #RRGGBB, 例如 #0050C8."
+msgstr "As cores da paleta são usadas pela cor de tema multicolorida e também podem ser escolhidas como cor do tema. O formato do valor é #RRGGBB, por exemplo #0050C8."
+
+msgid "红色"
+msgstr "Vermelho"
+
+msgid "橙色"
+msgstr "Laranja"
+
+msgid "绿色"
+msgstr "Verde"
+
+msgid "蓝色"
+msgstr "Azul"
+
+msgid "紫色"
+msgstr "Roxo"
+
+msgid "跟随主题色(默认)"
+msgstr "Seguir a cor do tema (padrão)"
+
+msgid "书库主题色"
+msgstr "Cor do tema da biblioteca"
+
+msgid "主题色"
+msgstr "Cor do tema"
+
+msgid "自定义主题色"
+msgstr "Cor de tema personalizada"
+
+msgid "书库主题色用于书库里封面的角标, 日历, 柱状图, 进度环和进度条. 只在开启彩色显示时生效. 自定义的色值格式是 #RRGGBB, 例如 #0050C8."
+msgstr "A cor do tema da biblioteca é usada na fita da capa, no calendário, no gráfico de barras, no anel de progresso e na barra de progresso da biblioteca. Só vale enquanto a tela colorida está ativada. Um valor personalizado tem o formato #RRGGBB, por exemplo #0050C8."
+
+msgid "主题色只在开启彩色显示时生效, 用于开关的开启状态, 选中项的标记, 以及弹窗里按钮的文字和输入框的下划线, 选中文字的底色. 自定义的色值格式是 #RRGGBB, 例如 #0050C8."
+msgstr "A cor do tema só vale enquanto a tela colorida está ativada. Ela é usada no estado ativado dos botões, nas marcas de itens selecionados, no texto dos botões e no sublinhado dos campos nas caixas de diálogo e no fundo do texto selecionado. Um valor personalizado tem o formato #RRGGBB, por exemplo #0050C8."
+
+msgid "请输入 #RRGGBB 格式的色值"
+msgstr "Digite um valor de cor no formato #RRGGBB"
+
+msgid "书库里封面角标, 日历, 柱状图, 进度环和进度条的颜色. 默认跟随设置里显示页的主题色, 也可以单独设置; 只在开启彩色显示时生效."
+msgstr "Cores da fita da capa, do calendário, do gráfico de barras, do anel de progresso e da barra de progresso da biblioteca. Por padrão segue a cor do tema na página Tela, ou você pode definir uma própria; só vale enquanto a tela colorida está ativada."
+
+msgid "彩色显示"
+msgstr "Tela colorida"
+
+msgid "备份与恢复"
+msgstr "Backup e restauração"
+
+msgid "系统设置"
+msgstr "Configurações do sistema"
+
+msgid "显示设置"
+msgstr "Configurações de tela"
+
+msgid "桌面与个性化(含壁纸路径)"
+msgstr "Área de trabalho e personalização (incl. caminhos de papéis de parede)"
+
+msgid "桌面与个性化"
+msgstr "Área de trabalho e personalização"
+
+msgid "使用统计"
+msgstr "Estatísticas de uso"
+
+msgid "导出"
+msgstr "Exportar"
+
+msgid "导入"
+msgstr "Importar"
+
+msgid "导入(最新的备份文件)"
+msgstr "Importar (arquivo de backup mais recente)"
+
+msgid "把勾选的类型打包到 embrith/backup/embrith-日期.tar, 连 USB 即可拷走."
+msgstr "Empacota os tipos marcados em embrith/backup/embrith-DATA.tar; conecte o USB para copiá-lo."
+
+msgid "读取 embrith/backup 里最新的 embrith-*.tar, 只导入勾选且备份里有的类型. 导入前当前状态会先存成 pre-import-日期.tar."
+msgstr "Lê o embrith-*.tar mais recente em embrith/backup e importa apenas os tipos que estão marcados e presentes no backup. O estado atual é salvo antes como pre-import-DATA.tar."
+
+msgid "不含 SSH 项, 也不含应用数量和开发模式."
+msgstr "Não inclui os itens de SSH, a quantidade de apps nem o modo desenvolvedor."
+
+msgid "下次启动 Embrith 时生效."
+msgstr "Vale a partir da próxima vez que o Embrith iniciar."
+
+msgid "只保存壁纸的路径, 不含图片本身."
+msgstr "Só os caminhos dos papéis de parede são salvos, não as imagens em si."
+
+msgid "端口, 登录方式, 密码哈希, 以及 /mnt/us/.ssh 里的密钥和 authorized_keys. 备份文件含这些内容, 请妥善保管."
+msgstr "Porta, métodos de login, hash da senha e as chaves e o authorized_keys em /mnt/us/.ssh. O arquivo de backup contém isto; guarde-o com cuidado."
+
+msgid "每本书的进度, 最近阅读, 书库文件夹和书籍信息缓存."
+msgstr "Progresso de cada livro, leitura recente, pastas da biblioteca e o cache de informações dos livros."
+
+msgid "应用使用时长, 以及阅读时长的完整记录(readlog)."
+msgstr "Tempo de uso dos apps e o registro completo do tempo de leitura (readlog)."
+
+msgid "换设备或重装后"
+msgstr "Depois de trocar de dispositivo ou reinstalar"
+
+msgid "先把 embrith/backup 里的 tar 放回新设备同一位置, 再全选导入, 最后重启 Embrith."
+msgstr "Primeiro coloque o tar de embrith/backup no mesmo lugar do novo dispositivo, depois marque tudo e importe e, por fim, reinicie o Embrith."
+
+msgid "没有勾选任何类型"
+msgstr "Nenhum tipo marcado"
+
+msgid "正在导入..."
+msgstr "Importando..."
+
+msgid "正在导出..."
+msgstr "Exportando..."
+
+msgid "失败: "
+msgstr "Falha: "
+
+msgid "已导入, 重启 Embrith 后全部生效"
+msgstr "Importado; tudo vale depois que o Embrith reiniciar"
+
+msgid "已导出: "
+msgstr "Exportado: "
+
+msgid "宿主没有回应"
+msgstr "O host não respondeu"

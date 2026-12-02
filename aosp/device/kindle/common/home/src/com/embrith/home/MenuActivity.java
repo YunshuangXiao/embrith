@@ -23,6 +23,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Toast;
 
+import com.embrith.language.T;
 import com.embrith.library.FolderPickActivity;
 import com.embrith.library.LibTools;
 import com.embrith.library.Screens;
@@ -764,8 +765,35 @@ public class MenuActivity extends Activity {
     private static final String[] WHITE = { "240", "224", "208", "192" };
     private static final String[] WHITE_TEXT = {
         "240: 只过滤近乎白色的背景", "224: 浅灰和浅米色(默认)", "208: 更深的米色", "192: 中浅灰" };
-    private static final String[] LANG = { "zh", "en" };
-    private static final String[] LANG_TEXT = { "中文", "English" };
+    private Ui.Row langRow;
+
+    private String langShown() {
+        String l = Prefs.getStr(this, "lang", "zh");
+        if ("zh".equals(l)) return "中文";
+        if ("en".equals(l)) return "English";
+        for (String[] f : T.files()) if (f[0].equals(l)) return f[1];
+        return l;
+    }
+
+    /** The languages: Chinese, English, and every file in embrith/language on the Kindle (see T). */
+    private void pickLang() {
+        final String[][] fs = T.files();
+        CharSequence[] items = new CharSequence[fs.length + 2];
+        items[0] = "中文";
+        items[1] = "English";
+        for (int i = 0; i < fs.length; i++) items[i + 2] = fs[i][1];
+        new Ui.Builder(this)
+            .setTitle("语言")
+            .setItems(items, new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    Prefs.putStr(MenuActivity.this, "lang", which == 0 ? "zh" : which == 1 ? "en" : fs[which - 2][0]);
+                    T.reload();
+                    recreate();
+                }
+            })
+            .setNegativeButton("取消", null)
+            .show();
+    }
 
     /** 时区选择页的文字: 城市 (UTC 偏移), 偏移按当前日期算(含夏令时). */
     private String[] tzText() {
@@ -807,7 +835,10 @@ public class MenuActivity extends Activity {
         Ui.add(g, Ui.switchRow(this, "24 小时制", Prefs.clock24(this), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "clock24", on ? "1" : "0"); }
         }));
-        Ui.add(g, choiceRow("语言", LANG, LANG_TEXT, null, "pref", "lang", "zh", null, Prefs.getStr(this, "lang", "zh")));
+        langRow = Ui.nav(this, "语言", langShown(), new View.OnClickListener() {
+            @Override public void onClick(View v) { pickLang(); }
+        });
+        Ui.add(g, langRow);
 
         g = section("应用管理", "安装应用\tapk 用 USB 拷到 Kindle 存储的任意位置,在这里选中后由 Kindle 侧静默安装,一般要一两分钟.");
         Ui.add(g, Ui.nav(this, "安装应用", "从 Kindle 选择 apk", open(PickApkActivity.class)));

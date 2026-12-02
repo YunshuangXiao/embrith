@@ -31,7 +31,7 @@ UI_MODE=stop; UI_SERVICES=""; TOUCH_GRAB=1; ZRAM_MB=auto; BOOT_TIMEOUT=300; RUN_
 # (src/), settings, logs, wallpapers, screenshots, android, STOP. Both are read through /mnt/base-us (see modules/install/update.sh).
 BASE=$DIR
 SRC=/mnt/base-us/embrith; [ -d /mnt/base-us ] || SRC=/mnt/us/embrith
-SET=$SRC/settings; WALL=$SRC/wallpapers; SHOTS=$SRC/screenshots; STOPF=$SRC/STOP
+SET=$SRC/settings; WALL=$SRC/wallpapers; LANGD=$SRC/language; SHOTS=$SRC/screenshots; STOPF=$SRC/STOP
 BIN=$DIR/bin
 RUNBIN=/var/tmp/embrith-bin
 ST=/var/tmp/embrith-state
