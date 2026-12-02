@@ -109,7 +109,7 @@ cmd_start() {
     if [ $(( $(date +%s) - lt )) -lt 600 ]; then say "start ignored: another start is running"; return 0; fi
     say "removing a stale start lock"; rmdir "$ST/starting" 2>/dev/null; mkdir "$ST/starting" 2>/dev/null
   fi
-  trap 'rmdir "$ST/starting" 2>/dev/null' EXIT
+  trap 'rmdir "$ST/starting" 2>/dev/null; rm -f "$ST/page"' EXIT
   alive && { say "already running (init pid $(init_pid))"; rmdir "$ST/starting" 2>/dev/null; return 0; }
 
   # 退出时那一下点击会被 Kindle 界面收到(落在 embrith 书目上就会再次启动): 刚停止或正在停止时不启动. 重启走 EMBRITH_FORCE=1.  [disabled: touch is grabbed by kgest, the Kindle sees no exit tap]
@@ -147,6 +147,7 @@ cmd_start() {
   emb_root() { tail -c +$((ROOT_OFF + 1)) "$BASE/embrith.raw" | head -c "$ROOT_LEN"; }
   [ -f "$BIN/kdispd" ]      || die "missing $BIN/kdispd (run tools/build.sh on the Mac and copy bin/ to the Kindle)"
   mkdir -p "$RUNBIN" && cp "$BIN"/* "$RUNBIN"/ && chmod 755 "$RUNBIN"/*
+  page_line "Preparing..." 85
   emb_root | tar -tf - 2>/dev/null | grep -q kindle-init-patched \
     || die "embrith.raw: root was built without the SELinux-safe init patch (no kindle-init-patched marker). Refusing to start: Android's init could load a policy into the Kindle kernel."
   grep -q " /mnt/base-us ext4" /proc/mounts && case "$BASE" in /mnt/base-us/*) ;; *) say "WARNING: $BASE is not on /mnt/base-us (ext4); /data needs a real filesystem";; esac
@@ -178,6 +179,7 @@ cmd_start() {
   # KOReader style: the system passcode holds back outOfScreenSaver until it is typed, which embrith cannot do
   # (it owns all input). Removed while embrith runs, restored by cmd_stop.
   if [ -f /var/local/system/userpasswdenabled ]; then rm -f /var/local/system/userpasswdenabled; : > "$ST/passcode_disabled"; say "system passcode disabled (restored on stop)"; fi
+  page_line "Pausing Kindle UI..." 90
   protect_host
   ui_pause
   fi
@@ -192,6 +194,7 @@ cmd_start() {
   app_count_refresh
   app_count_refresh
   [ -f "$SET/display.conf.import" ] && mv -f "$SET/display.conf.import" "$SET/display.conf"   # display.conf imported from a backup: kdispd rewrites the file when it exits, so it is put in place here
+  page_line "Starting display..." 95
   "$RUNBIN/kdispd" --fbink "$FBINK" --conf "$SET/display.conf" --shots "$SHOTS" $SPLASH >> "$LOGD/kdispd.log" 2>&1 &
   icons_prepare
   lipc_props_detect
@@ -199,6 +202,7 @@ cmd_start() {
   oom_guard "$(cat "$ST/kdispd.pid")" kdispd   # started after protect_host, so it is guarded here
   n=0; while [ ! -f /var/tmp/kdisp/frame ] && [ $n -lt 50 ]; do sleep 0.1 2>/dev/null || sleep 1; n=$((n+1)); done
   [ -f /var/tmp/kdisp/frame ] || say "WARNING: kdispd did not create the frame file (see logs/kdispd.log)"
+  page_end
   set_restore_ctl   # the saved table wins over kdispd's fresh ctl/conf
   rm -f /var/tmp/kdisp/ctl/exit
 

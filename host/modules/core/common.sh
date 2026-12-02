@@ -85,6 +85,18 @@ conf_put() { # KEY VALUE: ctl/conf (set_sync moves it into the settings table)
   grep -v "^$1=" "$K_CTL/conf" > "$K_CTL/conf.tmp" 2>/dev/null; printf '%s=%s\n' "$1" "$2" >> "$K_CTL/conf.tmp" && mv "$K_CTL/conf.tmp" "$K_CTL/conf"
 }
 
+# 启动前进度页的延续: update.sh 写 $ST/page (已用的最后一行), 这里在下一行画英文文字并推进底部进度条; kdispd 的启动画面出现后 page_end 删除标记
+# $1 = 文字, $2 = 百分比. 标记超过 120 秒视为过期
+page_line() {
+  [ -f "$ST/page" ] && [ -x "$FBINK" ] || return 0
+  pg_t=$(stat -c %Y "$ST/page" 2>/dev/null); case "$pg_t" in ''|*[!0-9]*) return 0 ;; esac
+  [ $(( $(date +%s) - pg_t )) -lt 120 ] || { rm -f "$ST/page"; return 0; }
+  pg_r=$(cat "$ST/page" 2>/dev/null); case "$pg_r" in ''|*[!0-9]*) return 0 ;; esac
+  pg_r=$((pg_r + 2)); echo "$pg_r" > "$ST/page"
+  "$FBINK" -q -y "$pg_r" "$1" >/dev/null 2>&1
+  "$FBINK" -q -y -3 -P "$2" >/dev/null 2>&1
+}
+page_end() { rm -f "$ST/page"; }
 # boot progress for the splash bar (ctl/progress, 0..100)
 progress() { [ -d "$K_CTL" ] || return 0; echo "$1" > "$K_CTL/progress.tmp" 2>/dev/null && chmod 666 "$K_CTL/progress.tmp" 2>/dev/null && mv "$K_CTL/progress.tmp" "$K_CTL/progress" 2>/dev/null; }
 
