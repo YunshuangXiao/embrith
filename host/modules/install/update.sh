@@ -29,8 +29,20 @@ ROW=8; NOTED=; QUIET=
 
 log() { mkdir -p "$SRC/logs" 2>/dev/null; echo "$(date '+%m-%d %H:%M:%S') $*" >> "$SRC/logs/install.log"; }
 # $1 = Chinese (log), $2 = English (screen: no Chinese font is needed). every line shown on the screen makes leave() wait 5 s before Launching, so that the lines can be read
-busy() { log "$1"; ROW=$((ROW + 2)); NOTED=1; [ -z "$QUIET" ] && [ -x "$FBINK" ] && "$FBINK" -q -y "$ROW" "$2" >/dev/null 2>&1; }
-show() { busy "$1" "$2"; }
+# $3 = percent for the bar at the bottom of the page (optional)
+busy() { log "$1"; ROW=$((ROW + 2)); NOTED=1; [ -z "$QUIET" ] && [ -x "$FBINK" ] && "$FBINK" -q -y "$ROW" "$2" >/dev/null 2>&1; [ -n "$3" ] && page_bar "$3"; }
+show() { busy "$1" "$2" "$3"; }
+# full screen progress page: cleared once, title on top, one line per step (busy), a bar at the bottom (page_bar). Drawn only on a normal start (not QUIET)
+page_bar() { [ -z "$QUIET" ] && [ -x "$FBINK" ] && "$FBINK" -q -y -3 -P "$1" >/dev/null 2>&1; }
+# the page goes on in embrith.sh start (page_line in core/common.sh): the marker holds the last row used, page_end removes it when kdispd shows its own splash
+page_mark() { mkdir -p /var/tmp/embrith-state 2>/dev/null; echo "$ROW" > /var/tmp/embrith-state/page; }
+page_init() {
+  if [ -n "$QUIET" ] || [ ! -x "$FBINK" ]; then return 0; fi
+  "$FBINK" -q -c -f >/dev/null 2>&1
+  "$FBINK" -q -m -y 4 "$(emb "$(head -n 1 "$DEST/VERSION" 2>/dev/null | tr -d '\r\n ')")" >/dev/null 2>&1
+  "$FBINK" -q -m -y 6 "Checking for updates..." >/dev/null 2>&1
+  page_bar 5
+}
 FAILED=
 fail() { FAILED=1; show "$1" "$2"; }   # an update that did not work: leave() then makes a report (logs/report, it includes install.log)
 report() { [ -f "$DEST/embrith.sh" ] && sh "$DEST/embrith.sh" report </dev/null >/dev/null 2>&1; }
@@ -39,7 +51,7 @@ leave() {
   [ -n "$FAILED" ] && { log "生成日志"; report; }
   [ -f "$DEST/embrith.sh" ] || show "没有已安装的 embrith, 也没有可用的安装包" "No installed Embrith and no usable package"
   [ -n "$NOTED" ] && [ -z "$QUIET" ] && sleep 5
-  [ -f "$DEST/embrith.sh" ] && [ -z "$QUIET" ] && busy "正在启动" "$(emb "$(head -n 1 "$DEST/VERSION" 2>/dev/null | tr -d '\r\n ')"): Launching..."
+  [ -f "$DEST/embrith.sh" ] && [ -z "$QUIET" ] && busy "正在启动" "$(emb "$(head -n 1 "$DEST/VERSION" 2>/dev/null | tr -d '\r\n ')"): Launching..." 80 && page_mark
   [ -f "$DEST/embrith.sh" ]; exit $?
 }
 
@@ -160,8 +172,8 @@ fi
 if [ "$DEV" = 1 ]; then
   log "开发模式: 不校验, 不比版本, 安装 $PKG 里清单内的文件"
   if [ -d "$DEST" ] || { mkdir -p "$DEST" && chmod 700 "$DEST"; }; then
-    busy "开发模式: 正在安装" "$(emb "$(head -n 1 "$PKG/VERSION" 2>/dev/null | tr -d '\r\n ')"): Installing..."
-    if import; then show "开发模式: 已安装 src 里的文件(未校验)" "Developer mode: installed the package (not checked)"
+    busy "开发模式: 正在安装" "$(emb "$(head -n 1 "$PKG/VERSION" 2>/dev/null | tr -d '\r\n ')"): Installing..." 50
+    if import; then show "开发模式: 已安装 src 里的文件(未校验)" "Developer mode: installed the package (not checked)" 80
     else undo "$DEST/.installing" src; fail "开发模式: 安装失败, 已还原" "Developer mode: install failed, restored"; fi
   fi
   [ -d "$PKG" ] && show "src 里有不在清单内的文件, 已忽略: $(ls -A "$PKG" | tr '\n' ' ')" "Files in src that are not on the install list were ignored"
@@ -172,6 +184,7 @@ fi
 NEW=$(head -n 1 "$PKG/VERSION" 2>/dev/null | tr -d '\r\n ')
 OLD=$(head -n 1 "$DEST/VERSION" 2>/dev/null | tr -d '\r\n ')
 valid_ver "$NEW" || { fail "安装包不完整: VERSION 缺失或格式不对, 已跳过" "Package incomplete (VERSION), skipped"; leave; }
+busy "检查版本: 已安装 ${OLD:-无}, 安装包 $NEW" "Version: installed ${OLD:-none}, package $NEW" 15
 if [ -f "$DEST/embrith.sh" ] && valid_ver "$OLD" && ! ver_gt "$NEW" "$OLD"; then
   show "安装包版本 $NEW 不高于已安装的 $OLD, 已跳过(src 里的文件保留)" "Package $NEW is not newer than installed $OLD, skipped"
   leave
@@ -179,7 +192,7 @@ fi
 
 # 5. normal mode: check
 if [ ! -f "$PKG/check.txt" ]; then
-  busy "正在校验文件" "$(emb "$NEW"): Verifying files..."
+  busy "正在校验文件" "$(emb "$NEW"): Verifying files..." 40
   light || { fail "安装包不完整(没有 check.txt 的包只能是不含 embrith.raw 的代码包), 已跳过" "Package incomplete, skipped"; leave; }
 else
   # with check.txt: once per package (see .src.mark)
@@ -190,7 +203,7 @@ else
     fail "安装包校验失败(上次已记录), 已跳过, 请重新上传 src" "Package check failed (recorded), skipped. Upload it again"
     leave
   else
-    busy "正在校验文件" "$(emb "$NEW"): Verifying files..."
+    busy "正在校验文件" "$(emb "$NEW"): Verifying files..." 40
     if verify; then r=ok; else r=bad; fi
     [ -d "$DEST" ] && echo "$F $r" > "$DEST/.src.mark"
     [ "$r" = ok ] || { fail "安装包校验失败, 已跳过(是否没传完?)" "Package check failed, skipped"; leave; }
@@ -199,7 +212,7 @@ fi
 
 # 6. install
 if [ -d "$DEST" ] || { mkdir -p "$DEST" && chmod 700 "$DEST"; }; then
-  busy "正在安装 $NEW" "$(emb "$NEW"): Installing..."
+  busy "正在安装 $NEW" "$(emb "$NEW"): Installing..." 70
   if import; then log "已安装 $NEW"
   else undo "$DEST/.installing" src; fail "安装失败, 已还原" "Install failed, restored"; fi
 fi
