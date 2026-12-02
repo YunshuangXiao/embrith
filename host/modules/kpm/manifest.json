@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "id": "embrith",
+  "name": "Embrith",
+  "author": "Embrith Contributors",
+  "description": "Embrith Android container for Kindle",
+  "version": [1, 0, 0],
+  "dependencies": [],
+  "supported_platforms": ["kindlehf"]
+}
