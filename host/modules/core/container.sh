@@ -267,6 +267,18 @@ cmd_start() {
   # 4b. folder for wallpaper / lock screen pictures (visible over USB, mounted into the container as /dev/wallpapers)
   mkdir -p "$WALL" && chmod 755 "$WALL" && chmod -R a+rX "$WALL" 2>/dev/null
 
+  # 4c. language files: every modules/lang/*.po and *.pot (the template and the languages of the release) is copied to <user folder>/language/ when it differs, so every update brings
+  # the new texts. Other files of the folder are the user's own language files and are never touched. The container reads the folder as /dev/kindle/embrith/language.
+  if [ -d "$MOD/lang" ] && mkdir -p "$LANGD"; then
+    for lsrc in "$MOD"/lang/*.po "$MOD"/lang/*.pot; do
+      [ -f "$lsrc" ] || continue
+      ldst=$LANGD/${lsrc##*/}
+      [ -f "$ldst" ] && [ "$(cksum < "$lsrc")" = "$(cksum < "$ldst")" ] || cp -f "$lsrc" "$ldst"
+      chmod 644 "$ldst" 2>/dev/null
+    done
+    chmod 755 "$LANGD" 2>/dev/null
+  fi
+
   # 5. private copies of the device nodes (Android chmods these, never the Kindle's own)
   make_devices
   KD_BINDER_VER=
