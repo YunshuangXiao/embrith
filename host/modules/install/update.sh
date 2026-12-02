@@ -140,11 +140,12 @@ verify() {
   done
 }
 
-[ "$1" = --commit ] && { commit; exit 0; }
+[ "$1" = --commit ] && { commit; [ -f "$DEST/modules/kpm/kpm.sh" ] && sh "$DEST/modules/kpm/kpm.sh" >/dev/null 2>&1; exit 0; }
 # --restart: called by supervise.sh between the stop and the start of "restart and update": the container is down but kdispd stays up (it shows the restart page), so the guard is skipped and nothing is drawn or waited for
 case "$1" in --restart|--restart-force|--restart-net) QUIET=1 ;; *) pidof kdispd >/dev/null 2>&1 && exit 0 ;; esac      # Android is running (or starting): never touch the files under it
 
 mkdir -p "$SRC/logs" "$SRC/settings"
+page_init
 [ "$1" = --restart-net ] && PKG=$SRC/net/src
 # a release that the auto update downloaded (net/auto) is installed by the next normal start, when nothing was put into src by hand
 [ -z "$1" ] && [ -f "$SRC/net/auto" ] && [ -d "$SRC/net/src" ] && { [ ! -d "$SRC/src" ] || [ -z "$(ls -A "$SRC/src" 2>/dev/null)" ]; } && PKG=$SRC/net/src
