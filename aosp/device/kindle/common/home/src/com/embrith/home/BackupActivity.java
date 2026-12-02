@@ -95,9 +95,9 @@ public class BackupActivity extends Activity {
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
-            String t = Ctl.text("backup");
+            java.util.List<String> t = Ctl.lines("backup");
             String id = "", state = "", msg = "";
-            if (t != null) for (String line : t.split("\n")) {
+            if (t != null) for (String line : t) {
                 if (line.startsWith("id=")) id = line.substring(3).trim();
                 else if (line.startsWith("state=")) state = line.substring(6).trim();
                 else if (line.startsWith("msg=")) msg = line.substring(4).trim();

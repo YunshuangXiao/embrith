@@ -56,6 +56,7 @@ bk_import() {   # ID CATS: the newest embrith-*.tar in the backup folder
   cats=${cats#,}
   [ -n "$cats" ] || { bk_status "$id" err "the backup has none of the chosen types (it has: $have)"; rm -rf "$w"; return 1; }
   bk_export "$id" "$cats" pre-import >/dev/null 2>&1   # the current state is kept before it is replaced
+  w=$ST/bk-in   # bk_export shares the global w and has already deleted its own folder
   if bk_has sys "$cats" && [ -f "$w/custom.conf" ]; then
     while IFS='=' read -r k v; do
       case "$k" in ''|'#'*|SSH_*|APP_COUNT|DEV_MODE|*[!A-Z0-9_]*) continue ;; esac
