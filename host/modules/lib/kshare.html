@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kindle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 -apple-system,"Segoe UI",sans-serif;background:#f4f4f4;color:#111}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;padding:10px 12px}
+#crumb{font-size:15px;word-break:break-all}
+#crumb a{color:#06c;text-decoration:none;padding:2px 0}
+.bar{display:flex;gap:8px;margin-top:8px}
+button,.btn{font:inherit;padding:8px 14px;border:1px solid #888;border-radius:8px;background:#fff;color:#111}
+.btn input{display:none}
+#prog{padding:6px 12px;font-size:14px;color:#555;white-space:pre-line}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #e3e3e3}
+li .nm{flex:1;min-width:0;word-break:break-all}
+li .nm.dir{font-weight:600;color:#06c}
+li .meta{font-size:12px;color:#777}
+li button{padding:5px 9px;font-size:14px}
+.empty{padding:24px;text-align:center;color:#777}
+</style>
+</head>
+<body>
+<header>
+<div id="crumb"></div>
+<div class="bar">
+<label class="btn">上传<input id="file" type="file" multiple></label>
+<button id="mk">新建文件夹</button>
+<button id="rf">刷新</button>
+</div>
+</header>
+<div id="prog"></div>
+<ul id="list"></ul>
+<script>
+var B = location.pathname.replace(/[^\/]*$/, "");
+var cur = "";
+function enc(s) { return encodeURIComponent(s); }
+function join(a, b) { return a ? a + "/" + b : b; }
+function size(n) { if (n < 1024) return n + " B"; if (n < 1048576) return (n / 1024).toFixed(1) + " KB"; if (n < 1073741824) return (n / 1048576).toFixed(1) + " MB"; return (n / 1073741824).toFixed(2) + " GB"; }
+function date(t) { var d = new Date(t * 1000), p = function (x) { return (x < 10 ? "0" : "") + x; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+function say(s) { document.getElementById("prog").textContent = s || ""; }
+function post(op, qs) {
+  return fetch(B + "api/" + op + "?" + qs, { method: "POST" }).then(function (r) {
+    if (!r.ok) throw new Error(op + " " + r.status);
+  });
+}
+function load(p) {
+  fetch(B + "api/ls?p=" + enc(p)).then(function (r) { if (!r.ok) throw new Error("ls " + r.status); return r.json(); })
+    .then(function (j) { cur = j.p; render(j.items); })
+    .catch(function (e) { say("失败: " + e.message); });
+}
+function crumb() {
+  var c = document.getElementById("crumb"), parts = cur ? cur.split("/") : [], acc = "";
+  c.innerHTML = "";
+  var a = document.createElement("a"); a.textContent = "Kindle"; a.href = "#"; a.onclick = function () { load(""); return false; }; c.appendChild(a);
+  parts.forEach(function (n) {
+    acc = join(acc, n);
+    var path = acc, s = document.createElement("span"); s.textContent = " / "; c.appendChild(s);
+    var l = document.createElement("a"); l.textContent = n; l.href = "#"; l.onclick = function () { load(path); return false; }; c.appendChild(l);
+  });
+}
+function btn(t, f) { var b = document.createElement("button"); b.textContent = t; b.onclick = f; return b; }
+function render(items) {
+  var ul = document.getElementById("list");
+  crumb(); ul.innerHTML = "";
+  items.sort(function (a, b) { return (b.d - a.d) || a.n.toLowerCase().localeCompare(b.n.toLowerCase()); });
+  if (!items.length) { ul.innerHTML = '<div class="empty">空文件夹</div>'; return; }
+  items.forEach(function (it) {
+    var li = document.createElement("li"), box = document.createElement("div"), nm = document.createElement("div"), mt = document.createElement("div");
+    var path = join(cur, it.n);
+    box.className = "nm"; nm.textContent = it.n + (it.d ? "/" : ""); nm.className = "nm" + (it.d ? " dir" : "");
+    mt.className = "meta"; mt.textContent = (it.d ? "" : size(it.s) + "  ") + date(it.t);
+    box.appendChild(nm); box.appendChild(mt);
+    if (it.d) box.onclick = function () { load(path); };
+    li.appendChild(box);
+    if (!it.d) { var dl = btn("下载", function () { location.href = B + "dl?p=" + enc(path); }); li.appendChild(dl); }
+    li.appendChild(btn("改名", function () {
+      var to = prompt("新名称", it.n);
+      if (!to || to === it.n) return;
+      post("mv", "p=" + enc(path) + "&to=" + enc(join(cur, to))).then(function () { load(cur); }).catch(function (e) { say("失败: " + e.message + (/409/.test(e.message) ? " (已存在)" : "")); });
+    }));
+    li.appendChild(btn("删除", function () {
+      if (!confirm("删除 " + it.n + (it.d ? " 及其全部内容" : "") + "?")) return;
+      post("rm", "p=" + enc(path)).then(function () { load(cur); }).catch(function (e) { say("失败: " + e.message); });
+    }));
+    document.getElementById("list").appendChild(li);
+  });
+}
+function upload(files, i, over) {
+  if (i >= files.length) { say("上传完成"); load(cur); return; }
+  var f = files[i], x = new XMLHttpRequest();
+  x.open("PUT", B + "up?p=" + enc(cur) + "&n=" + enc(f.name) + (over ? "&o=1" : ""));
+  x.upload.onprogress = function (e) { if (e.lengthComputable) say("上传 " + (i + 1) + "/" + files.length + " " + f.name + " " + Math.round(e.loaded * 100 / e.total) + "%"); };
+  x.onload = function () {
+    if (x.status === 409 && !over) { if (confirm(f.name + " 已存在, 覆盖?")) return upload(files, i, true); return upload(files, i + 1, false); }
+    if (x.status >= 300) { say("上传失败: " + f.name + " (" + x.status + " " + x.responseText.trim() + ")"); load(cur); return; }
+    upload(files, i + 1, false);
+  };
+  x.onerror = function () { say("上传中断: " + f.name); };
+  x.send(f);
+}
+document.getElementById("file").onchange = function () { var fs = Array.prototype.slice.call(this.files); this.value = ""; if (fs.length) upload(fs, 0, false); };
+document.getElementById("mk").onclick = function () {
+  var n = prompt("文件夹名称");
+  if (!n) return;
+  post("mkdir", "p=" + enc(cur) + "&n=" + enc(n)).then(function () { load(cur); }).catch(function (e) { say("失败: " + e.message + (/409/.test(e.message) ? " (已存在)" : "")); });
+};
+document.getElementById("rf").onclick = function () { load(cur); };
+load("");
+</script>
+</body>
+</html>

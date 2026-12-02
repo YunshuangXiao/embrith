@@ -49,7 +49,7 @@ public class MenuActivity extends Activity {
     // 入口卡片的子项名: 取各页现有的分组标题
     private static final String[][] TAB_SUBS = {
         { "电源状态", "休眠", "系统操作" },
-        { "无线连接", "网络服务" },
+        { "无线连接", "网络服务", "Embrith共享"},
         { "显示布局", "字体", "屏幕效果", "屏幕刷新" },
         { "外观", "下拉面板", "组件设置", "桌面应用" },
         { "书库位置", "最近阅读", "阅读目标", "排序" },
@@ -109,7 +109,7 @@ public class MenuActivity extends Activity {
     private Ui.Row battRow, sshRow, ipRow, nameRow, memRow, animRow, verRow;
     private ScrollView scroller;
     private android.widget.TextView contrastValue;
-    private Ui.SwitchRow wifiRow, btRow, pskRow, devRow;
+    private Ui.SwitchRow wifiRow, btRow, pskRow, devRow, shareRow;
     private String lang;
     private int margin;
 
@@ -238,7 +238,7 @@ public class MenuActivity extends Activity {
         if (tab < 0) { update(); return; }
         list.removeAllViews();
         battRow = sshRow = ipRow = nameRow = memRow = verRow = null;
-        wifiRow = btRow = pskRow = devRow = null;
+        wifiRow = btRow = pskRow = devRow = shareRow = null;
         switch (tab) {
             case 0: power(); break;
             case 1: network(); break;
@@ -275,6 +275,7 @@ public class MenuActivity extends Activity {
             String ssh = st.get("SSH");
             sshRow.setValue("1".equals(ssh) ? "开" : "关");
         }
+        if (shareRow != null) shareRow.setOn("1".equals(st.get("SHARE")));
         if (ipRow != null) {
             String ip = st.get("IP");
             ipRow.setValue(ip == null || ip.length() == 0 ? "未连接" : ip);
@@ -384,6 +385,13 @@ public class MenuActivity extends Activity {
         Ui.add(g, Ui.nav(this, "本机网络", ethState(), open(NetworkActivity.class)));   // 安卓容器的 eth0 (由 Kindle 的 Wi-Fi 转发), 页内有 DNS 设置
         ipRow = Ui.row(this, "Kindle 的 IP 地址", "", null);
         Ui.add(g, ipRow);
+
+        g = section("Embrith 共享", "局域网文件共享\t手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问会自动关闭.");
+        shareRow = Ui.switchRow(this, "局域网文件共享", "1".equals(Ctl.status().get("SHARE")), new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { Ctl.put("share_set", on ? "1" : "0"); later(); }
+        });
+        Ui.add(g, shareRow);
+        Ui.add(g, Ui.nav(this, "扫码访问", "", open(ShareActivity.class)));
     }
 
     /** Turning the password switch on needs an explicit yes: the password travels as plain text through ctl/ for a moment. */

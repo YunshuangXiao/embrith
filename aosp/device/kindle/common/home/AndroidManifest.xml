@@ -73,6 +73,7 @@
         <activity android:name=".SshActivity" android:label="SSH 远程登录" android:screenOrientation="portrait" />
         <activity android:name=".SshAuthActivity" android:label="SSH 登录方式" android:screenOrientation="portrait" />
         <activity android:name=".InfoActivity" android:label="说明" android:screenOrientation="portrait" />
+        <activity android:name=".ShareActivity" android:label="扫码访问" android:screenOrientation="portrait" />
         <activity android:name=".AmberScheduleActivity" android:label="色温时间设置" android:screenOrientation="portrait" />
         <activity android:name=".NetPickActivity" android:label="选择网络或设备" android:theme="@style/PlainDialog"
             android:screenOrientation="portrait" android:excludeFromRecents="true" />
