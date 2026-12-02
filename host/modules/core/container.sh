@@ -291,8 +291,10 @@ cmd_start() {
   export KD_HEAP_GROWTH="$KD_HEAP_GROWTH" KD_HEAP_SIZE="$KD_HEAP_SIZE"
   export KD_PANEL="$KD_PANEL" KD_PPI="$KD_PPI" KD_BINDER_VER="$KD_BINDER_VER"
   export KD_BASE="$BASE" KD_SET="$SET" KD_WALL="$WALL" KD_IMG="$BASE/embrith.raw" KD_ROOT_OFF="$ROOT_OFF" KD_ROOT_LEN="$ROOT_LEN" KD_LOOP="$LOOP" KD_STAGE="$STAGE" KD_TOUCH_NAMES="$KD_TOUCH_NAMES" KD_STYLUS_NAMES="$KD_STYLUS_NAMES"
-  # the subshell puts itself into the freezer group, then execs unshare: every process of the container is inherited into it
-  sh -c 'echo $$ > "$1/tasks" 2>/dev/null; shift; exec "$@"' sh "$FZ" unshare -m -p -i -u -n -f --propagation private \
+  # the subshell puts itself into the freezer group, then execs unshare: every process of the container is inherited into it.
+  # It also closes every fd above 2 first: on firmware 5.20.2 the launcher (KPPMainApp) leaks pipes into this shell, the container init and zygote
+  # inherit them, and zygote aborts with "Unsupported st_mode 4480" (a pipe) in a system_server crash loop.
+  sh -c 'echo $$ > "$1/tasks" 2>/dev/null; shift; cl=; for fd in $(ls /proc/$$/fd 2>/dev/null); do [ "$fd" -gt 2 ] && cl="$cl $fd<&-"; done; eval "exec \"\$@\" $cl"' sh "$FZ" unshare -m -p -i -u -n -f --propagation private \
       sh "$MOD/lib/enter.sh" >> "$LOGD/enter.log" 2>&1 &
   U=$!
   n=0; ip=
