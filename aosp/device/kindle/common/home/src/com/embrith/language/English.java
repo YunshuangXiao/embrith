@@ -769,6 +769,15 @@ public final class English {
         p("系统操作", "System actions");
         p("无线连接", "Wireless");
         p("网络服务", "Network services");
+        p("Embrith 共享", "Embrith sharing");
+        p("局域网文件共享", "LAN file sharing");
+        p("扫码访问", "Scan to open");
+        p("手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问会自动关闭.", "Connect a phone or computer to the same Wi-Fi and scan the QR code to upload, download and manage the files in the Kindle storage from a browser (the system folder is excluded). The random code in the address is the password, do not share it. Transfers are not encrypted, use it on trusted networks only. It turns itself off after a while without requests.");
+        p("文件共享未开启", "File sharing is off");
+        p("请先在 设置 > 网络 > Embrith 共享 里打开局域网文件共享.", "Turn on LAN file sharing first in Settings > Network > Embrith sharing.");
+        p("手机连同一个 Wi-Fi 后扫描二维码, 在浏览器里管理文件.", "Connect the phone to the same Wi-Fi and scan the code to manage files in a browser.");
+        p("Kindle 没有连接 Wi-Fi", "The Kindle is not connected to Wi-Fi");
+        p("正在生成二维码...", "Making the QR code...");
         p("显示布局", "Layout");
         p("屏幕效果", "Screen effects");
         p("屏幕刷新", "Screen refresh");
