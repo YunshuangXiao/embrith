@@ -118,6 +118,7 @@ Embrith · 余烬 | Kindle 定制安卓系统
 - 系统内连接新 Wi-Fi, 蓝牙连接已配对设备.
 - DNS 预设 (自动 / 阿里 / 腾讯 / 谷歌 / 自定义).
 - SSH (内置 dropbear, 密码与密钥登录) 和 SFTP (OpenSSH sftp-server), 带 Kindle 端 SSH 页与会话清理; Embrith 与 KOReader 两个来源可同时开启, 端口不同即可. 提供 Booklet 启动脚本, 可以在不启动 Embrith 的情况下启用 SSH 连接.
+- 局域网文件共享 (设置 > 网络 > Embrith 共享): 手机或电脑连同一个 Wi-Fi, 扫描 Kindle 上的二维码, 在浏览器里上传, 下载, 新建文件夹, 移动和删除 Kindle 存储里的文件 (system 文件夹除外). 地址里的口令可自定义, 默认 HTTP, 无加密, 只在可信的网络里使用; 一段时间没有访问, 休眠或退出 Embrith 时自动关闭. 网页分手机和电脑两种布局.
 - 支持 MTP 连接, 弹出连接即可恢复使用. MTP 连接期间, Embrith 读不到 Kindle 数据.
 
 <p>

@@ -117,6 +117,7 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 - Connect to new Wi-Fi networks from within the system, and connect to paired Bluetooth devices.
 - DNS presets (Automatic / Alibaba / Tencent / Google / Custom).
 - SSH (built-in dropbear, password and public-key login) and SFTP (OpenSSH sftp-server), with a Kindle-side SSH page and session cleanup. The Embrith and KOReader sources can be enabled at the same time on different ports. A Booklet launch script lets you enable SSH without starting Embrith.
+- LAN file sharing (Settings > Network > Embrith sharing): connect a phone or computer to the same Wi-Fi, scan the QR code on the Kindle, and upload, download, create folders, move and delete files in the Kindle storage from a browser (the system folder is excluded). The password in the address can be set by the user. It uses plain HTTP without encryption, so use it only on a trusted network; it turns itself off after a while without requests, on sleep and when Embrith exits. The page has separate phone and computer layouts.
 - MTP connection; eject the connection to resume normal use. While MTP is connected, Embrith cannot read Kindle data.
 
 <p>
