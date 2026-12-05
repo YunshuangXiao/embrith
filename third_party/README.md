@@ -9,7 +9,7 @@
 | slirp4netns | 发布包 bin/slirp4netns | https://github.com/rootless-containers/slirp4netns/releases/tag/v1.3.7 (官方 armv7l 静态二进制, 未修改, 原文件名 slirp4netns-armv7l-v1.3.7) | GPL-2.0-or-later (内含 libslirp: BSD-3-Clause) | SHA-256 91b54c16e093208b40e93f8e13bcbaf932016b800895f245c1f62bd711c753f5 (与 host/bin/slirp4netns 一致). 对应源码: https://github.com/rootless-containers/slirp4netns/archive/refs/tags/v1.3.7.tar.gz . 分发安装包时必须同时提供该源码链接或把源码放进包里 |
 | dropbear (dropbearmulti) | 发布包 bin/dropbearmulti | https://github.com/mkj/dropbear , 版本 DROPBEAR_VER 默认 2025.88, 打 host/tools/dropbear/embrith-auth.patch | MIT 风格 (见上游 LICENSE) | 由 host/tools/build.sh dropbear 现场下载源码并编译. 补丁是对上游的修改, 分发时要保留上游版权声明 |
 | OpenSSH sftp-server | 发布包 bin/sftp-server | https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/ , 版本 OPENSSH_VER 默认 9.9p2 | BSD 和 ISC 类许可 (见上游 LICENCE) | 由 host/tools/build.sh sftp 现场下载源码并编译, 不含 openssl 和 zlib |
-| Embrith 自有程序 | 发布包 bin/kdispd kutil kdetach ktrace kgest | host/src/ | GPL-3.0-or-later (见仓库 LICENSE 和各文件头的 SPDX) | kgest 动态链接 Kindle 自带的 liblipc.so.1, 见第 3 节 |
+| Embrith 自有程序 | 发布包 bin/kdispd kutil kdetach ktrace kgest kshare | host/src/ | GPL-3.0-or-later (见仓库 LICENSE 和各文件头的 SPDX) | kgest 动态链接 Kindle 自带的 liblipc.so.1, 见第 3 节 |
 
 ## 2. 系统镜像里的组件 (由 aosp/ 脚本构建或预编译, 随镜像分发)
 
