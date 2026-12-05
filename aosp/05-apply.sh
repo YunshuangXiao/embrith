@@ -107,5 +107,8 @@ python3 "$HERE/patches/libgui-fulldirty.py" "$SRC/frameworks/native/libs/gui/Sur
 # ---- Activity.onBackPressed: the last back of a task goes to the home screen instead of finishing the app (needs framework.jar rebuilt) ----
 python3 "$HERE/patches/back-to-home.py" "$SRC/frameworks/base/core/java/android/app/Activity.java"
 
+# ---- ThreadedRenderer.isAvailable: software drawing for app windows while embrith.hwui is 0 (init.kindle.rc sets it; needs framework.jar rebuilt) ----
+python3 "$HERE/patches/threadedrenderer-sw.py" "$SRC/frameworks/base/core/java/android/view/ThreadedRenderer.java"
+
 for f in kindle-make.sh 08-package.sh 15-check-system.sh; do [ -f "$HERE/$f" ] && cp "$HERE/$f" "$SRC/$f" && chmod +x "$SRC/$f"; done
 echo "已应用. 接着:  bash 03-container.sh run './kindle-make.sh'   (提示 aosp7-build 找不到镜像时, 先运行:  bash 03-container.sh build )"

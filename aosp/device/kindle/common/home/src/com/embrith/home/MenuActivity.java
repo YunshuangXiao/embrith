@@ -942,7 +942,7 @@ public class MenuActivity extends Activity {
     private void setWebview(boolean on) {
         Ctl.set("WEBVIEW", on ? "1" : "0");
         Ctl.request("webview_apply");
-        Ui.toast(this, "已切换, 重新打开使用网页的应用后生效", true);
+        Ui.toast(this, "已切换, 必要时系统界面会重启, 请稍候", true);
     }
 
     private String animSteps() {

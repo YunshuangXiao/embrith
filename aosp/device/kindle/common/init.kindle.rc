@@ -17,6 +17,9 @@ import /system/etc/init/audioserver.rc
 import /system/etc/init/mediaserver.rc
 
 on early-init
+    # app windows are drawn in software (ThreadedRenderer.isAvailable, patched by 05-apply.sh): hwui on SwiftShader is far too slow here
+    setprop embrith.hwui 0
+
     # init waits for ueventd's coldboot marker; there is no ueventd, so create it
     write /dev/.coldboot_done 0
 
@@ -108,7 +111,20 @@ on embrith-core && property:ro.embrith.stage=full
 on embrith-vold && property:ro.embrith.stage=full
     start vold
 
-on post-fs-data && property:ro.embrith.stage=full
+# The main class (zygote, netd, ...) is started by "trigger nonencrypted". zygote forks every app with the EGL it loaded when it started,
+# so for the newer WebView (embrith.gles 2, written into default.prop by the launcher) it must start only after surfaceflinger is up and
+# qemu.gles is 2 (rule below), or no app can initialise GL ("Initialization of all EGL display types failed"). For the old WebView
+# (embrith.gles 0) nothing changes. embrith.mainstarted makes the trigger fire once.
+on early-init
+    setprop embrith.mainstarted 0
+
+on post-fs-data && property:ro.embrith.stage=full && property:embrith.gles=0
+    setprop embrith.mainstarted 1
+    trigger nonencrypted
+
+on property:embrith.sfready=1 && property:embrith.gles=2 && property:vold.post_fs_data_done=1 && property:ro.embrith.stage=full && property:embrith.mainstarted=0
+    setprop embrith.mainstarted 1
+    setprop qemu.gles 2
     trigger nonencrypted
 
 # user 0's storage directories. init.rc used to get them from "init_user0"

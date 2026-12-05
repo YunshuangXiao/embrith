@@ -306,6 +306,9 @@ cmd_start() {
   say "java heap: growth limit $KD_HEAP_GROWTH, heap size $KD_HEAP_SIZE (RAM ${RAM_MB} MB)"
   export KD_HEAP_GROWTH="$KD_HEAP_GROWTH" KD_HEAP_SIZE="$KD_HEAP_SIZE"
   export KD_PANEL="$KD_PANEL" KD_PPI="$KD_PPI" KD_BINDER_VER="$KD_BINDER_VER"
+  # the EGL of the WebView choice (same rule as webview_apply): zygote has to start with it, apps inherit it
+  if [ "$(conf_val WEBVIEW)" = 0 ]; then KD_GLES=0; else KD_GLES=2; fi
+  export KD_GLES
   export KD_BASE="$BASE" KD_SET="$SET" KD_WALL="$WALL" KD_IMG="$BASE/embrith.raw" KD_ROOT_OFF="$ROOT_OFF" KD_ROOT_LEN="$ROOT_LEN" KD_LOOP="$LOOP" KD_STAGE="$STAGE" KD_TOUCH_NAMES="$KD_TOUCH_NAMES" KD_STYLUS_NAMES="$KD_STYLUS_NAMES"
   # the subshell puts itself into the freezer group, then execs unshare: every process of the container is inherited into it.
   # It also closes every fd above 2 first: on firmware 5.20.2 the launcher (KPPMainApp) leaks pipes into this shell, the container init and zygote

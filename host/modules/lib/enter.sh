@@ -17,6 +17,7 @@ mkdir -p "$R"
 mount -t tmpfs -o size=32m,mode=755 tmpfs "$R"
 tail -c +$((KD_ROOT_OFF + 1)) "$KD_IMG" | head -c "$KD_ROOT_LEN" | tar -xf - -C "$R"
 echo "ro.embrith.stage=${KD_STAGE:-init}" >> "$R/default.prop"
+echo "embrith.gles=${KD_GLES:-0}" >> "$R/default.prop"   # 2 = newer WebView: init.kindle.rc starts zygote only when qemu.gles is 2 (SwiftShader)
 echo "persist.sys.usb.config=none" >> "$R/default.prop"   # there is no adbd binary: do not respawn it every 5 s
 [ -n "$KD_PANEL" ] && echo "kindle.hwc.panel=$KD_PANEL" >> "$R/default.prop"   # panel size for the display HAL (WxH, read from the framebuffer)
 [ -n "$KD_PPI" ] && echo "ro.sf.lcd_density=$KD_PPI" >> "$R/default.prop"   # pixel density from the model table (default.prop is read before build.prop)

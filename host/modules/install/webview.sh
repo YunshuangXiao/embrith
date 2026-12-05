@@ -10,6 +10,21 @@
 WEBVIEW_OLD=com.android.webview
 WEBVIEW_NEW=com.embrith.webview
 
+# After a zygote restart netd restarts too and loses its rules and the DNS setting (net_start / net_fix run only once per container start):
+# wait for netd, delete what is left, add the rules and the DNS again. Up to three tries, in the background.
+net_rebuild() {
+  n=0
+  while [ "$n" -lt 3 ]; do
+    sleep 15
+    nip rule del pref 14000 >/dev/null 2>&1; nip rule del pref 20000 >/dev/null 2>&1; nip rule del pref 22000 >/dev/null 2>&1
+    rm -f "$ST/netid"
+    net_fix; dns_apply
+    nip rule 2>/dev/null | grep -q '^20000:' && nip route show table 1004 2>/dev/null | grep -q default && { say "network: rebuilt after the zygote restart"; return 0; }
+    n=$((n + 1))
+  done
+  say "network: rebuild after the zygote restart failed"
+}
+
 webview_apply() {
   alive || return 0
   if [ "$(conf_val WEBVIEW)" = 0 ]; then on=$WEBVIEW_OLD; off=$WEBVIEW_NEW; else on=$WEBVIEW_NEW; off=$WEBVIEW_OLD; fi
@@ -29,6 +44,16 @@ webview_apply() {
   case "$dis" in *"package:$on"*) ct_sh_t 15 "pm enable $on" >/dev/null 2>&1 ;; esac
   if ct_sh_t 15 "pm path $off" 2>/dev/null | grep -q '^package:'; then
     case "$dis" in *"package:$off"*) ;; *) ct_sh_t 15 "pm disable $off" >/dev/null 2>&1 ;; esac
+  fi
+  # zygote forks every app with the EGL it loaded when it started (qemu.gles at that moment), a changed qemu.gles does not reach it: with
+  # the newer WebView zygote has to hold SwiftShader, with the old one libGLES_android. When it differs (a switch while running), restart
+  # zygote: the system UI and all apps restart, netd with them. At container start init.kindle.rc already starts zygote the right way.
+  zs=$(ct_sh_t 10 'for p in $(pidof zygote); do if grep -q swiftshader /proc/$p/maps; then echo sw; else echo gl; fi; done' 2>/dev/null | tr -d '\r' | head -n 1)
+  want=gl; [ "$g" = 2 ] && want=sw
+  if [ -n "$zs" ] && [ "$zs" != "$want" ]; then
+    say "webview: zygote has the other EGL ($zs, wanted $want), restarting it"
+    ct_sh_t 15 "setprop ctl.restart zygote" >/dev/null 2>&1
+    ( net_rebuild ) </dev/null >/dev/null 2>&1 &
   fi
   say "webview: $on"
 }
