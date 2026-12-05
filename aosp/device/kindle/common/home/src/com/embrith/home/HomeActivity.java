@@ -85,6 +85,7 @@ public class HomeActivity extends LibraryActivity {
         grid.setBackground(Widgets.border(this, false)); // block 1
         grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
         grid.setCacheColorHint(Color.TRANSPARENT);
+        grid.setOnTouchListener(new Ui.PageSwipe(grid, null));   // a vertical swipe turns one page
         grid.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         adapter = new AppsAdapter();
         grid.setAdapter(adapter);

@@ -244,10 +244,12 @@ public final class Ui {
                     }
                 });
             }
+            View ms = findScroll(d.getWindow().getDecorView());
+            if (ms != null) ms.setOnTouchListener(new PageSwipe(ms, null));   // the message of the dialog turns pages too
             final android.widget.ListView lv = d.getListView();
             if (lv == null) return;
             lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            lv.setOnTouchListener(new View.OnTouchListener() {
+            final View.OnTouchListener fadeL = new View.OnTouchListener() {
                 private View cur;
 
                 @Override public boolean onTouch(View v, MotionEvent e) {
@@ -262,7 +264,21 @@ public final class Ui {
                     }
                     return false;
                 }
-            });
+            };
+            lv.setOnTouchListener(new PageSwipe(lv, fadeL));
+        }
+
+        /** The first scroll view of a dialog that is not a LockScroll (that one turns pages by itself); null when none. */
+        private static View findScroll(View v) {
+            if (v instanceof ScrollView && !(v instanceof LockScroll)) return v;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View r = findScroll(g.getChildAt(i));
+                    if (r != null) return r;
+                }
+            }
+            return null;
         }
 
         /** The accent color (settings, display) also goes to the AOSP side of a dialog: the button texts and the input fields (underline, selection). */
@@ -571,9 +587,14 @@ public final class Ui {
         }
     }
 
-    /** The scroll area of a page; locked = the page is one fixed screen and does not follow a vertical drag (like the desktop). */
+    /**
+     * The scroll area of a page; locked = the page is one fixed screen and does not follow a vertical drag (like the desktop).
+     * Not locked: a vertical swipe turns one page (no follow-the-finger scroll, no fling), the same step as the page buttons.
+     */
     public static final class LockScroll extends ScrollView {
         private boolean locked;
+        private float downX, downY;
+        private boolean swiping;
 
         public LockScroll(Context c) { super(c); }
 
@@ -582,9 +603,105 @@ public final class Ui {
             if (locked) scrollTo(0, 0);
         }
 
-        @Override public boolean onInterceptTouchEvent(MotionEvent e) { return !locked && super.onInterceptTouchEvent(e); }
+        /** Turn one page: dir 1 = down (content moves up), -1 = up. */
+        private void turn(int dir) {
+            scrollBy(0, dir * (getHeight() - dp(getContext(), 40)));
+        }
 
-        @Override public boolean onTouchEvent(MotionEvent e) { return !locked && super.onTouchEvent(e); }
+        @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+            if (locked) return false;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    swiping = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    float dy = Math.abs(e.getY() - downY);
+                    if (dy > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop() && dy > Math.abs(e.getX() - downX)) swiping = true;
+                    break;
+                default:
+                    break;
+            }
+            return swiping;
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (locked) return false;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    float dy = e.getY() - downY;
+                    if (Math.abs(dy) > dp(getContext(), 48) && Math.abs(dy) > Math.abs(e.getX() - downX)) turn(dy < 0 ? 1 : -1);
+                    swiping = false;
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    swiping = false;
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+
+    /**
+     * Vertical swipe = turn one page (no follow-the-finger scroll, no fling) for a list or a scroll view that is not a LockScroll.
+     * next gets the events that are not swipes (null = none); the step is the same as the page buttons.
+     */
+    public static final class PageSwipe implements View.OnTouchListener {
+        private final View target;
+        private final View.OnTouchListener next;
+        private float downX, downY;
+        private boolean swiping;
+
+        public PageSwipe(View target, View.OnTouchListener next) {
+            this.target = target;
+            this.next = next;
+        }
+
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            Context c = v.getContext();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    swiping = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    float ady = Math.abs(e.getY() - downY);
+                    if (!swiping && ady > android.view.ViewConfiguration.get(c).getScaledTouchSlop() && ady > Math.abs(e.getX() - downX)) {
+                        swiping = true;
+                        MotionEvent x = MotionEvent.obtain(e);   // the view and the listener drop the press, nothing scrolls and nothing is clicked
+                        x.setAction(MotionEvent.ACTION_CANCEL);
+                        v.onTouchEvent(x);
+                        if (next != null) next.onTouch(v, x);
+                        x.recycle();
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (swiping) {
+                        float dy = e.getY() - downY;
+                        if (Math.abs(dy) > dp(c, 48)) {
+                            int step = (dy < 0 ? 1 : -1) * (target.getHeight() - dp(c, 40));
+                            if (target instanceof android.widget.AbsListView) ((android.widget.AbsListView) target).scrollListBy(step);
+                            else target.scrollBy(0, step);
+                        }
+                        swiping = false;
+                        return true;
+                    }
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    swiping = false;
+                    break;
+                default:
+                    break;
+            }
+            if (swiping) return true;
+            return next != null && next.onTouch(v, e);
+        }
     }
 
     /**

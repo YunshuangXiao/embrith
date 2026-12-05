@@ -755,7 +755,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         final EditText es = field(col, "系列", s, false);
         final EditText ei = field(col, "系列序号", ix, true);
         final EditText eg = field(col, "标签 (逗号分隔)", tg.toString(), false);
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        android.widget.ScrollView sv = new Ui.LockScroll(this);
         sv.addView(col);
         Ui.Builder d = new Ui.Builder(this);
         d.setTitle("编辑属性").setView(sv).setNegativeButton("取消", null);
