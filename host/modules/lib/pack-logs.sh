@@ -93,6 +93,11 @@ grepf() {            # grepf 文件 正则 最多行数
     # login mode and ports of the sources; SSH_HASH is left out on purpose (a password hash)
     grep -E '^SSH_(MODE|MODE_koreader|PORT_embrith|PORT_koreader)=' "${EMBRITH_SET:-$D/settings}/custom.conf" 2>/dev/null | tr '\n' ' '; echo
   fi
+  if have share.log; then
+    # no address, no password and no file name: the token is the /<8 to 32 letters or digits>/ part of an address, IPs and paths are cut too
+    sec "文件共享(share.log 最后 6 行, 口令 IP 路径已去掉)"
+    tail -n 6 "$LOGS/share.log" | sed -E 's#/[A-Za-z0-9]{8,32}(/|$| )#/<token>\1#g; s#[0-9]{1,3}(\.[0-9]{1,3}){3}#<ip>#g; s#/mnt/us/[^ ]*#<path>#g' | cut -c1-170
+  fi
   if have batt.log; then sec "耗电(mA, 由 charge_now 差值算; 充电段跳过)"; batt_report "$LOGS/batt.log"; fi
 
   sec "内存(最近一次快照)"

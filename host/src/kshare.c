@@ -6,7 +6,7 @@
  * create folders and delete inside one root folder. Original code, POSIX only (static musl build, see tools/build.sh).
  *
  * Usage: kshare qr TEXT OUT.png [SCALE]   (writes a QR code, prints the PNG width in px)
- *        kshare --port N --root DIR --token T --page FILE [--idle SECONDS] [--reserve MB]
+ *        kshare --port N --root DIR --token T --page FILE [--name TEXT] [--idle SECONDS] [--reserve MB]
  *   The token is the only secret: every other path answers 404. Plain HTTP, so use it on a trusted network only.
  *   Names starting with "." are hidden, the top level folder "system" is never reachable (also not through symlinks).
  *   Uploads are PUT requests with the file as the body (written to ".name.part", renamed when complete) and are refused
@@ -40,6 +40,7 @@ static char ROOTREAL[PATH_MAX];
 static char TOKEN[64];
 static char PFX[80];
 static const char *PAGE;
+static const char *NAME = "Kindle";   /* shown in the page header (--name) */
 static unsigned long long RESERVE = 64ULL << 20;
 
 static struct { volatile int active; volatile time_t last; } *SH;
@@ -69,7 +70,8 @@ static const char *status_text(int c) {
 
 static void head(int fd, int code, const char *ctype, long long clen, const char *extra) {
   char h[1024];
-  int n = snprintf(h, sizeof h, "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nCache-Control: no-store\r\nConnection: close\r\n", code, status_text(code), ctype);
+  int n = snprintf(h, sizeof h, "HTTP/1.1 %d %s\r\nContent-Type: %s\r\n%sConnection: close\r\n", code, status_text(code), ctype,
+                   extra && strstr(extra, "Cache-Control:") ? "" : "Cache-Control: no-store\r\n");
   if (clen >= 0) n += snprintf(h + n, sizeof h - (size_t)n, "Content-Length: %lld\r\n", clen);
   if (extra) n += snprintf(h + n, sizeof h - (size_t)n, "%s", extra);
   n += snprintf(h + n, sizeof h - (size_t)n, "\r\n");
@@ -197,6 +199,18 @@ static void do_page(int fd) {
   fclose(f);
 }
 
+static void do_info(int fd) {
+  FILE *f; struct statvfs sv; unsigned long long fr = 0;
+  if (statvfs(ROOTREAL, &sv) == 0) fr = (unsigned long long)sv.f_bavail * sv.f_frsize;
+  head(fd, 200, "application/json; charset=utf-8", -1, NULL);
+  f = fdopen(dup(fd), "w");
+  if (!f) return;
+  fputs("{\"name\":", f); json_str(f, NAME);
+  fprintf(f, ",\"free\":%llu}", fr);
+  fclose(f);
+  touch_last();
+}
+
 static void do_ls(int fd, const char *q) {
   char praw[PATH_MAX], rel[PATH_MAX], full[PATH_MAX * 2];
   DIR *d; struct dirent *e; FILE *f; int first = 1;
@@ -237,6 +251,19 @@ static void pct_name(const char *s, char *o, size_t osz) {
   o[n] = 0;
 }
 
+/* image types the page may show inline (v=1): SVG is left out on purpose (it can carry scripts) */
+static const char *img_type(const char *name) {
+  const char *x = strrchr(name, '.');
+  if (!x) return NULL;
+  x++;
+  if (!strcasecmp(x, "jpg") || !strcasecmp(x, "jpeg")) return "image/jpeg";
+  if (!strcasecmp(x, "png")) return "image/png";
+  if (!strcasecmp(x, "gif")) return "image/gif";
+  if (!strcasecmp(x, "webp")) return "image/webp";
+  if (!strcasecmp(x, "bmp")) return "image/bmp";
+  return NULL;
+}
+
 static void do_dl(int fd, const char *q, const char *range) {
   char praw[PATH_MAX], rel[PATH_MAX], full[PATH_MAX * 2], enc[800], extra[1100], buf[65536];
   struct stat st; int ffd; long long s = 0, e, left; const char *base; int code = 200;
@@ -256,9 +283,13 @@ static void do_dl(int fd, const char *q, const char *range) {
   }
   base = strrchr(rel, '/'); base = base ? base + 1 : rel;
   pct_name(base, enc, sizeof enc);
-  int n = snprintf(extra, sizeof extra, "Accept-Ranges: bytes\r\nContent-Disposition: attachment; filename*=UTF-8''%s\r\n", enc);
+  char vv[8]; const char *ctype = "application/octet-stream"; int n;
+  if (!get_param(q, "v", vv, sizeof vv) && vv[0] == '1' && img_type(base)) {   /* preview in the page: an image type, shown inline, kept by the browser for a while */
+    ctype = img_type(base);
+    n = snprintf(extra, sizeof extra, "Accept-Ranges: bytes\r\nContent-Disposition: inline\r\nX-Content-Type-Options: nosniff\r\nCache-Control: private, max-age=600\r\n");
+  } else n = snprintf(extra, sizeof extra, "Accept-Ranges: bytes\r\nContent-Disposition: attachment; filename*=UTF-8''%s\r\n", enc);
   if (code == 206) snprintf(extra + n, sizeof extra - (size_t)n, "Content-Range: bytes %lld-%lld/%lld\r\n", s, e, (long long)st.st_size);
-  head(fd, code, "application/octet-stream", e - s + 1, extra);
+  head(fd, code, ctype, e - s + 1, extra);
   lseek(ffd, (off_t)s, SEEK_SET);
   left = e - s + 1;
   while (left > 0) {
@@ -396,6 +427,7 @@ static void handle(int fd) {
   if (q) *q++ = 0;
   if (!strcmp(method, "GET") && (!*path || !strcmp(path, "index.html"))) do_page(fd);
   else if (!strcmp(method, "GET") && !strcmp(path, "api/ls")) do_ls(fd, q);
+  else if (!strcmp(method, "GET") && !strcmp(path, "api/info")) do_info(fd);
   else if (!strcmp(method, "GET") && !strcmp(path, "dl")) do_dl(fd, q, range[0] ? range : NULL);
   else if (!strcmp(method, "PUT") && !strcmp(path, "up")) {
     h = hdr_get(buf, "Expect");
@@ -634,11 +666,12 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--root")) root = argv[i + 1];
     else if (!strcmp(argv[i], "--token")) snprintf(TOKEN, sizeof TOKEN, "%s", argv[i + 1]);
     else if (!strcmp(argv[i], "--page")) PAGE = argv[i + 1];
+    else if (!strcmp(argv[i], "--name")) NAME = argv[i + 1];
     else if (!strcmp(argv[i], "--idle")) idle = atol(argv[i + 1]);
     else if (!strcmp(argv[i], "--reserve")) RESERVE = (unsigned long long)atol(argv[i + 1]) << 20;
     else { fprintf(stderr, "kshare: unknown option %s\n", argv[i]); return 2; }
   }
-  if (port <= 0 || port > 65535 || !root || !PAGE || strlen(TOKEN) < 8) { fprintf(stderr, "usage: kshare --port N --root DIR --token T(>=8 chars) --page FILE [--idle S] [--reserve MB]\n"); return 2; }
+  if (port <= 0 || port > 65535 || !root || !PAGE || strlen(TOKEN) < 8) { fprintf(stderr, "usage: kshare --port N --root DIR --token T(>=8 chars) --page FILE [--name TEXT] [--idle S] [--reserve MB]\n"); return 2; }
   for (i = 0; TOKEN[i]; i++) if (!((TOKEN[i] >= '0' && TOKEN[i] <= '9') || (TOKEN[i] >= 'a' && TOKEN[i] <= 'z') || (TOKEN[i] >= 'A' && TOKEN[i] <= 'Z'))) { fprintf(stderr, "kshare: token must be alphanumeric\n"); return 2; }
   if (!realpath(root, ROOTREAL)) { fprintf(stderr, "kshare: bad root %s\n", root); return 2; }
   snprintf(PFX, sizeof PFX, "/%s/", TOKEN);

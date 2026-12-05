@@ -133,6 +133,15 @@ ctl_requests() {
     if [ "$v" = 1 ]; then ( timeout 20 sh "$MOD/lib/share-toggle.sh" on ) </dev/null >/dev/null 2>&1 &   # starting takes about a second
     else sh "$MOD/lib/share-toggle.sh" off </dev/null >/dev/null 2>&1; fi
     STAT_LAST=0; SDUE="$((${el:-0} + 3)) $((${el:-0} + 10))"; fi
+  if [ -f "$K_CTL/share_pw" ]; then v=$(head -n 1 "$K_CTL/share_pw" 2>/dev/null | tr -dc 'A-Za-z0-9-'); rm -f "$K_CTL/share_pw"   # the password of the LAN file sharing: 8 to 32 letters or digits, "-" = random
+    ( timeout 20 sh "$MOD/lib/share-toggle.sh" pw "$v" ) </dev/null >/dev/null 2>&1 &
+    STAT_LAST=0; SDUE="$((${el:-0} + 3)) $((${el:-0} + 10))"; fi
+  if [ -f "$K_CTL/share_port" ]; then v=$(head -n 1 "$K_CTL/share_port" 2>/dev/null | tr -dc '0-9'); rm -f "$K_CTL/share_port"   # the port of the LAN file sharing (1024 to 65535); a running server restarts
+    ( timeout 20 sh "$MOD/lib/share-toggle.sh" port "$v" ) </dev/null >/dev/null 2>&1 &
+    STAT_LAST=0; SDUE="$((${el:-0} + 3)) $((${el:-0} + 10))"; fi
+  if [ -f "$K_CTL/share_idle" ]; then v=$(head -n 1 "$K_CTL/share_idle" 2>/dev/null | tr -dc '0-9'); rm -f "$K_CTL/share_idle"   # seconds without a request until the sharing stops (0 = never)
+    ( timeout 20 sh "$MOD/lib/share-toggle.sh" idle "$v" ) </dev/null >/dev/null 2>&1 &
+    STAT_LAST=0; SDUE="$((${el:-0} + 3)) $((${el:-0} + 10))"; fi
   [ -f "$K_CTL/report_gen" ] && { rm -f "$K_CTL/report_gen"; ( report_gen; report_list ) </dev/null >/dev/null 2>&1 & }
   [ -f "$K_CTL/report_ls" ] && { rm -f "$K_CTL/report_ls"; report_list; }
   if [ -f "$K_CTL/report_del" ]; then v=$(head -n 1 "$K_CTL/report_del" 2>/dev/null | tr -d '\r\n'); rm -f "$K_CTL/report_del"; report_del "$v"; report_list; fi
@@ -251,13 +260,16 @@ EOF
   ev=$(head -n 1 "$DIR/VERSION" 2>/dev/null | tr -d '\r\n ')   # the Embrith version this run was started from (settings, General)
   # LAN file sharing: SHARE (1 running) and SHARE_URL; the QR code of the address is ctl/share_qr.png (made again only when the address changes)
   shs=$(timeout 5 sh "$MOD/lib/share-toggle.sh" status </dev/null 2>/dev/null); [ "$shs" = 1 ] || shs=0
+  shw=$(timeout 5 sh "$MOD/lib/share-toggle.sh" haspw </dev/null 2>/dev/null); [ "$shw" = 1 ] || shw=0
+  shc=$(timeout 5 sh "$MOD/lib/share-toggle.sh" conf </dev/null 2>/dev/null); spo=${shc%% *}; sid=${shc#* }
+  [ -n "$spo" ] || spo=8765; [ -n "$sid" ] && [ "$sid" != "$shc" ] || sid=900
   shu=; [ "$shs" = 1 ] && shu=$(timeout 5 sh "$MOD/lib/share-toggle.sh" url </dev/null 2>/dev/null)
   if [ -n "$shu" ]; then
     if [ "$(cat "$ST/share_url" 2>/dev/null)" != "$shu" ] || [ ! -f "$K_CTL/share_qr.png" ]; then
       timeout 10 sh "$MOD/lib/share-toggle.sh" qr "$K_CTL/share_qr.png" 12 </dev/null >/dev/null 2>&1 && { chmod 666 "$K_CTL/share_qr.png" 2>/dev/null; echo "$shu" > "$ST/share_url"; }
     fi
   else rm -f "$K_CTL/share_qr.png" "$ST/share_url"; fi
-  printf 'WIFI=%s\nBT=%s\nBATT=%s\nFL=%s\nAMBER=%s\nSSH=%s\nIP=%s\nSSH_AUTH=%s\nSSH_PW=%s\nFL_AUTO=%s\nSSH_E=%s\nSSH_K=%s\nPORT_E=%s\nPORT_K=%s\nSSH_AUTH_K=%s\nCHG=%s\nVER=%s\nSHARE=%s\nSHARE_URL=%s\n' "$w" "$b" "$bt" "$fl" "$am" "$ss" "$ip" "$sa" "$sp" "$fa" "$se" "$sk" "$pe" "$pk" "$sak" "$ch" "$ev" "$shs" "$shu" > "$K_CTL/status.tmp" && chmod 666 "$K_CTL/status.tmp" && mv "$K_CTL/status.tmp" "$K_CTL/status"
+  printf 'WIFI=%s\nBT=%s\nBATT=%s\nFL=%s\nAMBER=%s\nSSH=%s\nIP=%s\nSSH_AUTH=%s\nSSH_PW=%s\nFL_AUTO=%s\nSSH_E=%s\nSSH_K=%s\nPORT_E=%s\nPORT_K=%s\nSSH_AUTH_K=%s\nCHG=%s\nVER=%s\nSHARE=%s\nSHARE_URL=%s\nSHARE_PW=%s\nSHARE_PORT=%s\nSHARE_IDLE=%s\n' "$w" "$b" "$bt" "$fl" "$am" "$ss" "$ip" "$sa" "$sp" "$fa" "$se" "$sk" "$pe" "$pk" "$sak" "$ch" "$ev" "$shs" "$shu" "$shw" "$spo" "$sid" > "$K_CTL/status.tmp" && chmod 666 "$K_CTL/status.tmp" && mv "$K_CTL/status.tmp" "$K_CTL/status"
 }
 
 wifi_ip() { ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | head -n1; }

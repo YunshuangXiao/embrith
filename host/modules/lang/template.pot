@@ -2254,7 +2254,46 @@ msgstr ""
 msgid "扫码访问"
 msgstr ""
 
-msgid "手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问会自动关闭."
+msgid "口令"
+msgstr ""
+
+msgid "随机"
+msgstr ""
+
+msgid "自定义"
+msgstr ""
+
+msgid "自定义口令"
+msgstr ""
+
+msgid "留空则每次开启都用新的随机口令"
+msgstr ""
+
+msgid "8 到 32 位字母或数字. 设置后地址和二维码固定不变, 太简单的口令容易被猜到. 口令保存在 Kindle 的存储里."
+msgstr ""
+
+msgid "口令需要 8 到 32 位字母或数字"
+msgstr ""
+
+msgid "口令太简单, 请换一个"
+msgstr ""
+
+msgid "1024 到 65535, 默认 8765. 共享开着时会用新端口重新开启, 地址和二维码随之改变."
+msgstr ""
+
+msgid "端口需要 1024 到 65535 的数字"
+msgstr ""
+
+msgid "自动关闭"
+msgstr ""
+
+msgid "不自动关闭"
+msgstr ""
+
+msgid "%d 分钟"
+msgstr ""
+
+msgid "手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问, 休眠或退出 Embrith 时会自动关闭."
 msgstr ""
 
 msgid "文件共享未开启"
@@ -2433,9 +2472,6 @@ msgid "自己写一个正则式, 书里的每一行(去掉行首行尾的空白)
 msgstr ""
 
 msgid "例子"
-msgstr ""
-
-msgid "自定义"
 msgstr ""
 
 msgid "留空 = 自动检测"

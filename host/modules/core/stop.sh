@@ -43,6 +43,7 @@ cleanup_strays() {
     unprotect_host
   fi
   ssh_clean
+  sh "$MOD/lib/share-toggle.sh" off </dev/null >/dev/null 2>&1   # the LAN file sharing ends with Embrith (its switch is in the Android settings)
 }
 
 cmd_stop() {

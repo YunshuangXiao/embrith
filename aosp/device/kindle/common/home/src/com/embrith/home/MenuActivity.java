@@ -106,7 +106,7 @@ public class MenuActivity extends Activity {
     private int tab = -1;                 // -1 = 设置首页, 0.. = 二级页
 
     // 当前页上需要局部更新的行(切换一级时重建)
-    private Ui.Row battRow, sshRow, ipRow, nameRow, memRow, animRow, verRow;
+    private Ui.Row battRow, sshRow, ipRow, nameRow, memRow, animRow, verRow, pwRow, portRow, idleRow;
     private ScrollView scroller;
     private android.widget.TextView contrastValue;
     private Ui.SwitchRow wifiRow, btRow, pskRow, devRow, shareRow;
@@ -237,7 +237,7 @@ public class MenuActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         if (tab < 0) { update(); return; }
         list.removeAllViews();
-        battRow = sshRow = ipRow = nameRow = memRow = verRow = null;
+        battRow = sshRow = ipRow = nameRow = memRow = verRow = pwRow = portRow = idleRow = null;
         wifiRow = btRow = pskRow = devRow = shareRow = null;
         switch (tab) {
             case 0: power(); break;
@@ -276,6 +276,9 @@ public class MenuActivity extends Activity {
             sshRow.setValue("1".equals(ssh) ? "开" : "关");
         }
         if (shareRow != null) shareRow.setOn("1".equals(st.get("SHARE")));
+        if (pwRow != null) pwRow.setValue("1".equals(st.get("SHARE_PW")) ? "自定义" : "随机");
+        if (portRow != null) portRow.setValue(st.get("SHARE_PORT") == null ? "8765" : st.get("SHARE_PORT"));
+        if (idleRow != null) idleRow.setValue(shareIdleText(st.get("SHARE_IDLE")));
         if (ipRow != null) {
             String ip = st.get("IP");
             ipRow.setValue(ip == null || ip.length() == 0 ? "未连接" : ip);
@@ -386,11 +389,23 @@ public class MenuActivity extends Activity {
         ipRow = Ui.row(this, "Kindle 的 IP 地址", "", null);
         Ui.add(g, ipRow);
 
-        g = section("Embrith 共享", "局域网文件共享\t手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问会自动关闭.");
+        g = section("Embrith 共享", "局域网文件共享\t手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问, 休眠或退出 Embrith 时会自动关闭.");
         shareRow = Ui.switchRow(this, "局域网文件共享", "1".equals(Ctl.status().get("SHARE")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Ctl.put("share_set", on ? "1" : "0"); later(); }
         });
         Ui.add(g, shareRow);
+        pwRow = Ui.nav(this, "口令", "1".equals(Ctl.status().get("SHARE_PW")) ? "自定义" : "随机", new View.OnClickListener() {
+            @Override public void onClick(View v) { editSharePw(); }
+        });
+        Ui.add(g, pwRow);
+        portRow = Ui.nav(this, "端口", Ctl.status().get("SHARE_PORT") == null ? "8765" : Ctl.status().get("SHARE_PORT"), new View.OnClickListener() {
+            @Override public void onClick(View v) { editSharePort(); }
+        });
+        Ui.add(g, portRow);
+        idleRow = Ui.nav(this, "自动关闭", shareIdleText(Ctl.status().get("SHARE_IDLE")), new View.OnClickListener() {
+            @Override public void onClick(View v) { editShareIdle(); }
+        });
+        Ui.add(g, idleRow);
         Ui.add(g, Ui.nav(this, "扫码访问", "", open(ShareActivity.class)));
     }
 
@@ -994,6 +1009,104 @@ public class MenuActivity extends Activity {
                 }
             })
             .show();
+    }
+
+    /** The password of the LAN file sharing (the code in the address): 8 to 32 letters or digits; empty = a new random one at every start. */
+    private void editSharePw() {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setHint(Ui.t(this, "留空则每次开启都用新的随机口令"));
+        new Ui.Builder(this)
+            .setTitle("自定义口令")
+            .setMessage("8 到 32 位字母或数字. 设置后地址和二维码固定不变, 太简单的口令容易被猜到. 口令保存在 Kindle 的存储里.")
+            .setView(input)
+            .setPositiveButton("好", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    String n = input.getText().toString().trim();
+                    if (n.length() != 0 && !n.matches("[A-Za-z0-9]{8,32}")) {
+                        Ui.toast(MenuActivity.this, Ui.t(MenuActivity.this, "口令需要 8 到 32 位字母或数字"), true);
+                        return;
+                    }
+                    if (n.length() != 0 && weakSharePw(n)) {
+                        Ui.toast(MenuActivity.this, Ui.t(MenuActivity.this, "口令太简单, 请换一个"), true);
+                        return;
+                    }
+                    Ctl.put("share_pw", n.length() == 0 ? "-" : n);
+                    later();
+                }
+            })
+            .setNegativeButton("取消", null)
+            .show();
+    }
+
+    /** The port of the LAN file sharing: 1024 to 65535; a running share restarts on the new port. */
+    private void editSharePort() {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        String cur = Ctl.status().get("SHARE_PORT");
+        input.setText(cur == null ? "8765" : cur);
+        input.setSelectAllOnFocus(true);
+        new Ui.Builder(this)
+            .setTitle("端口")
+            .setMessage("1024 到 65535, 默认 8765. 共享开着时会用新端口重新开启, 地址和二维码随之改变.")
+            .setView(input)
+            .setPositiveButton("好", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    String n = input.getText().toString().trim();
+                    int p = 0;
+                    try { p = Integer.parseInt(n); } catch (NumberFormatException e) { p = 0; }
+                    if (p < 1024 || p > 65535) {
+                        Ui.toast(MenuActivity.this, Ui.t(MenuActivity.this, "端口需要 1024 到 65535 的数字"), true);
+                        return;
+                    }
+                    Ctl.put("share_port", String.valueOf(p));
+                    later();
+                }
+            })
+            .setNegativeButton("取消", null)
+            .show();
+    }
+
+    private static final int[] SHARE_IDLES = { 300, 900, 1800, 3600, 0 };
+
+    private String shareIdleText(String sec) {
+        int s = 900;
+        try { if (sec != null) s = Integer.parseInt(sec); } catch (NumberFormatException e) { s = 900; }
+        if (s == 0) return Ui.t(this, "不自动关闭");
+        return String.format(Ui.t(this, "%d 分钟"), s / 60);
+    }
+
+    /** How long the sharing stays on without a request. It also ends at sleep and when Embrith exits. */
+    private void editShareIdle() {
+        String[] items = new String[SHARE_IDLES.length];
+        for (int i = 0; i < items.length; i++) items[i] = shareIdleText(String.valueOf(SHARE_IDLES[i]));
+        new Ui.Builder(this)
+            .setTitle("自动关闭")
+            .setItems(items, new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    Ctl.put("share_idle", String.valueOf(SHARE_IDLES[which]));
+                    later();
+                }
+            })
+            .setNegativeButton("取消", null)
+            .show();
+    }
+
+    private static final String[] WEAK_RUNS = {
+        "01234567890123456789012345678901", "98765432109876543210987654321098", "abcdefghijklmnopqrstuvwxyz", "zyxwvutsrqponmlkjihgfedcba",
+        "qwertyuiopasdfghjklzxcvbnm", "mnbvcxzlkjhgfdsapoiuytrewq", "1q2w3e4r5t6y7u8i9o0p", "1qaz2wsx3edc4rfv" };
+    private static final String WEAK_WORDS = ",password,password1,password12,password123,passw0rd,p4ssw0rd,admin123,admin1234,administrator,letmein1,letmein12,welcome1,"
+        + "welcome12,welcome123,iloveyou,iloveyou1,qwer1234,qwerty123,qwerty1234,abc12345,abc123456,a1b2c3d4,12341234,12121212,11223344,kindle123,"
+        + "kindle1234,kindle12345,embrith1,embrith12,embrith123,embrith1234,embrithpw,";
+
+    /** Too simple for a password (the same rules as share-toggle.sh pw): fewer than 4 different characters, a run of digits, letters or a keyboard row, a common one. */
+    private static boolean weakSharePw(String pw) {
+        String l = pw.toLowerCase(java.util.Locale.ROOT);
+        java.util.HashSet<Character> set = new java.util.HashSet<Character>();
+        for (int i = 0; i < l.length(); i++) set.add(l.charAt(i));
+        if (set.size() < 4) return true;
+        for (String r : WEAK_RUNS) if (r.contains(l)) return true;
+        return WEAK_WORDS.contains("," + l + ",");
     }
 
     private void editName() {
