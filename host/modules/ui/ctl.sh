@@ -120,6 +120,7 @@ ctl_requests() {
   if [ -f "$K_CTL/warm_set" ]; then v=$(cat "$K_CTL/warm_set" 2>/dev/null | tr -dc '0-9'); rm -f "$K_CTL/warm_set"
     [ -n "$v" ] && { conf_put WARM_DEFAULT "$v"; amber_set "$v"; }; STAT_LAST=0; fi
   if [ -f "$K_CTL/install" ]; then p=$(cat "$K_CTL/install" 2>/dev/null | tr -d '\r\n'); rm -f "$K_CTL/install"; ( do_install "$p" ) >/dev/null 2>&1 & fi
+  if [ -f "$K_CTL/app_pkg" ]; then v=$(head -n 1 "$K_CTL/app_pkg" 2>/dev/null | tr -dc 'a-z. '); rm -f "$K_CTL/app_pkg"; ( do_builtin "$v" ) </dev/null >/dev/null 2>&1 & fi
   [ -f "$K_CTL/dexopt_apply" ] && { rm -f "$K_CTL/dexopt_apply"; ( dexopt_apply ) </dev/null >/dev/null 2>&1 & }
   [ -f "$K_CTL/dexopt_start" ] && { rm -f "$K_CTL/dexopt_start"; ( dexopt_wait ) </dev/null >/dev/null 2>&1 & }
   [ -f "$K_CTL/webview_apply" ] && { rm -f "$K_CTL/webview_apply"; ( webview_apply ) </dev/null >/dev/null 2>&1 & }

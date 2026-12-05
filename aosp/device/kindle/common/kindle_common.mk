@@ -5,7 +5,7 @@
 # Fallback if the slim image does not boot: create an empty file  device/kindle/common/use-core-mk  and build again
 # (the old base core.mk with all the stock apps; KindleHome is still added).
 ifneq ($(wildcard device/kindle/common/use-core-mk),)
-PRODUCT_PACKAGES += KindleHome
+PRODUCT_PACKAGES += KindleHome EmbrithBrowser
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core.mk)
 else
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_minimal.mk)
@@ -33,7 +33,7 @@ PRODUCT_PACKAGES += \
 
 # RenderScript JNI and CPU driver. Apps (WeRead) call RenderScript.create(); without librs_jni the app dies with UnsatisfiedLinkError.
 PRODUCT_PACKAGES += librs_jni libRSDriver
-PRODUCT_PACKAGES += KindleHome
+PRODUCT_PACKAGES += KindleHome EmbrithBrowser
 
 # WebView (WeRead shows some pages in one)
 $(call inherit-product-if-exists, frameworks/webview/chromium/chromium.mk)

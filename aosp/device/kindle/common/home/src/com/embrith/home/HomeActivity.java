@@ -235,7 +235,8 @@ public class HomeActivity extends LibraryActivity {
         apps.clear();
         for (ResolveInfo ri : list) {
             ApplicationInfo ai = ri.activityInfo.applicationInfo;
-            if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0) apps.add(ri);   // only what the user installed
+            // only what the user installed, and the built-in browser (its own package: WebView cannot run inside this one)
+            if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0 || "com.embrith.browser".equals(ai.packageName)) apps.add(ri);
         }
         // which page to draw depends only on the stored count (the host refreshes it at start and stop); the query corrects it when it finds
         // apps, and while the count is still unknown (-1) the query decides

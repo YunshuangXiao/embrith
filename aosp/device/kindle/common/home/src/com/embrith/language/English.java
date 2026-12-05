@@ -376,6 +376,14 @@ public final class English {
         p("输入 1 到 60 的数字, 越大越慢越细腻 (默认 12)", "Enter a number from 1 to 60; larger is slower and smoother (default 12)");
         p("请输入 1 到 60 的数字", "Enter a number from 1 to 60");
         p("正在释放内存...", "Freeing memory...");
+        // ---- built-in browser (offload / delete / restore)
+        p("浏览器", "Browser");
+        p("获取", "Get");
+        p("卸载应用 (保留数据)", "Offload app (keep data)");
+        p("删除应用 (同时删除数据)", "Delete app (and its data)");
+        p("正在获取...", "Getting...");
+        p("正在卸载...", "Offloading...");
+        p("正在删除...", "Deleting...");
         p("已释放 ", "Freed "); // fragment
         p(" MB, 现在可用 ", " MB, now available "); // fragment
         p("可用 ", "Available "); // fragment

@@ -1053,6 +1053,26 @@ msgstr ""
 msgid "正在释放内存..."
 msgstr ""
 
+# ---- built-in browser (offload / delete / restore)
+
+msgid "浏览器"
+msgstr ""
+
+msgid "获取"
+msgstr ""
+
+msgid "卸载应用 (保留数据)"
+msgstr ""
+
+msgid "删除应用 (同时删除数据)"
+msgstr ""
+
+msgid "正在获取..."
+msgstr ""
+
+msgid "正在卸载..."
+msgstr ""
+
 #. fragment
 msgid "已释放 "
 msgstr ""
