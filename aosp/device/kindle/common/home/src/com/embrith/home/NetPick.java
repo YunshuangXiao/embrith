@@ -74,7 +74,7 @@ final class NetPick {
         state.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), 0, Ui.dp(c, 4));
         box.addView(state);
 
-        ScrollView sv = new ScrollView(c);
+        ScrollView sv = new Ui.LockScroll(c);
         list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
         sv.addView(list, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
