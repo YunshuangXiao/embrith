@@ -31,7 +31,7 @@ import java.util.TreeMap;
  * The screen time of the installed apps counts as reading time too: a line with "app:" and the package name in place of the path
  * (written by syncApps from the usage statistics of the system, which only keeps the last days).
  */
-final class ReadTime {
+public final class ReadTime {
     static final String EARLIER = "00000000";
     static final String APP = "app:";
     private static final File FILE = new File(LibStore.DIR, "readlog.tsv");
@@ -275,6 +275,36 @@ final class ReadTime {
             }
         } catch (IOException e) {
             // the time is only a convenience
+        }
+    }
+
+    /**
+     * The book that is in front is kept in the preference "read_open" ("start TAB path"), so that the time can still be counted when
+     * Android is stopped and the reader never gets its "paused" event.
+     */
+    static void markOpen(Context c, File book, long start) {
+        com.embrith.home.Prefs.putStr(c, "read_open", start + "\t" + book.getPath());
+    }
+
+    static void clearOpen(Context c) {
+        com.embrith.home.Prefs.putStr(c, "read_open", "");
+    }
+
+    /**
+     * At the start of Android: counts the stay that was still open when Android was stopped, up to "end" (the stop time of the host,
+     * 0 when it is not known: the stay is dropped).
+     */
+    public static void closeOpen(Context c, long end) {
+        String s = com.embrith.home.Prefs.getStr(c, "read_open", "");
+        if (s.length() == 0) return;
+        clearOpen(c);
+        int t = s.indexOf('\t');
+        if (t <= 0) return;
+        try {
+            long start = Long.parseLong(s.substring(0, t));
+            if (end > start) add(c, new File(s.substring(t + 1)), start, end);
+        } catch (NumberFormatException e) {
+            // a damaged mark is dropped
         }
     }
 

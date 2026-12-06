@@ -40,11 +40,12 @@ public class StatusService extends Service {
         // The host leaves the time Android was stopped at (stop.sh): the time until now is a pause, an app in front at that moment
         // never got its "paused" event.
         File stopped = new File(new File(Ctl.DIR).getParentFile(), "stopped");
+        long stoppedAt = 0;
         try {
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(stopped));
             try {
                 long at = Long.parseLong(r.readLine().trim()) * 1000L;
-                if (at > 0 && at < boot) SleepLog.addClosed(this, at, boot);
+                if (at > 0 && at < boot) { SleepLog.addClosed(this, at, boot); stoppedAt = at; }
             } finally {
                 r.close();
             }
@@ -52,6 +53,7 @@ public class StatusService extends Service {
             // no marker (power loss, first start) or damaged: nothing to add
         }
         stopped.delete();
+        com.embrith.library.ReadTime.closeOpen(this, stoppedAt);   // the book that was in front when Android was stopped
         WhiteBg.start(getApplication());
         observer = new FileObserver(Ctl.DIR, FileObserver.CREATE | FileObserver.MOVED_TO | FileObserver.CLOSE_WRITE) {
             @Override

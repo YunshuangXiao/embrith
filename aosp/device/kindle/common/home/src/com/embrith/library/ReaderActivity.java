@@ -281,6 +281,7 @@ public class ReaderActivity extends Activity {
     protected void onResume() {
         super.onResume();
         shownAt = System.currentTimeMillis();
+        ReadTime.markOpen(this, book, shownAt);
     }
 
     @Override
@@ -288,6 +289,7 @@ public class ReaderActivity extends Activity {
         saveState();
         if (shownAt > 0) ReadTime.add(this, book, shownAt, System.currentTimeMillis());
         shownAt = 0;
+        ReadTime.clearOpen(this);
         super.onPause();
     }
 
