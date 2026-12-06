@@ -47,6 +47,19 @@ is_running() {
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -q kshare "/proc/$pid/cmdline" 2>/dev/null
 }
 wifi_ip() { ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | head -n 1; }
+# firewall: some models (Colorsoft) drop incoming connections by default, so the port is opened while the server runs (the opened port is kept in $RUN/fwport)
+fw_add() {
+  command -v iptables >/dev/null 2>&1 || return 0
+  iptables -C INPUT -p tcp --dport "$1" -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT 2>/dev/null ||
+    iptables -A INPUT -p tcp --dport "$1" -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
+  echo "$1" > "$RUN/fwport"
+}
+fw_del() {
+  fp=$(cat "$RUN/fwport" 2>/dev/null)
+  [ -n "$fp" ] || return 0
+  command -v iptables >/dev/null 2>&1 && while iptables -D INPUT -p tcp --dport "$fp" -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT 2>/dev/null; do :; done
+  rm -f "$RUN/fwport"
+}
 
 case "$1" in
   on)
@@ -64,13 +77,22 @@ case "$1" in
     [ -n "$nm" ] || nm=Kindle
     setsid "$RUN/kshare" --port "$PORT" --root /mnt/us --token "$tok" --page "$D/modules/lib/kshare.html" --idle "$IDLE" --name "$nm" >> "$S/logs/share.log" 2>&1 < /dev/null &
     echo $! > "$RUN/pid"
+    fw_add "$PORT"
+    # when the server ends by itself (idle time), close the port again; a restart (other pid in the pid file) keeps it
+    setsid sh "$0" _watch "$!" >/dev/null 2>&1 < /dev/null &
     sleep 1
-    is_running || { rm -f "$RUN/pid" "$RUN/token"; echo "kshare: did not start (port $PORT in use? see $S/logs/share.log)" >&2; exit 1; }
+    is_running || { fw_del; rm -f "$RUN/pid" "$RUN/token"; echo "kshare: did not start (port $PORT in use? see $S/logs/share.log)" >&2; exit 1; }
     ;;
   off)
     pid=$(cat "$RUN/pid" 2>/dev/null)
     [ -n "$pid" ] && kill "$pid" 2>/dev/null
+    fw_del
     rm -f "$RUN/pid" "$RUN/token" "$RUN/qr.png"
+    ;;
+  _watch)
+    while kill -0 "$2" 2>/dev/null; do sleep 5; done
+    cur=$(cat "$RUN/pid" 2>/dev/null)
+    if [ -z "$cur" ] || [ "$cur" = "$2" ]; then fw_del; rm -f "$RUN/pid" "$RUN/token" "$RUN/qr.png"; fi
     ;;
   status)
     if is_running; then echo 1; else echo 0; fi
