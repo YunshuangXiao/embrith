@@ -6,15 +6,16 @@
 # GitHub Pages.
 #
 # Trigger:
-#   - Runs automatically when files under gh-pages/** are pushed
-#     to the main branch.
+#   - Runs automatically when files under gh-pages/** or kpm/** are
+#     pushed to the main branch.
 #
 # Workflow steps:
 #   1. Checkout repository source code.
 #   2. Set up Python environment.
 #   3. Install documentation dependencies.
 #   4. Synchronize required static files.
-#   5. Build documentation with Jupyter Book.
+#   5. Build documentation with Jupyter Book, then add the KPM
+#      repository (kpm/repo/manifest.v2.json and kpm/repo/packages/).
 #   6. Upload generated HTML as a GitHub Pages artifact.
 #   7. Deploy the artifact to GitHub Pages.
 #
@@ -30,6 +31,7 @@ on:
     branches: [main]
     paths:
       - "gh-pages/**"
+      - "kpm/**"
       - "README.md"
       - "README_EN.md"
   workflow_dispatch:
@@ -63,6 +65,11 @@ jobs:
 
       - name: Build gh-pages
         run: jupyter-book build gh-pages
+
+      - name: Add KPM repository
+        run: |
+          cp kpm/repo/manifest.v2.json gh-pages/_build/html/manifest.v2.json
+          cp -r kpm/repo/packages gh-pages/_build/html/packages
 
       - name: Add Google Verification HTML
         run: |

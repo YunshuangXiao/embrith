@@ -1,0 +1,16 @@
+{
+  "manifest_version": 2,
+  "id": "embrith",
+  "name": "Embrith",
+  "author": "Embrith Contributors",
+  "description": "Open-source Android (AOSP 7.1.2) system for jailbroken Kindle e-readers.",
+  "version": [
+    1,
+    0,
+    0
+  ],
+  "dependencies": [],
+  "supported_platforms": [
+    "kindlehf"
+  ]
+}
