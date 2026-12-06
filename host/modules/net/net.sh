@@ -6,6 +6,13 @@
 # ---- network for Android: the Kindle's kernel has no veth, so slirp4netns (a static user-space NAT, official release,
 # put it into bin/) creates an "eth0" in the container's network namespace and forwards everything through the Kindle's Wi-Fi.
 net_start() {
+  # host-ns mode (kernel without a net namespace): slirp4netns has nothing to attach to. Android shares the Kindle's network stack.
+  if [ "$(ns_mode)" = mnt ]; then
+    say "network: no network namespace on this kernel (host-ns mode): Android shares the Kindle's network"
+    rm -f "$ST/netid" "$ST/hostnet.dns" "$ST/fakenet.pid" "$ST/fakenet.sig" "$ST/fakenet.netid" "$ST/fakenet.warn"
+    host_net_rule
+    return 0
+  fi
   if [ ! -x "$RUNBIN/slirp4netns" ]; then
     say "no bin/slirp4netns: Android will have no network (put the armv7l static slirp4netns into embrith/bin/, see docs/ARCHITECTURE.md)"
     return 0
@@ -16,6 +23,67 @@ net_start() {
   say "network: slirp4netns started (log: $LOGD/net.log)"
   rm -f "$ST/netid"
   net_fix &
+}
+
+# host-ns mode: netd installs rules that send unmarked traffic into its per-network tables (empty while no network is registered),
+# which also cuts off the Kindle's own connections (SSH dies when Android finishes booting). One rule in front of netd's gives
+# unmarked traffic the host's main table back. Idempotent; the watchdog calls host_net_setup every minute.
+host_net_rule() {
+  ip rule show 2>/dev/null | grep -q '^14000:.*lookup main' || ip rule add pref 14000 from all lookup main 2>/dev/null
+}
+# DNS servers for the shared Kindle network: DNS= in ctl/conf (the user's choice), else the IPv4 nameservers of the Kindle's resolv.conf.
+host_dns() {
+  hn_d=$(sed -n 's/^DNS=//p' "$K_CTL/conf" 2>/dev/null | head -n1 | tr -dc '0-9.,' | tr ',' ' ')
+  [ -n "$hn_d" ] || hn_d=$(awk '/^nameserver/ && $2 ~ /^[0-9.]+$/ {printf "%s ", $2}' /etc/resolv.conf 2>/dev/null)
+  echo $hn_d
+}
+
+# FakeNet (src/FakeNet.java -> bin/fakenet.dex): registers the Kindle's real interface with Android's ConnectivityService as the
+# default network (no network namespace, so there is no slirp4netns "eth0" for netd to know). Started as root inside the container,
+# restarted when the interface, address, gateway or DNS changed (Wi-Fi reconnect, USB network). Variables are hn_* on purpose:
+# this runs in the shell of cmd_start, which keeps its own ip, t, n, d.
+host_net_agent() {
+  [ -f "$RUNBIN/fakenet.dex" ] || { [ -f "$ST/fakenet.warn" ] || { say "network: no bin/fakenet.dex, Android has no default network (tools/build.sh builds it)"; : > "$ST/fakenet.warn"; }; return 0; }
+  hn_if=$(ip route 2>/dev/null | awk '/^default/{for(i=1;i<NF;i++) if($i=="dev"){print $(i+1); exit}}')
+  hn_gw=$(ip route 2>/dev/null | awk '/^default/{for(i=1;i<NF;i++) if($i=="via"){print $(i+1); exit}}')
+  hn_cidr=$(ip -4 addr show dev "$hn_if" 2>/dev/null | awk '/inet /{print $2; exit}')
+  hn_dns=$(host_dns)
+  [ -n "$hn_if" ] && [ -n "$hn_gw" ] && [ -n "$hn_cidr" ] && [ -n "$hn_dns" ] || return 0   # no network on the Kindle now: the watchdog retries
+  hn_sig="$hn_if $hn_cidr $hn_gw $hn_dns"
+  hn_pid=$(cat "$ST/fakenet.pid" 2>/dev/null)
+  if [ -n "$hn_pid" ] && [ -d "/proc/$hn_pid" ] && [ "$(cat "$ST/fakenet.sig" 2>/dev/null)" = "$hn_sig" ]; then return 0; fi
+  [ -n "$hn_pid" ] && kill "$hn_pid" 2>/dev/null
+  rm -f "$ST/fakenet.pid" "$ST/fakenet.sig" "$ST/fakenet.netid"
+  mkdir -p "$BASE/data/local/tmp" && cp "$RUNBIN/fakenet.dex" "$BASE/data/local/tmp/fakenet.dex" || { say "network: cannot copy fakenet.dex into the container"; return 0; }
+  : > "$LOGD/fakenet.log"
+  ( ct_sh "CLASSPATH=/data/local/tmp/fakenet.dex exec app_process /system/bin FakeNet $hn_if ${hn_cidr%/*} ${hn_cidr#*/} $hn_gw $(echo $hn_dns | tr ' ' ',')" >> "$LOGD/fakenet.log" 2>&1 ) </dev/null &
+  hn_n=0; hn_id=
+  while [ $hn_n -lt 24 ]; do
+    hn_id=$(sed -n 's/^netid=//p' "$LOGD/fakenet.log" 2>/dev/null | tail -n1)
+    [ -n "$hn_id" ] && break
+    grep -q 'FAILED' "$LOGD/fakenet.log" 2>/dev/null && break
+    sleep 0.5 2>/dev/null || sleep 1; hn_n=$((hn_n + 1))
+  done
+  if [ -z "$hn_id" ]; then say "network: FakeNet did not register (log: $LOGD/fakenet.log)"; return 0; fi
+  hn_pid=$(pgrep -f 'app_process /system/bin FakeNet' | head -n1)
+  [ -n "$hn_pid" ] && { echo "$hn_pid" > "$ST/fakenet.pid"; echo "$hn_pid" > "$FZ/tasks" 2>/dev/null; }
+  echo "$hn_sig" > "$ST/fakenet.sig"; echo "$hn_id" > "$ST/fakenet.netid"
+  ct_sh_t 20 "ndc resolver setnetdns $hn_id '' $hn_dns" >/dev/null 2>&1
+  say "network: Android default network netId $hn_id on $hn_if ($hn_cidr via $hn_gw, dns $hn_dns)"
+}
+
+# Idempotent: the main-table rule, the resolver of unmarked traffic (net id 0), and the default network agent.
+# Needs netd and ConnectivityService, so it only runs after boot completed (container.sh, watchdog), never from net_start.
+host_net_setup() {
+  [ "$(ns_mode)" = mnt ] || return 0
+  host_net_rule
+  if [ ! -f "$ST/hostnet.dns" ]; then
+    hn_d0=$(host_dns)
+    if [ -n "$hn_d0" ] && ct_sh_t 20 "ndc resolver setnetdns 0 '' $hn_d0" >/dev/null 2>&1; then
+      : > "$ST/hostnet.dns"; say "network: android dns $hn_d0 (shared Kindle network)"
+    fi
+  fi
+  host_net_agent
 }
 
 # netd 7.1 fails addInterfaceToNetwork (uidrange rule rejected by the kernel). Once netd has created the

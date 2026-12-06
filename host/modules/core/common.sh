@@ -24,11 +24,30 @@ ct_preload() {
   fi
 }
 
+# Which namespaces the container got (container.sh writes $ST/ns_mode at start):
+#   full = mount + UTS + IPC + net + PID (normal kernels)
+#   mnt  = mount only: Kindle firmware 5.17.1 on kernels without CONFIG_NAMESPACES (unshare -u/-i/-n/-p returns EINVAL).
+#          Android is then not PID 1 and has no network namespace of its own; container.sh, net.sh and enter.sh adapt to that.
+ns_mode() { cat "$ST/ns_mode" 2>/dev/null; }
+ct_ns_opts() { if [ "$(ns_mode)" = mnt ]; then echo "-m"; else echo "-m -u -i -n -p"; fi; }
+# Probe with a real unshare call in a child, never in the current shell: full / mnt / none.
+ns_mode_probe() {
+  if [ ! -e /proc/self/ns/pid ]; then
+    if unshare -m -f true 2>/dev/null; then echo mnt; else echo none; fi
+  elif unshare -m -p -i -u -n -f true 2>/dev/null; then
+    echo full
+  elif unshare -m -f true 2>/dev/null; then
+    echo mnt
+  else
+    echo none
+  fi
+}
+
 in_ct() {
   if _lp=$(ct_preload); then
-    nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- /system/bin/env "LD_PRELOAD=$_lp" "$@"
+    nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- /system/bin/env "LD_PRELOAD=$_lp" "$@"
   else
-    nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- "$@"
+    nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- "$@"
   fi
 }
 
@@ -50,9 +69,9 @@ ct_sh_t() {            # like ct_sh, with a time limit in seconds: ct_sh_t 240 '
   t=$1; shift
   BCP=$(sed -n 's/.*export BOOTCLASSPATH //p' "/proc/$(init_pid)/root/init.environ.rc" 2>/dev/null | head -n1)
   if _lp=$(ct_preload); then
-    timeout "$t" nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- /system/bin/env "LD_PRELOAD=$_lp" /system/bin/sh -c "export ANDROID_ROOT=/system ANDROID_DATA=/data ANDROID_ASSETS=/system/app ANDROID_STORAGE=/storage EXTERNAL_STORAGE=/sdcard PATH=/system/bin:/system/xbin BOOTCLASSPATH=$BCP; $*"
+    timeout "$t" nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- /system/bin/env "LD_PRELOAD=$_lp" /system/bin/sh -c "export ANDROID_ROOT=/system ANDROID_DATA=/data ANDROID_ASSETS=/system/app ANDROID_STORAGE=/storage EXTERNAL_STORAGE=/sdcard PATH=/system/bin:/system/xbin BOOTCLASSPATH=$BCP; $*"
   else
-    timeout "$t" nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- /system/bin/sh -c "export ANDROID_ROOT=/system ANDROID_DATA=/data ANDROID_ASSETS=/system/app ANDROID_STORAGE=/storage EXTERNAL_STORAGE=/sdcard PATH=/system/bin:/system/xbin BOOTCLASSPATH=$BCP; $*"
+    timeout "$t" nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- /system/bin/sh -c "export ANDROID_ROOT=/system ANDROID_DATA=/data ANDROID_ASSETS=/system/app ANDROID_STORAGE=/storage EXTERNAL_STORAGE=/sdcard PATH=/system/bin:/system/xbin BOOTCLASSPATH=$BCP; $*"
   fi
 }
 
@@ -63,17 +82,17 @@ ct_sh_long() {
 
 in_ct_long() {
   if _lp=$(ct_preload); then
-    timeout 25 nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- /system/bin/env "LD_PRELOAD=$_lp" "$@"
+    timeout 25 nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- /system/bin/env "LD_PRELOAD=$_lp" "$@"
   else
-    timeout 25 nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- "$@"
+    timeout 25 nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- "$@"
   fi
 }
 
 in_ct_t() {
   if _lp=$(ct_preload); then
-    timeout 5 nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- /system/bin/env "LD_PRELOAD=$_lp" "$@"
+    timeout 5 nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- /system/bin/env "LD_PRELOAD=$_lp" "$@"
   else
-    timeout 5 nsenter -t "$(init_pid)" -m -u -i -n -p -r -w -- "$@"
+    timeout 5 nsenter -t "$(init_pid)" $(ct_ns_opts) -r -w -- "$@"
   fi
 }
 
@@ -100,13 +119,22 @@ page_end() { rm -f "$ST/page"; }
 # boot progress for the splash bar (ctl/progress, 0..100)
 progress() { [ -d "$K_CTL" ] || return 0; echo "$1" > "$K_CTL/progress.tmp" 2>/dev/null && chmod 666 "$K_CTL/progress.tmp" 2>/dev/null && mv "$K_CTL/progress.tmp" "$K_CTL/progress" 2>/dev/null; }
 
-# processes of the container as seen from the host (compares pid-namespace links; needs no nsenter)
+# processes of the container as seen from the host (needs no nsenter).
+# full mode: compare pid-namespace links. mnt mode (no PID namespace): the freezer group every container process is started in
+# (power/sleep.sh), with the mount-namespace link as the fallback.
 ct_ps() {
-  NS=$(readlink "/proc/$(init_pid)/ns/pid" 2>/dev/null)
-  [ -n "$NS" ] || { echo "(no container)"; return; }
-  for d in /proc/[0-9]*; do
-    [ "$(readlink "$d/ns/pid" 2>/dev/null)" = "$NS" ] || continue
-    printf '%s %s rss=%skB %s\n' "${d#/proc/}" "$(cat "$d/comm" 2>/dev/null)" "$(awk '/VmRSS/{print $2}' "$d/status" 2>/dev/null)" "$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null | cut -c1-90)"
+  p=$(init_pid); [ -n "$p" ] && [ -d "/proc/$p" ] || { echo "(no container)"; return; }
+  if [ "$(ns_mode)" = mnt ]; then
+    NSM=$(readlink "/proc/$p/ns/mnt" 2>/dev/null)
+    pids=$(cat "$FZ/tasks" 2>/dev/null)
+    [ -n "$pids" ] || pids=$(for d in /proc/[0-9]*; do [ "$(readlink "$d/ns/mnt" 2>/dev/null)" = "$NSM" ] && echo "${d#/proc/}"; done)
+  else
+    NS=$(readlink "/proc/$p/ns/pid" 2>/dev/null)
+    [ -n "$NS" ] || { echo "(no container)"; return; }
+    pids=$(for d in /proc/[0-9]*; do [ "$(readlink "$d/ns/pid" 2>/dev/null)" = "$NS" ] && echo "${d#/proc/}"; done)
+  fi
+  for pid in $pids; do
+    printf '%s %s rss=%skB %s\n' "$pid" "$(cat "/proc/$pid/comm" 2>/dev/null)" "$(awk '/VmRSS/{print $2}' "/proc/$pid/status" 2>/dev/null)" "$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | cut -c1-90)"
   done
 }
 

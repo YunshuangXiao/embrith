@@ -251,6 +251,18 @@ if [ -n "$KD_SHARES" ]; then
   IFS=$oi; set +f
 fi
 
+# host-ns mode (container.sh: KD_NONS=1, kernel without UTS/IPC/net/PID namespaces): /proc/sys/net in the container is the Kindle's own
+# sysctl tree, so netd must not write it (the image's init.kindle.rc makes it writable for the net namespace it normally owns).
+if [ "${KD_NONS:-0}" = 1 ] && ! grep -q "remount bind ro" "$R/init.kindle.rc"; then
+cat >> "$R/init.kindle.rc" <<'RC'
+
+# appended by the launcher (enter.sh, host-ns mode): no network namespace, /proc/sys/net belongs to the Kindle
+on early-init
+    mount none /proc/sys/net /proc/sys/net remount bind ro
+RC
+echo "[enter] host-ns mode (no pid/net/uts/ipc namespaces): /proc/sys/net read-only"
+fi
+
 cd "$R"
 pivot_root . host
 cd /

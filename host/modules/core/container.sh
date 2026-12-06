@@ -122,6 +122,18 @@ cmd_start() {
 #  fi
 
   say "embrith (exit page, apk install, ssh) stage=$STAGE limit=${LIMIT}s"
+  # Which namespaces this kernel gives us; decided before the Kindle UI is paused, because the answer changes how it is paused.
+  NS_MODE=$(ns_mode_probe)
+  echo "$NS_MODE" > "$ST/ns_mode"
+  case "$NS_MODE" in
+    full) NSOPT="-m -p -i -u -n"; export KD_NONS=0 ;;
+    mnt)  NSOPT="-m"; export KD_NONS=1
+          # Degraded mode (Kindle firmware 5.17.1: kernel without UTS/IPC/net/PID namespaces). The Kindle framework keeps running
+          # (pause mode): the power key and sleep stay with the Kindle, nothing has to answer frameworkStarted.
+          [ "$UI_MODE" = stop ] && { UI_MODE=pause; say "host-ns mode: Kindle framework stays running (pause mode)"; }
+          say "host-ns mode: no UTS/IPC/net/PID namespaces on this kernel: Android is not PID 1 and shares the Kindle's network (experimental)" ;;
+    *)    die "this kernel has no namespaces at all (not even mount): Embrith cannot run on this firmware" ;;
+  esac
   # a previous container that is still going away holds its loop device: clear it first, never start beside it
   if [ "$(fz_tasks)" -gt 0 ]; then
     say "previous container still has $(fz_tasks) processes: killing them"
@@ -310,7 +322,7 @@ cmd_start() {
   # the subshell puts itself into the freezer group, then execs unshare: every process of the container is inherited into it.
   # It also closes every fd above 2 first: on firmware 5.20.2 the launcher (KPPMainApp) leaks pipes into this shell, the container init and zygote
   # inherit them, and zygote aborts with "Unsupported st_mode 4480" (a pipe) in a system_server crash loop.
-  sh -c 'echo $$ > "$1/tasks" 2>/dev/null; shift; cl=; for fd in $(ls /proc/$$/fd 2>/dev/null); do [ "$fd" -gt 2 ] && cl="$cl $fd<&-"; done; eval "exec \"\$@\" $cl"' sh "$FZ" unshare -m -p -i -u -n -f --propagation private \
+  sh -c 'echo $$ > "$1/tasks" 2>/dev/null; shift; cl=; for fd in $(ls /proc/$$/fd 2>/dev/null); do [ "$fd" -gt 2 ] && cl="$cl $fd<&-"; done; eval "exec \"\$@\" $cl"' sh "$FZ" unshare $NSOPT -f --propagation private \
       sh "$MOD/lib/enter.sh" >> "$LOGD/enter.log" 2>&1 &
   U=$!
   n=0; ip=
@@ -349,6 +361,7 @@ cmd_start() {
   done
   if [ "$v" = 1 ]; then
     say "boot completed after ${t}s"
+    [ "$NS_MODE" = mnt ] && host_net_setup   # Android DNS on the shared Kindle network (net.sh)
     sh "$MOD/install/update.sh" --commit    # this version started: delete the .old copies kept for the rollback
     [ "$(conf_val NET_UPDATE_AUTO)" = 1 ] && ( sh "$MOD/install/netupdate.sh" auto ) </dev/null >/dev/null 2>&1 &    # auto update: look for a newer GitHub release (at most once per 20 h)
     echo "$t" > "$SET/boot_secs" 2>/dev/null

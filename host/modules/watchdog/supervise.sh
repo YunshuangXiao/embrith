@@ -66,6 +66,7 @@ cmd_supervise() {
       say "hot update: embrith.raw changed, stopping"; snapshot $el; cmd_stop; img_wait_restart; return
     fi
     ctl_requests
+    [ "$(ns_mode)" = mnt ] && [ $((el % 60)) -lt 2 ] && host_net_setup   # host-ns mode: netd may flush the rule, keep it alive
     usb_check
     conf_text; if [ "$CT" != "$CT_LAST" ]; then set_sync; conf_text; CT_LAST=$CT; conf_cache; amber_conf; fi
     [ -f "$ST/amber_tick" ] && { rm -f "$ST/amber_tick"; amber_apply; amber_arm; }

@@ -106,6 +106,11 @@ cmd_stop() {
   rm -f "$ST/binder_ver"
   rm -rf "$DEVDIR"
   [ -f "$ST/slirp.pid" ] && { kill -TERM "$(cat "$ST/slirp.pid")" 2>/dev/null; rm -f "$ST/slirp.pid"; }
+  if [ "$(ns_mode)" = mnt ]; then   # host-ns mode (net.sh)
+    [ -f "$ST/fakenet.pid" ] && kill "$(cat "$ST/fakenet.pid")" 2>/dev/null
+    ip rule del pref 14000 2>/dev/null
+    rm -f "$ST/hostnet.dns" "$ST/fakenet.pid" "$ST/fakenet.sig" "$ST/fakenet.netid" "$ST/fakenet.warn"
+  fi
   [ -f "$ST/kgest.pid" ] && { kill -TERM "$(cat "$ST/kgest.pid")" 2>/dev/null; rm -f "$ST/kgest.pid"; }
   if [ -f "$ST/kdispd.pid" ]; then
     kill -TERM "$(cat "$ST/kdispd.pid")" 2>/dev/null; sleep 2; rm -f "$ST/kdispd.pid"

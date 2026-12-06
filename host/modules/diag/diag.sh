@@ -46,10 +46,10 @@ selftest() {
     echo "-- system/bin present: $(ls /proc/$P/root/system/bin 2>&1 | head -n 3 | tr '\n' ' ')"
     tt A-m          nsenter -t $P -m /system/bin/sh -c 'echo A'
     tt C-m-p        nsenter -t $P -m -p /system/bin/sh -c 'echo C'
-    tt E-all        nsenter -t $P -m -u -i -n -p -r -w /system/bin/sh -c 'echo E'
-    tt F-all-env    nsenter -t $P -m -u -i -n -p -r -w /system/bin/env -i PATH=/system/bin /system/bin/sh -c 'echo F'
-    tt G-getprop    nsenter -t $P -m -u -i -n -p -r -w /system/bin/getprop ro.embrith.stage
-    tt H-ls         nsenter -t $P -m -u -i -n -p -r -w /system/bin/ls /dev
+    tt E-all        nsenter -t $P $(ct_ns_opts) -r -w /system/bin/sh -c 'echo E'
+    tt F-all-env    nsenter -t $P $(ct_ns_opts) -r -w /system/bin/env -i PATH=/system/bin /system/bin/sh -c 'echo F'
+    tt G-getprop    nsenter -t $P $(ct_ns_opts) -r -w /system/bin/getprop ro.embrith.stage
+    tt H-ls         nsenter -t $P $(ct_ns_opts) -r -w /system/bin/ls /dev
     echo "-- boot image present? $(ls -l /proc/$P/root/system/framework/arm 2>&1 | head -n 8 | tr '\n' ';' | cut -c1-400)"
     echo "-- kernel messages about killed/crashed processes"
     dmesg | grep -iE "killed process|segfault|oom-kill|out of memory|nsenter|sh\[[0-9]+\]|unhandled" | tail -n 15
