@@ -147,10 +147,22 @@ wifi_sleep_on() {
   return 0
 }
 
+# The sleep period for the screen time and reading time: "start end" in epoch seconds, read by the launcher from /dev/kdisp/sleeps.
+# $1 = start (empty: $2 is used). Written before the thaw so that it is there when Android runs again; only the last 100 lines are kept.
+sleep_record() {
+  [ -d /var/tmp/kdisp ] || return 0
+  sr_t0=${1:-$2}
+  [ -n "$sr_t0" ] || return 0
+  echo "$sr_t0 $(date +%s)" >> /var/tmp/kdisp/sleeps 2>/dev/null
+  tail -n 100 /var/tmp/kdisp/sleeps > /var/tmp/kdisp/sleeps.tmp 2>/dev/null && mv /var/tmp/kdisp/sleeps.tmp /var/tmp/kdisp/sleeps
+  chmod 644 /var/tmp/kdisp/sleeps 2>/dev/null
+}
+
 # goingToScreenSaver: freeze first (no more Android writes), then the picture. powerd suspends after this returns.
 sleep_enter() {
   [ -f "$ST/asleep" ] && return 0
   mkdir "$ST/sleeplock" 2>/dev/null || return 0        # one handler at a time
+  date +%s > "$ST/sleep_t0"                            # start of the sleep, for the screen time (see sleep_leave)
   set_sync; set_flush   # KOReader SaveState: write the table before sleeping
   say "sleep: freeze + picture"
   # kdispd draws nothing while ctl/freeze exists: the lock screen stays on the panel even when Android runs during the lock
@@ -180,6 +192,8 @@ sleep_enter() {
 sleep_leave() {
   if [ ! -f "$ST/asleep" ]; then [ -d "$ST/sleeplock" ] && touch "$ST/wake_pending"; return 0; fi
   sl_a=$(cat "$ST/asleep" 2>/dev/null)
+  sleep_record "$(cat "$ST/sleep_t0" 2>/dev/null)" "$sl_a"
+  rm -f "$ST/sleep_t0"
   thaw_android
   ( wifi_sleep_on ) </dev/null >/dev/null 2>&1 &   # in the background: the redraw below does not wait for the Wi-Fi
   rm -f "$ST/asleep" "$ST/frozen" "$ST/wake_pending" "$K_CTL/freeze"

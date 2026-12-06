@@ -138,8 +138,16 @@ public final class Usage {
         return sb.toString().split(";", -1);
     }
 
-    /** Adds the stay from..to to the totals of its days, without the sleep periods; a stay over midnight is split. */
-    private static void addStay(Map<Long, Map<String, Long>> days, String p, long from, long to, long[][] sleeps) {
+    /**
+     * The stay from..to as local day (midnight in milliseconds) -> milliseconds, without the sleep periods; a stay over midnight is
+     * split. Days without any time are left out.
+     */
+    public static Map<Long, Long> split(Context c, long from, long to) {
+        return split(from, to, SleepLog.periods(c, System.currentTimeMillis()));
+    }
+
+    private static Map<Long, Long> split(long from, long to, long[][] sleeps) {
+        Map<Long, Long> out = new java.util.TreeMap<Long, Long>();
         long d = dayOf(from);
         while (d < to) {
             long nd = nextDay(d);
@@ -149,13 +157,19 @@ public final class Usage {
                 long x = s[0] > a ? s[0] : a, y = s[1] < b ? s[1] : b;
                 if (y > x) ms -= y - x;
             }
-            if (ms > 0) {
-                Map<String, Long> m = days.get(d);
-                if (m == null) { m = new HashMap<String, Long>(); days.put(d, m); }
-                Long o = m.get(p);
-                m.put(p, o == null ? ms : o + ms);
-            }
+            if (ms > 0) out.put(d, ms);
             d = nd;
+        }
+        return out;
+    }
+
+    /** Adds the stay from..to to the totals of its days, without the sleep periods; a stay over midnight is split. */
+    private static void addStay(Map<Long, Map<String, Long>> days, String p, long from, long to, long[][] sleeps) {
+        for (Map.Entry<Long, Long> en : split(from, to, sleeps).entrySet()) {
+            Map<String, Long> m = days.get(en.getKey());
+            if (m == null) { m = new HashMap<String, Long>(); days.put(en.getKey(), m); }
+            Long o = m.get(p);
+            m.put(p, o == null ? en.getValue() : o + en.getValue());
         }
     }
 

@@ -255,14 +255,21 @@ final class ReadTime {
         return v == null ? 0 : v;
     }
 
-    /** Adds the time one book was in front, to the day it ends on (less than a second is not counted). */
-    static synchronized void add(File book, long ms) {
-        if (ms < 1000) return;
+    /**
+     * Adds the time one book was in front from..to (wall clock milliseconds), split between the local days and without the time the
+     * Kindle slept (less than a second of a day is not counted).
+     */
+    static synchronized void add(Context c, File book, long from, long to) {
+        Map<Long, Long> parts = com.embrith.home.Usage.split(c, from, to);
+        SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd", Locale.US);
         try {
             LibStore.DIR.mkdirs();
             Writer w = new OutputStreamWriter(new FileOutputStream(FILE, true), "UTF-8");
             try {
-                w.write(today() + "\t" + ms + "\t" + book.getPath() + "\n");
+                for (Map.Entry<Long, Long> en : parts.entrySet()) {
+                    if (en.getValue() < 1000) continue;
+                    w.write(f.format(new Date(en.getKey())) + "\t" + en.getValue() + "\t" + book.getPath() + "\n");
+                }
             } finally {
                 w.close();
             }

@@ -6,7 +6,12 @@ package com.embrith.home;
 
 import android.content.Context;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -72,11 +77,51 @@ public final class SleepLog {
         save(c, l, b);
     }
 
-    /** The periods as {start, end}; a sleep that is still going on ends at "now". */
+    /**
+     * The sleeps the host wrote itself (sleep.sh sleep_leave): one line "start end" in epoch seconds in /dev/kdisp/sleeps, because
+     * the frozen container cannot take part in the going to sleep.
+     */
+    private static void loadHost(List<long[]> l) {
+        File f = new File(new File(Ctl.DIR).getParentFile(), "sleeps");
+        try {
+            BufferedReader r = new BufferedReader(new FileReader(f));
+            try {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    String[] p = line.trim().split(" ");
+                    if (p.length != 2) continue;
+                    try {
+                        long a = Long.parseLong(p[0]) * 1000L, b = Long.parseLong(p[1]) * 1000L;
+                        if (b > a) l.add(new long[] { a, b });
+                    } catch (NumberFormatException x) {
+                        // a damaged line is dropped
+                    }
+                }
+            } finally {
+                r.close();
+            }
+        } catch (java.io.IOException x) {
+            // no file: the host has not recorded a sleep
+        }
+    }
+
+    /** The periods as {start, end}, sorted and without overlap; a sleep that is still going on ends at "now". */
     public static synchronized long[][] periods(Context c, long now) {
-        List<long[]> l = load(c);
-        long[][] out = new long[l.size()][];
-        for (int i = 0; i < out.length; i++) out[i] = new long[] { l.get(i)[0], l.get(i)[1] == 0 ? now : l.get(i)[1] };
-        return out;
+        List<long[]> l = new ArrayList<long[]>();
+        for (long[] p : load(c)) l.add(new long[] { p[0], p[1] == 0 ? now : p[1] });
+        loadHost(l);
+        long[][] all = l.toArray(new long[l.size()][]);
+        Arrays.sort(all, new Comparator<long[]>() {
+            @Override public int compare(long[] x, long[] y) { return x[0] < y[0] ? -1 : (x[0] > y[0] ? 1 : 0); }
+        });
+        List<long[]> out = new ArrayList<long[]>();
+        for (long[] p : all) {   // the same sleep can be known twice (host file and a launcher record): join what overlaps
+            if (!out.isEmpty() && p[0] <= out.get(out.size() - 1)[1]) {
+                if (p[1] > out.get(out.size() - 1)[1]) out.get(out.size() - 1)[1] = p[1];
+            } else {
+                out.add(p);
+            }
+        }
+        return out.toArray(new long[out.size()][]);
     }
 }

@@ -250,13 +250,13 @@ public class ComicActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        shownAt = android.os.SystemClock.elapsedRealtime();
+        shownAt = System.currentTimeMillis();
     }
 
     @Override
     protected void onPause() {
         saveState();
-        if (shownAt > 0) ReadTime.add(book, android.os.SystemClock.elapsedRealtime() - shownAt);
+        if (shownAt > 0) ReadTime.add(this, book, shownAt, System.currentTimeMillis());
         shownAt = 0;
         super.onPause();
     }

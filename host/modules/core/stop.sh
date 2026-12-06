@@ -59,6 +59,8 @@ cmd_stop() {
   date +%s > "$ST/stopping" 2>/dev/null
   # the time Android ends, read by the launcher at the next start (screen time: pause from here on). Beside ctl/, not in it: ctl files are consumed
   [ -d /var/tmp/kdisp ] && date +%s > /var/tmp/kdisp/stopped 2>/dev/null
+  # stopped while asleep: Android was frozen since the sleep began, sleep_leave will not run for it
+  if [ -f "$ST/asleep" ] || [ -d "$ST/sleeplock" ]; then sleep_record "$(cat "$ST/sleep_t0" 2>/dev/null)" "$(cat "$ST/asleep" 2>/dev/null)"; rm -f "$ST/sleep_t0"; fi
   set_sync; app_count_refresh; set_flush   # KOReader SaveState: write the table at stop
   # the power-event process and the warmth timer belong to this session: a restart would otherwise keep the old ones
   # (two power watchers handle every powerd event twice)
