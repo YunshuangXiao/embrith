@@ -105,11 +105,41 @@ public final class SleepLog {
         }
     }
 
+    /**
+     * The token of a repair of the old totals: the content of /dev/kdisp/repair (empty: no repair asked). The screen time is rebuilt once
+     * for each new token, from the events and the sleeps known by then.
+     */
+    public static String repairToken() {
+        File f = new File(new File(Ctl.DIR).getParentFile(), "repair");
+        try {
+            BufferedReader r = new BufferedReader(new FileReader(f));
+            try {
+                String s = r.readLine();
+                return s == null ? "" : s.trim();
+            } finally {
+                r.close();
+            }
+        } catch (java.io.IOException x) {
+            return "";
+        }
+    }
+
     /** The periods as {start, end}, sorted and without overlap; a sleep that is still going on ends at "now". */
     public static synchronized long[][] periods(Context c, long now) {
+        List<long[]> stored = load(c);
+        List<long[]> host = new ArrayList<long[]>();
+        loadHost(host);
+        boolean added = false;
+        for (long[] h : host) {   // keep the host periods in the preference: the file in /var/tmp can be lost
+            boolean have = false;
+            for (long[] s : stored) {
+                if (s[0] == h[0] && s[1] == h[1]) { have = true; break; }
+            }
+            if (!have) { stored.add(h); added = true; }
+        }
+        if (added) save(c, stored, now);
         List<long[]> l = new ArrayList<long[]>();
-        for (long[] p : load(c)) l.add(new long[] { p[0], p[1] == 0 ? now : p[1] });
-        loadHost(l);
+        for (long[] p : stored) l.add(new long[] { p[0], p[1] == 0 ? now : p[1] });
         long[][] all = l.toArray(new long[l.size()][]);
         Arrays.sort(all, new Comparator<long[]>() {
             @Override public int compare(long[] x, long[] y) { return x[0] < y[0] ? -1 : (x[0] > y[0] ? 1 : 0); }

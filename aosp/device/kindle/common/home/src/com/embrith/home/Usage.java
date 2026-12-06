@@ -30,7 +30,27 @@ public final class Usage {
     private static final long KEEP_MS = 14L * 86400000L;
     private static final long FIRST_MS = 7L * 86400000L;  // first run: look this far back
 
+    private static final String K_FIX = "usage_fix";     // token of the last repair (SleepLog.repairToken)
+    private static volatile boolean rebuilt;             // set by a rebuild, taken once by ReadTime.syncApps
+
     private Usage() { }
+
+    /** True once after the totals were rebuilt because of a repair token. */
+    public static boolean takeRebuilt() {
+        boolean r = rebuilt;
+        rebuilt = false;
+        return r;
+    }
+
+    /** The milliseconds of from..to in which the Kindle slept. */
+    public static long sleepIn(Context c, long from, long to) {
+        long ms = 0;
+        for (long[] s : SleepLog.periods(c, System.currentTimeMillis())) {
+            long x = s[0] > from ? s[0] : from, y = s[1] < to ? s[1] : to;
+            if (y > x) ms += y - x;
+        }
+        return ms;
+    }
 
     /** Local midnight of today in milliseconds. */
     public static long dayStart() {
@@ -86,6 +106,14 @@ public final class Usage {
         UsageStatsManager u = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
         if (u == null) return null;
         long now = System.currentTimeMillis();
+        String token = SleepLog.repairToken();
+        if (token.length() > 0 && !token.equals(Prefs.getStr(c, K_FIX, ""))) {   // a repair was asked: read all the events again
+            SleepLog.periods(c, now);   // brings the sleeps of the host file into the preference first
+            days.clear();
+            Prefs.putStr(c, K_CK, "");
+            Prefs.putStr(c, K_FIX, token);
+            rebuilt = true;
+        }
         String[] ck = Prefs.getStr(c, K_CK, "").split(";", -1);
         long last = 0, since = 0;
         String cur = null;

@@ -173,6 +173,7 @@ public final class ReadTime {
             }
             todayMs.put(today + "\t" + APP + pkg, en.getValue());
         }
+        boolean lower = com.embrith.home.Usage.takeRebuilt();   // once after a repair: a stored day may go down
         boolean haveToday = !todayMs.isEmpty();
         if (haveToday) {
             java.util.Iterator<String> it = fresh.keySet().iterator();
@@ -205,6 +206,16 @@ public final class ReadTime {
                 changed = true;
             }
         }
+        if (lower) {   // a day goes down by the sleep time of that day at most: the events of an old day may be partly gone
+            Map<String, Long> all = new TreeMap<String, Long>(fresh);
+            all.putAll(todayMs);
+            for (Map.Entry<String, Long> e : all.entrySet()) {
+                Long old = have.get(e.getKey());
+                if (old == null || e.getValue() >= old) continue;
+                long v = Math.max(e.getValue(), old - sleptOn(c, e.getKey().substring(0, 8)));
+                if (v < old) { have.put(e.getKey(), v); changed = true; }
+            }
+        }
         if (!changed) return false;
         try {
             LibStore.DIR.mkdirs();
@@ -222,6 +233,15 @@ public final class ReadTime {
             return tmp.renameTo(FILE);
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    private static long sleptOn(Context c, String day) {
+        try {
+            long a = new SimpleDateFormat("yyyyMMdd", Locale.US).parse(day).getTime();
+            return com.embrith.home.Usage.sleepIn(c, a, a + 86400000L);
+        } catch (java.text.ParseException e) {
+            return 0;
         }
     }
 
