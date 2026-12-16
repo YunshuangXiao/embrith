@@ -64,6 +64,11 @@ public final class Dock {
     private static void fill(final Activity a, final LinearLayout box, LinearLayout row) {
         List<String> ord = order(a);
         row.removeAllViews();
+        // Like the iOS tab bar: the icon and the label of a button are centred on one point, and the points are spaced evenly.
+        // 5 to 7 buttons: the outer buttons touch the page margins, the gaps between buttons are equal.
+        // 1 to 4 buttons: k buttons centred on i * width / (k + 1), i = 1..k.
+        boolean full = ord.size() >= 5;
+        int step = (a.getResources().getDisplayMetrics().widthPixels - 2 * Frames.edge(a)) / (ord.size() + 1);
         for (final String id : ord) {
             int i = indexOf(id);
             IconButton b = new IconButton(a, ICON[i], TEXT[i], true, 28, 12);
@@ -72,15 +77,14 @@ public final class Dock {
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { go(a, box, id); }
             });
-            if (row.getChildCount() > 0) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));   // equal stretchy gap between two buttons
-            row.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-        int n = row.getChildCount();
-        if (n > 1) {   // the first and the last button touch the frame lines (no outer padding); the gaps between buttons share the rest equally
-            int p = Ui.dp(a, 6);
-            View f = row.getChildAt(0), l = row.getChildAt(n - 1);
-            f.setPadding(0, p, p, p);
-            l.setPadding(p, p, 0, p);
+            if (full) {
+                if (row.getChildCount() > 0) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));   // equal stretchy gap between two buttons
+                row.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            } else {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(step, ViewGroup.LayoutParams.MATCH_PARENT);   // the button fills its slot, its content is centred in it
+                if (row.getChildCount() == 0) lp.leftMargin = step / 2;   // the centre of slot i is then at i * step
+                row.addView(b, lp);
+            }
         }
         row.setTag(ord.toString());   // what the bar shows now
     }
