@@ -33,9 +33,12 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * The comic reader (cbz, cbt; see ComicFiles). One image is one page. A tap in the left third / right third turns the page (the other
@@ -59,6 +62,8 @@ public class ComicActivity extends Activity {
     private boolean rtl, fitWidth, split, forward = true;
     private final LruCache<Integer, Bitmap> cache = new LruCache<Integer, Bitmap>(3);
     private final Set<Integer> loading = new HashSet<Integer>();   // only used on the ui thread
+    /** The part of a decoded page that is inside the blank border (see trim); dropped together with the bitmap. */
+    private static final Map<Bitmap, Rect> crops = Collections.synchronizedMap(new WeakHashMap<Bitmap, Rect>());
 
     @Override
     protected void onCreate(Bundle state) {
@@ -153,7 +158,10 @@ public class ComicActivity extends Activity {
                 f.inSampleSize = s;
                 f.inPreferredConfig = Bitmap.Config.RGB_565;
                 Bitmap b = BitmapFactory.decodeByteArray(d, 0, d.length, f);
-                if (b != null) return b;
+                if (b != null) {
+                    crops.put(b, trim(b, wide));
+                    return b;
+                }
                 err = "解码失败 (" + o.outMimeType + " " + o.outWidth + "x" + o.outHeight + ")";
             } catch (OutOfMemoryError e) {
                 err = "内存不够 (" + o.outWidth + "x" + o.outHeight + ")";
@@ -162,6 +170,101 @@ public class ComicActivity extends Activity {
             }
         }
         return null;
+    }
+
+    /**
+     * The box that holds everything but the blank border of the page (white or black, the colour most of the four edges have), so that the page is
+     * drawn from the frame of the first panel to the frame of the last one. Ink that is outside the frame, apart from the picture by a blank gap and only a thin strip (a watermark), does not count as an edge. A spread that is split keeps its full width. If nothing
+     * is found, or the box would be under a third of the page, the whole page is used.
+     */
+    static Rect trim(Bitmap b, boolean keepWidth) {
+        int w = b.getWidth(), h = b.getHeight();
+        Rect all = new Rect(0, 0, w, h);
+        if (w < 32 || h < 32) return all;
+        int[] row = new int[w];
+        int[] col = new int[h];
+        int[] rows = new int[h];
+        int light = 0, dark = 0;
+        for (int i = 0; i < 4; i++) {   // the four edges: the colour that most of their pixels have is the border
+            int n = i < 2 ? w : h;
+            if (i == 0) b.getPixels(row, 0, w, 0, 0, w, 1);
+            else if (i == 1) b.getPixels(row, 0, w, 0, h - 1, w, 1);
+            else b.getPixels(col, 0, 1, i == 2 ? 0 : w - 1, 0, 1, h);
+            int[] px = i < 2 ? row : col;
+            for (int k = 0; k < n; k += 2) {
+                if (lum(px[k]) > 127) light++;
+                else dark++;
+            }
+        }
+        int bg = light >= dark ? 255 : 0;
+        for (int y = 0; y < h; y++) {
+            b.getPixels(row, 0, w, 0, y, w, 1);
+            int hits = 0;
+            for (int x = 0; x < w; x += 2) if (Math.abs(lum(row[x]) - bg) > 64) hits++;
+            rows[y] = hits;
+        }
+        int[] ry = span(rows, h);
+        if (ry == null) return all;
+        int top = ry[0], bottom = ry[1], left = 0, right = w - 1;
+        if (!keepWidth) {
+            int[] cols = new int[w];
+            for (int y = top; y <= bottom; y += 2) {
+                b.getPixels(row, 0, w, 0, y, w, 1);
+                for (int x = 0; x < w; x++) if (Math.abs(lum(row[x]) - bg) > 64) cols[x]++;
+            }
+            int[] rx = span(cols, w);
+            if (rx == null) return all;
+            left = rx[0];
+            right = rx[1];
+        }
+        left = Math.max(0, left - 1);
+        top = Math.max(0, top - 1);
+        right = Math.min(w, right + 2);
+        bottom = Math.min(h, bottom + 2);
+        if ((right - left) * (long) (bottom - top) * 3 < (long) w * h) return all;
+        return new Rect(left, top, right, bottom);
+    }
+
+    /**
+     * From the ink counts of the rows (or columns) of a page: the first and the last index of the part that is the picture. Ink that is
+     * apart from the rest by a blank gap and is only a thin strip with little ink (a watermark or a page number outside the frame) is
+     * left out. null: no ink.
+     */
+    private static int[] span(int[] prof, int n) {
+        int gap = Math.max(8, n / 60), minLen = n / 12;
+        long total = 0;
+        for (int i = 0; i < n; i++) total += prof[i];
+        if (total == 0) return null;
+        ArrayList<int[]> runs = new ArrayList<int[]>();
+        int s = -1, e = -1;
+        long m = 0;
+        for (int i = 0; i <= n; i++) {
+            if (i < n && prof[i] >= 3) {
+                if (s < 0) s = i;
+                e = i;
+                m += prof[i];
+            } else if (s >= 0 && (i == n || i - e > gap)) {
+                runs.add(new int[] {s, e, (int) Math.min(m, Integer.MAX_VALUE)});
+                s = -1;
+                m = 0;
+            }
+        }
+        if (runs.isEmpty()) return null;
+        int first = -1, last = -1;
+        int[] best = runs.get(0);
+        for (int[] r : runs) {
+            if (r[2] > best[2]) best = r;
+            if (r[1] - r[0] + 1 >= minLen || r[2] * 20L >= total) {
+                if (first < 0) first = r[0];
+                last = r[1];
+            }
+        }
+        if (first < 0) return new int[] {best[0], best[1]};
+        return new int[] {first, last};
+    }
+
+    private static int lum(int c) {
+        return (((c >> 16) & 255) * 77 + ((c >> 8) & 255) * 150 + (c & 255) * 29) >> 8;
     }
 
     /** Show page p, at step unit (LAST: the last step). */
@@ -173,7 +276,7 @@ public class ComicActivity extends Activity {
             apply(b, unit);
             return;
         }
-        cv.setPage(null, false, rtl, fitWidth);
+        cv.setPage(null, null, false, rtl, fitWidth);
         cv.setMessage("正在打开...");
         new Thread(new Runnable() {
             @Override public void run() {
@@ -190,7 +293,7 @@ public class ComicActivity extends Activity {
 
     private void apply(Bitmap b, int unit) {
         if (b == null) cv.setMessage("这一页打不开: " + err);
-        cv.setPage(b, split && b != null && b.getWidth() > b.getHeight() * 1.1, rtl, fitWidth);
+        cv.setPage(b, b == null ? null : crops.get(b), split && b != null && b.getWidth() > b.getHeight() * 1.1, rtl, fitWidth);
         cv.setUnit(unit == LAST ? cv.units() - 1 : unit);
         bars();
         prefetch();
@@ -508,6 +611,7 @@ public class ComicActivity extends Activity {
         private final Paint note = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int tapSlop, swipeMin;
         private Bitmap bmp;
+        private Rect crop;
         private boolean wide, rtl, fitWidth;
         private int halves = 1, segs = 1, unit;
         private Listener listener;
@@ -531,8 +635,9 @@ public class ComicActivity extends Activity {
             invalidate();
         }
 
-        void setPage(Bitmap b, boolean wide, boolean rtl, boolean fitWidth) {
+        void setPage(Bitmap b, Rect crop, boolean wide, boolean rtl, boolean fitWidth) {
             bmp = b;
+            this.crop = b == null ? null : crop != null ? crop : new Rect(0, 0, b.getWidth(), b.getHeight());
             this.wide = wide;
             this.rtl = rtl;
             this.fitWidth = fitWidth;
@@ -545,8 +650,8 @@ public class ComicActivity extends Activity {
             halves = wide ? 2 : 1;
             segs = 1;
             if (bmp != null && fitWidth && getWidth() > 0 && getHeight() > 0) {
-                float scale = getWidth() / (bmp.getWidth() / (float) halves);
-                float sh = bmp.getHeight() * scale;
+                float scale = getWidth() / (crop.width() / (float) halves);
+                float sh = crop.height() * scale;
                 if (sh > getHeight() * 1.02f) segs = 1 + (int) Math.ceil((sh - getHeight()) / (getHeight() * 0.9f));
             }
             unit = Math.max(0, Math.min(unit, halves * segs - 1));
@@ -593,7 +698,7 @@ public class ComicActivity extends Activity {
             }
             int k = unit / segs, seg = unit % segs;
             int half = wide ? (rtl ? 1 - k : k) : 0;
-            float hw = bmp.getWidth() / (float) halves, bh = bmp.getHeight();
+            float hw = crop.width() / (float) halves, bh = crop.height();
             float scale = fitWidth ? vw / hw : Math.min(vw / hw, vh / bh);
             float srcTop = 0, srcH = bh;
             if (fitWidth && segs > 1) {
@@ -603,8 +708,8 @@ public class ComicActivity extends Activity {
             }
             float dw = hw * scale, dh = srcH * scale;
             float dl = (vw - dw) / 2f, dt = segs > 1 ? 0 : (vh - dh) / 2f;
-            int sl = Math.round(half * hw);
-            Rect from = new Rect(sl, (int) srcTop, Math.round(sl + hw), (int) Math.min(bh, srcTop + srcH));
+            int sl = crop.left + Math.round(half * hw), st = crop.top + (int) srcTop;
+            Rect from = new Rect(sl, st, sl + Math.round(hw), crop.top + (int) Math.min(bh, srcTop + srcH));
             canvas.drawBitmap(bmp, from, new RectF(dl, dt, dl + dw, dt + dh), paint);
         }
 
