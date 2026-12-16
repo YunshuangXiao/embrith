@@ -13,8 +13,8 @@
 #                                            heap_values(): the idea that the Java heap limits follow the RAM size (the formula in cmd_start is Embrith's own:
 #                                            1/4 of the RAM, twice that for the heap size, rounded up to 64 MB; no VeraDroid code is used for it)
 
-# WebView switch. Embrith itself uses no WebView; apps do. WEBVIEW in ctl/conf: 0 = old (Chromium 52, AOSP), anything else or unset = new
-# (Chromium 119, default). Both stay in the image, webview_apply (modules/install/webview.sh) enables one of them and sets qemu.gles.
+# WebView switch. Embrith itself uses no WebView; apps do. WEBVIEW in ctl/conf: 1 = new (Chromium 119), anything else or unset = old
+# (Chromium 52, AOSP, default). Both stay in the image, webview_apply (modules/install/webview.sh) enables one of them and sets qemu.gles.
 # Old: its startup fetches the GPU strings through an EGL pbuffer, our software GL cannot create one and Chromium aborts (WeRead:
 #   "gpu_info_collector_android.cc: failed to create a pbuffer surface"). A userdebug system reads /data/local/tmp/webview-command-line:
 #   skip the GPU info and do not use the GPU.
@@ -23,7 +23,7 @@
 prep_webview() {
   D="$BASE/data/local/tmp"; F="$D/webview-command-line"
   mkdir -p "$D" || return 0
-  if [ "$(conf_val WEBVIEW)" = 0 ]; then
+  if [ "$(conf_val WEBVIEW)" != 1 ]; then
      echo "webview --skip-gpu-data-loading --disable-gpu" > "$F"
   else
     echo "webview --enable-logging" > "$F"
@@ -216,6 +216,7 @@ cmd_start() {
   [ -f /var/tmp/kdisp/frame ] || say "WARNING: kdispd did not create the frame file (see logs/kdispd.log)"
   page_end
   set_restore_ctl   # the saved table wins over kdispd's fresh ctl/conf
+  [ -n "$(conf_val WEBVIEW)" ] || conf_put WEBVIEW "${WEBVIEW:-0}"   # default.conf only sets a shell variable: the launcher and webview_apply read ctl/conf, so seed it (set_sync then keeps it in the table)
   rm -f /var/tmp/kdisp/ctl/exit
 
   # 3b. gestures + virtual keyboard (BACK/HOME). The keyboard has to exist before the device nodes are copied.

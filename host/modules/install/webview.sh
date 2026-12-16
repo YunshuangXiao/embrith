@@ -12,9 +12,11 @@ WEBVIEW_NEW=com.embrith.webview
 
 webview_apply() {
   alive || return 0
-  if [ "$(conf_val WEBVIEW)" = 0 ]; then on=$WEBVIEW_OLD; off=$WEBVIEW_NEW; else on=$WEBVIEW_NEW; off=$WEBVIEW_OLD; fi
+  if [ "$(conf_val WEBVIEW)" != 1 ]; then on=$WEBVIEW_OLD; off=$WEBVIEW_NEW; else on=$WEBVIEW_NEW; off=$WEBVIEW_OLD; fi
   if ! ct_sh_t 15 "pm path $on" 2>/dev/null | grep -q '^package:'; then
-    say "webview: $on is not installed, nothing changed"; return 0
+    say "webview: $on is not installed, nothing changed"
+    conf_put WEBVIEW "$([ "$on" = "$WEBVIEW_NEW" ] && echo 0 || echo 1)"   # keep the switch equal to the state that stays
+    return 0
   fi
   # Stock AOSP EGL loader (ro.kernel.qemu=1): qemu.gles 0 = libGLES_android (ES 1), 2 = scan /system/lib/egl (SwiftShader, ES 2).
   # Only processes that start after this call see the new value (surfaceflinger loaded its EGL at boot): restart the apps.
