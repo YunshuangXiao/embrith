@@ -11,6 +11,7 @@ import android.os.FileObserver;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.io.File;
 
@@ -93,7 +94,7 @@ public class StatusService extends Service {
         } else if ("usb_off".equals(what)) {
             UsbActivity.close();
         } else if ("power_menu".equals(what)) {       // kgest: top left corner held; works over the USB page too
-            openActivity(PowerMenuActivity.class);
+            openPowerMenu();
         } else if (UsbActivity.active && !"sleeping".equals(what) && !"wake".equals(what)) {
             return;                                   // the USB page is exclusive: no settings home
         } else if ("statusbar".equals(what)) {
@@ -121,5 +122,16 @@ public class StatusService extends Service {
         Intent i = new Intent(this, cls);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
+    }
+
+    /** The corner hold must always give a way out: own task cleared on every start, and the exit itself when the menu has not come up after 5 s. */
+    private void openPowerMenu() {
+        final long t0 = SystemClock.elapsedRealtime();
+        Intent i = new Intent(this, PowerMenuActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        try { startActivity(i); } catch (RuntimeException e) { Ctl.request("exit"); return; }
+        handler.postDelayed(new Runnable() {
+            @Override public void run() { if (PowerMenuActivity.shownAt < t0) Ctl.request("exit"); }
+        }, 5000);
     }
 }

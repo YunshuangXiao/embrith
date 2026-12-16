@@ -7,15 +7,19 @@ package com.embrith.home;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.SystemClock;
 
 /**
  * Transparent page that shows one dialog with three entries: restart Embrith, exit Embrith, restart the Kindle. A click runs the entry at
- * once; Cancel or the back key closes the page. If Android never gets here the watchdog on the Kindle side exits Embrith after about
+ * once; Settings opens the settings page; Cancel or the back key closes the page. If Android never gets here the watchdog on the Kindle side exits Embrith after about
  * 4 s (the file ctl/power_menu is still there), so the corner hold stays a way out.
  */
 public class PowerMenuActivity extends Activity {
     private AlertDialog dialog;
+    /** elapsedRealtime of the last time the menu was shown: StatusService checks it and exits Embrith when the menu did not come up. */
+    static volatile long shownAt;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -34,11 +38,16 @@ public class PowerMenuActivity extends Activity {
                     Ctl.request("kindle_reboot");
                 }
             }
+        }).setPositiveButton("设置", new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface d, int which) {
+                startActivity(new Intent(PowerMenuActivity.this, MenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
         }).setNegativeButton("取消", null).create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override public void onDismiss(DialogInterface d) { finish(); }
         });
         dialog.show();
+        shownAt = SystemClock.elapsedRealtime();
     }
 
     @Override

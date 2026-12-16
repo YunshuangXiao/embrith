@@ -144,7 +144,10 @@ public final class English {
         p("单指从底边右半向上滑", "One finger swipe up from the right half of the bottom edge");
         p("单指按住左上角 3 秒", "One finger press top-left corner for 3 s");
         p("退出 Embrith", "Exit Embrith");
-        p("重启或退出菜单", "Restart or exit menu");
+        p("电源菜单", "Power menu");
+        p("固定手势", "Fixed gestures");
+        p("左上角长按", "Top-left corner hold");
+        p("单指按住屏幕左上角 3 秒, 弹出菜单: 重启 Embrith, 退出 Embrith, 重启 Kindle, 或打开设置. 手势总开关关闭时也有效, 误操作后可以用它回到设置.", "Hold one finger on the top left corner of the screen for 3 seconds to open a menu: Restart Embrith, Exit Embrith, Restart Kindle, or open Settings. It works even when the gesture switch is off, so you can use it to get back to Settings after a mistake.");
         p("重启 Kindle", "Restart Kindle");
         p("正在重启 Kindle...", "Restarting Kindle...");
         p("同时按左上角和右下角", "Press top-left and bottom-right corners together");

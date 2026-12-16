@@ -99,9 +99,10 @@ public class GestureActivity extends Activity {
         Ui.add(g, Ui.row(this, "单指从顶边左半向下滑", "全屏刷新", null));
         Ui.add(g, Ui.row(this, "单指从底边左半向上滑", "回到桌面", null));
         Ui.add(g, Ui.row(this, "单指从底边右半向上滑", "返回", null));
-        Ui.add(g, Ui.row(this, "单指按住左上角 3 秒", "重启或退出菜单", null));
+        Ui.add(g, Ui.row(this, "单指按住左上角 3 秒", "电源菜单", null));
         Ui.add(g, Ui.row(this, "同时按左上角和右下角", "截图", null));
         Ui.add(g, Ui.row(this, "同时按左下角和右上角", "截图", null));
+        Ui.note(this, body, "固定手势", "左上角长按\t单指按住屏幕左上角 3 秒, 弹出菜单: 重启 Embrith, 退出 Embrith, 重启 Kindle, 或打开设置. 手势总开关关闭时也有效, 误操作后可以用它回到设置.");
     }
 
     /** The third-level page of one kind of finger movement: a row for each position, with the action chosen for it. */
