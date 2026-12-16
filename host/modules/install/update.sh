@@ -60,6 +60,15 @@ commit() {
   rm -f "$DEST/.pending" "$DEST/.src.mark"
 }
 
+# mv that survives a rename refused across encryption policies (fscrypt on 4.9: EPERM): copy to a temp name in the destination folder, rename there
+mvx() {
+  mv "$1" "$2" 2>/dev/null && return 0
+  log "mv refused for $2, copying instead"
+  rm -rf "$2.part"
+  cp -R "$1" "$2.part" && mv "$2.part" "$2" && rm -rf "$1" && return 0
+  rm -rf "$2.part"; return 1
+}
+
 # put the replaced items back. $1 = list file, $2 = src (interrupted install: the package stays usable) or failed (it did not boot: $SRC/src.failed)
 undo() {
   [ -f "$1" ] || return 0
@@ -67,7 +76,7 @@ undo() {
   mkdir -p "$T"
   while read -r x; do
     [ -e "$DEST/$x.old" ] || continue
-    if [ -e "$DEST/$x" ]; then rm -rf "$T/$x"; mv "$DEST/$x" "$T/$x"; fi
+    if [ -e "$DEST/$x" ]; then rm -rf "$T/$x"; mvx "$DEST/$x" "$T/$x"; fi
     mv "$DEST/$x.old" "$DEST/$x"
   done < "$1"
   rm -f "$1"
@@ -87,7 +96,7 @@ import() {
     echo "$x" >> "$DEST/.installing"
     rm -rf "$DEST/$x.old"
     if [ -e "$DEST/$x" ]; then mv "$DEST/$x" "$DEST/$x.old" || return 1; fi
-    mv "$PKG/$x" "$DEST/$x" || return 1
+    mvx "$PKG/$x" "$DEST/$x" || return 1
   done
   mv "$DEST/.installing" "$DEST/.pending" || return 1
   rm -f "$DEST/.src.mark"
