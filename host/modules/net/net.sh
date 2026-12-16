@@ -31,6 +31,57 @@ net_start() {
 host_net_rule() {
   ip rule show 2>/dev/null | grep -q '^14000:.*lookup main' || ip rule add pref 14000 from all lookup main 2>/dev/null
 }
+
+# host-ns mode: netd works on the Kindle's own ip rules and iptables (no network namespace to keep them in). Saved before the container
+# starts (host_net_save), put back after it ends (host_net_restore): rules netd added are deleted, the ones it removed (the main and
+# default table rules) are added again. A snapshot that is still there at the next start comes from a run that did not end cleanly.
+# Variables are hn_* on purpose (see host_net_agent).
+hn_rules_back() {   # $1: ip option (-4 or -6), $2: snapshot of "ip rule show"
+  [ -s "$2" ] || return 0
+  hn_keep=$(sed -n 's/^\([0-9]*\):.*/\1/p' "$2" | tr '\n' ' ')
+  for hn_p in $(ip $1 rule show 2>/dev/null | sed -n 's/^\([0-9]*\):.*/\1/p' | sort -u); do
+    case " $hn_keep " in *" $hn_p "*) continue ;; esac
+    hn_n=0; while ip $1 rule del pref "$hn_p" 2>/dev/null && [ $hn_n -lt 50 ]; do hn_n=$((hn_n + 1)); done
+  done
+  while read -r hn_l; do
+    hn_p=${hn_l%%:*}
+    ip $1 rule show 2>/dev/null | grep -q "^$hn_p:" && continue
+    ip $1 rule add pref "$hn_p" ${hn_l#*:} 2>/dev/null
+  done < "$2"
+}
+
+hn_ipt_back() {   # $1: iptables-restore or ip6tables-restore, $2: snapshot of iptables-save
+  [ -s "$2" ] && grep -q '^COMMIT' "$2" && command -v "$1" >/dev/null 2>&1 || return 0
+  "$1" < "$2" 2>/dev/null || say "WARNING: $1 failed, firewall rules of Android may remain"
+}
+
+host_net_restore() {
+  [ -f "$ST/hostnet.rule4" ] || return 0
+  hn_rules_back -4 "$ST/hostnet.rule4"
+  hn_rules_back -6 "$ST/hostnet.rule6"
+  # netd deletes the main and default table rules: always put them back
+  ip -4 rule show 2>/dev/null | grep -q '^32766:' || ip -4 rule add pref 32766 from all lookup main 2>/dev/null
+  ip -4 rule show 2>/dev/null | grep -q '^32767:' || ip -4 rule add pref 32767 from all lookup default 2>/dev/null
+  ip -6 rule show 2>/dev/null | grep -q '^32766:' || ip -6 rule add pref 32766 from all lookup main 2>/dev/null
+  hn_ipt_back iptables-restore "$ST/hostnet.ipt4"
+  hn_ipt_back ip6tables-restore "$ST/hostnet.ipt6"
+  rm -f "$ST/hostnet.rule4" "$ST/hostnet.rule6" "$ST/hostnet.ipt4" "$ST/hostnet.ipt6"
+  say "network: Kindle ip rules and iptables restored"
+}
+
+host_net_save() {
+  [ -f "$ST/hostnet.rule4" ] && host_net_restore
+  ip -4 rule show > "$ST/hostnet.rule4" 2>/dev/null
+  [ -s "$ST/hostnet.rule4" ] || { rm -f "$ST/hostnet.rule4"; say "WARNING: cannot read the ip rules, they will not be restored after Android"; return 0; }
+  ip -6 rule show > "$ST/hostnet.rule6" 2>/dev/null
+  if command -v iptables-save >/dev/null 2>&1; then
+    iptables-save > "$ST/hostnet.ipt4" 2>/dev/null && grep -q '^COMMIT' "$ST/hostnet.ipt4" || rm -f "$ST/hostnet.ipt4"
+  fi
+  if command -v ip6tables-save >/dev/null 2>&1; then
+    ip6tables-save > "$ST/hostnet.ipt6" 2>/dev/null && grep -q '^COMMIT' "$ST/hostnet.ipt6" || rm -f "$ST/hostnet.ipt6"
+  fi
+  say "network: Kindle ip rules and iptables saved"
+}
 # DNS servers for the shared Kindle network: DNS= in ctl/conf (the user's choice), else the IPv4 nameservers of the Kindle's resolv.conf.
 host_dns() {
   hn_d=$(sed -n 's/^DNS=//p' "$K_CTL/conf" 2>/dev/null | head -n1 | tr -dc '0-9.,' | tr ',' ' ')

@@ -128,9 +128,8 @@ cmd_start() {
   case "$NS_MODE" in
     full) NSOPT="-m -p -i -u -n"; export KD_NONS=0 ;;
     mnt)  NSOPT="-m"; export KD_NONS=1
-          # Degraded mode (Kindle firmware 5.17.1: kernel without UTS/IPC/net/PID namespaces). The Kindle framework keeps running
-          # (pause mode): the power key and sleep stay with the Kindle, nothing has to answer frameworkStarted.
-          [ "$UI_MODE" = stop ] && { UI_MODE=pause; say "host-ns mode: Kindle framework stays running (pause mode)"; }
+          # Degraded mode (Kindle firmware 5.17.1: kernel without UTS/IPC/net/PID namespaces). UI_MODE is honored: with stop,
+          # kgest --kaf answers frameworkStarted for powerd. Set UI_MODE=pause in conf if the power key or sleep fails on this firmware.
           say "host-ns mode: no UTS/IPC/net/PID namespaces on this kernel: Android is not PID 1 and shares the Kindle's network (experimental)" ;;
     *)    die "this kernel has no namespaces at all (not even mount): Embrith cannot run on this firmware" ;;
   esac
@@ -140,6 +139,7 @@ cmd_start() {
     fz_drain 15 || die "previous container did not go away ($(fz_tasks) processes left): not starting, try again in a minute or restart the Kindle"
   fi
   sleep_state_clear
+  [ "$NS_MODE" = mnt ] && host_net_save
   rm -f "$ST/selftest.done" "$ST/homediag.done" "$ST/ct_broken" "$ST/report.busy"
   # 08-package.sh 生成单个文件 embrith.raw: 第 0 扇区是头部文本 "EMBRITH1 SYS_OFF=.. SYS_LEN=.. ROOT_OFF=.. ROOT_LEN=..". 
   # system 是 ext4 镜像(SYS_OFF 处, 长度 SYS_LEN); root 是 tar 字节流(ROOT_OFF 处, 长度 ROOT_LEN), 不解开, 直接从镜像里读. 

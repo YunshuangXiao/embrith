@@ -41,6 +41,7 @@ cleanup_strays() {
     sleep_state_clear
     rm -f "$ST/init.pid" "$ST/kdispd.pid" "$ST/kgest.pid" "$ST/slirp.pid" "$ST/binder_ver" "$ST/stopping" "$ST/restarting" "$K_CTL/cmd"
     unprotect_host
+    host_net_restore
   fi
   ssh_clean
   sh "$MOD/lib/share-toggle.sh" off </dev/null >/dev/null 2>&1   # the LAN file sharing ends with Embrith (its switch is in the Android settings)
@@ -109,6 +110,7 @@ cmd_stop() {
   if [ "$(ns_mode)" = mnt ]; then   # host-ns mode (net.sh)
     [ -f "$ST/fakenet.pid" ] && kill "$(cat "$ST/fakenet.pid")" 2>/dev/null
     ip rule del pref 14000 2>/dev/null
+    host_net_restore
     rm -f "$ST/hostnet.dns" "$ST/fakenet.pid" "$ST/fakenet.sig" "$ST/fakenet.netid" "$ST/fakenet.warn"
   fi
   [ -f "$ST/kgest.pid" ] && { kill -TERM "$(cat "$ST/kgest.pid")" 2>/dev/null; rm -f "$ST/kgest.pid"; }
