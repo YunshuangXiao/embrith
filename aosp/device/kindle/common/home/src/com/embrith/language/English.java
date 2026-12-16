@@ -1162,5 +1162,36 @@ public final class English {
         p("已导入, 重启 Embrith 后全部生效", "Imported; everything takes effect after Embrith restarts");
         p("已导出: ", "Exported: "); // fragment
         p("宿主没有回应", "The host did not respond");
+        // ---- GuideActivity GuideView
+        p("跳过", "Skip");
+        p("使用说明", "User guide");
+        p("更多", "More");
+        p("安装 apk", "Install an apk");
+        p("屏幕边缘手势", "Screen edge gestures");
+        p("左上角长按", "Hold the top left corner");
+        p("两指截图", "Two-finger screenshot");
+        p("添加书库文件夹", "Add a library folder");
+        p("手指贴着屏幕上边或下边开始, 向屏幕里面滑出一段.\n上边左半往下滑: 刷新屏幕. 上边右半往下滑: 下拉面板.\n下边左半往上滑: 回到桌面. 下边右半往上滑: 返回.", "Start with a finger on the top or bottom edge of the screen and swipe a little way into the screen.\nTop edge, left half, swipe down: refresh the screen. Top edge, right half, swipe down: pull-down panel.\nBottom edge, left half, swipe up: go to the desktop. Bottom edge, right half, swipe up: back.");
+        p("单指按住屏幕左上角不动 3 秒, 弹出菜单: 重启 Embrith, 退出 Embrith, 重启 Kindle, 还有 设置 和 取消.\n安卓没有响应时, 再过约 4 秒会自动退出 Embrith, 回到 Kindle (不会关机).", "Hold one finger still on the top left corner of the screen for 3 seconds. A menu opens: Restart Embrith, Exit Embrith, Restart Kindle, plus Settings and Cancel.\nIf Android does not respond, Embrith exits by itself about 4 seconds later and returns to the Kindle (the Kindle is not powered off).");
+        p("两根手指同时短按屏幕对角的两个角, 屏幕闪一下就是截好了.\n截图保存在 Kindle 存储的 embrith/screenshots 文件夹里.", "Tap two diagonal corners of the screen with two fingers at the same time. The screen flashes once when the screenshot is taken.\nScreenshots are saved in the embrith/screenshots folder of the Kindle storage.");
+        p("安卓里的应用 (包括书库) 默认只能访问安卓自己的存储, 看不到 Kindle 的文件夹, 要先共享.\n1. 把书放进 Kindle 存储里的文件夹.\n2. 设置 > 系统 > 共享文件夹, 选中放书的文件夹 (只读共享给安卓), 重启 Embrith 后生效.\n3. 设置 > 书库 > 书库位置 > 选择文件夹, 在 Kindle 文件夹下选放书的文件夹.\n4. 回到书库页, 点书开始阅读.", "Apps in Android (the library included) can only reach the Android storage by default and do not see the Kindle folders, so share them first.\n1. Put the books in a folder of the Kindle storage.\n2. Settings > System > Shared folders, and pick the folder with the books (shared with Android read-only); it takes effect after Embrith restarts.\n3. Settings > Library > Library location > Choose folders, and pick the folder with the books under the Kindle folder.\n4. Go back to the library page and tap a book to read.");
+        p("1. 用 USB 把 apk 拷到 Kindle 存储的任意位置.\n2. 设置 > 系统 > 安装应用, 选中 apk.\n3. 由 Kindle 侧静默安装, 一般要一两分钟.\n装好的应用默认也看不到 Kindle 的文件夹, 需要读取时先在 设置 > 系统 > 共享文件夹 里共享.", "1. Copy the apk to any place in the Kindle storage over USB.\n2. Settings > System > Install app, and pick the apk.\n3. The Kindle side installs it silently; it usually takes one or two minutes.\nInstalled apps do not see the Kindle folders by default either; to let them read some, share them first in Settings > System > Shared folders.");
+        p("单指, 双指的点按和滑动等手势, 可以在 设置 > 个性化 > 手势 里自定义, 也可以一键恢复默认.\n想再看这份说明: 设置 > 系统 > 使用说明.", "Gestures such as one-finger and two-finger taps and swipes can be set in Settings > Personalization > Gestures, and restored to the defaults in one tap.\nTo read this guide again: Settings > System > User guide.");
+        p("把书放进 Kindle 存储的文件夹", "Put the books in a Kindle storage folder");
+        p("设置 > 系统 > 共享文件夹", "Settings > System > Shared folders");
+        p("设置 > 书库 > 选择文件夹", "Settings > Library > Choose folders");
+        p("在书库里点书阅读", "Tap a book in the library");
+        p("用 USB 把 apk 拷到 Kindle 存储", "Copy the apk to the Kindle storage over USB");
+        p("设置 > 系统 > 安装应用", "Settings > System > Install app");
+        p("选中 apk, 等一两分钟", "Pick the apk, wait a minute or two");
+        p("设置 > 个性化 > 手势", "Settings > Personalization > Gestures");
+        p("设置 > 系统 > 使用说明", "Settings > System > User guide");
+        p("按住 3 秒", "Hold 3 s");
+        p("两指同时短按", "Tap with two fingers at once");
+        p("左上 + 右下", "Top left + bottom right");
+        p("或 右上 + 左下", "or top right + bottom left");
+        p("这台设备是彩色屏幕. 打开彩色显示后, 才会用到色彩方案和主题色; 关闭则显示为灰度.\n选择后立即生效, 以后也可以在 设置 > 显示 里修改.", "This device has a color screen. The color style and the theme color are used only while the color display is on; when it is off the screen shows gray.\nA change takes effect at once, and can be made later in Settings > Display.");
+        p("色彩方案", "Color style");
+        p("选中后立即生效; 只在开启彩色显示时有效", "Takes effect at once; only while the color display is on");
     }
 }

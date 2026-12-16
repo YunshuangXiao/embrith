@@ -187,6 +187,7 @@ public class HomeActivity extends LibraryActivity {
         if (!Prefs.getStr(this, "lang", "zh").equals(lang)) { recreate(); return; }
         if (Ctl.dexoptRunning()) { startActivity(new android.content.Intent(this, DexoptActivity.class)); return; }
         if (UsbActivity.active) { startActivity(new android.content.Intent(this, UsbActivity.class)); return; }
+        if (!"1".equals(Prefs.getStr(this, GuideActivity.SEEN, ""))) { GuideActivity.open(this, false); return; }   // 使用说明: 只弹一次, 可跳过
         Dock.noSwipe();   // 桌面和其他页面互切不是翻页, 通知显示端这次不用翻页动画 (底部栏切换除外)
         if ("home".equals(pageId())) {
             applyCols(gridView);

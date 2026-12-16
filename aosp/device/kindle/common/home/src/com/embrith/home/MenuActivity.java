@@ -851,6 +851,9 @@ public class MenuActivity extends Activity {
         Ui.add(g, verRow);
         Ui.add(g, Ui.nav(this, "检查更新", "", open(NetUpdateActivity.class)));
         Ui.add(g, Ui.nav(this, "备份与恢复", "", open(BackupActivity.class)));
+        Ui.add(g, Ui.nav(this, "使用说明", "", new View.OnClickListener() {
+            @Override public void onClick(View v) { GuideActivity.open(MenuActivity.this, true); }
+        }));
         Ui.add(g, Ui.nav(this, "关于 Embrith", "", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new Ui.Builder(MenuActivity.this)
