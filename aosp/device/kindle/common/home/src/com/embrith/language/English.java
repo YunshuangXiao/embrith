@@ -974,6 +974,9 @@ public final class English {
         p("清除封面缓存", "Clear cover cache");
         p("下次显示网格时会重新生成封面, 第一次会慢一些.", "The covers are made again the next time the grid is shown, the first time is slower.");
         p("清除", "Clear");
+        p("修复封面缓存", "Repair cover cache");
+        p("只让之前没有读到封面的书重试, 已生成的封面保留.", "Only the books that had no cover are tried again; the covers that exist are kept.");
+        p("修复", "Repair");
         p("字体文件", "Font files");
         p("gamma 1.0 ~ 2.5:数字越大,文字越黑,浅灰越白.", "Gamma 1.0 to 2.5: the larger the number, the blacker the text and the whiter the light gray.");
         p("灰度画面用 8×8 有序抖动,图片更细腻,文字不受影响.", "Gray pictures use 8x8 ordered dithering for finer images; text is not affected.");

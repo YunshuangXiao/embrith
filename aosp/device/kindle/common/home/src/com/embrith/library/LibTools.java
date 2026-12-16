@@ -22,4 +22,12 @@ public final class LibTools {
         if (fs != null) for (File f : fs) if (f.delete()) n++;
         return n;
     }
+
+    /** Deletes only the marks of the books that had no cover (.none), so that these are tried again; the covers that exist are kept. Returns how many marks went. */
+    public static int fixCovers() {
+        int n = 0;
+        File[] fs = new File(LibStore.DIR, "covers").listFiles();
+        if (fs != null) for (File f : fs) if (f.getName().endsWith(".none") && f.delete()) n++;
+        return n;
+    }
 }

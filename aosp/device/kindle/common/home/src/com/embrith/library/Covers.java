@@ -41,7 +41,8 @@ final class Covers {
         String ext = LibStore.ext(book.getName());
         boolean epub = ext.equals("epub"), comic = ComicFiles.isComic(book.getName());
         boolean mobi = ext.equals("mobi") || ext.equals("azw") || ext.equals("azw3") || ext.equals("prc");
-        if (!epub && !comic && !mobi && !ext.equals("pdf")) return null;
+        boolean kfx = ext.equals("kfx");
+        if (!epub && !comic && !mobi && !kfx && !ext.equals("pdf")) return null;
         String key = Integer.toHexString((book.getPath() + "|" + book.lastModified() + "|" + book.length()).hashCode()) + "_" + w;
         File png = new File(DIR, key + ".png");
         File none = new File(DIR, key + ".none");
@@ -52,7 +53,8 @@ final class Covers {
         }
         Bitmap b;
         try {
-            b = epub ? fromEpub(book, w, h) : comic ? fromComic(book, w, h) : mobi ? fromMobi(book, w, h) : fromPdf(book, w);
+            b = epub ? fromEpub(book, w, h) : comic ? fromComic(book, w, h) : mobi ? fromMobi(book, w, h)
+                : kfx ? decodeBytes(KfxSource.cover(book), w, h) : fromPdf(book, w);
         } catch (Throwable t) {
             b = null;   // a broken file, or no pdf renderer in the image: no cover
         }

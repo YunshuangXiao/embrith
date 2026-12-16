@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,12 +23,14 @@ import java.util.Map;
  * (the cover) is left out; the chapter names come from the table of contents (391 with type 212), matched to the sections by the position
  * ids of the storyline items and of the position map (264). Images, styles and fonts are not read. A container with DRM or compression
  * (container info or entity header 410 / 411 not 0, or a DRMION payload) is refused. Fragments are read when needed; only the
- * string lengths of the content are kept.
+ * string lengths of the content are kept. The cover: the metadata names a resource (cover_image, a local symbol), the resource (164) names
+ * its media by location (resource/rsrcXXX, also a local symbol), the media (417) is the raw image. The names are resolved with the symbol
+ * table at the end of the container (the local symbols follow the imported ones).
  */
 final class KfxSource implements BookSource {
     private static final int MAX_ENTITY = 32 * 1024 * 1024;
     private static final int T_CONTENT = 145, T_STORYLINE = 259, T_SECTION = 260, T_ORDER = 258, T_POSMAP = 264;
-    private static final int T_NAV = 389, T_NAVCONT = 391, T_META = 490;
+    private static final int T_NAV = 389, T_NAVCONT = 391, T_META = 490, T_RESOURCE = 164, T_MEDIA = 417;
     private static final int NAV_TOC = 212;
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
@@ -33,6 +38,10 @@ final class KfxSource implements BookSource {
     private long hlen;
     private final HashMap<Long, long[]> byKey = new HashMap<Long, long[]>();   // (type << 32 | id) -> id, type, offset, length
     private String title, author;
+    private String cover;          // cover_image of the metadata: the name of the cover resource
+    private long symOff, symLen;   // the symbol table of the container
+    private String[] syms;         // the local symbols, read when a name has to be resolved
+    private int symBase = 1;       // the id of the first local symbol (1 + the ids the imports take)
     private int[][] refs;          // per chunk: pairs of (content id, string index)
     private long[] weights;
     private String[] titles;
@@ -82,6 +91,16 @@ final class KfxSource implements BookSource {
         }
     }
 
+    /** The cover image of a kfx book (the bytes of a jpeg or a png), or null when the book has none. */
+    static byte[] cover(File f) throws IOException {
+        KfxSource s = new KfxSource(f, false);
+        try {
+            return s.coverBytes();
+        } finally {
+            s.close();
+        }
+    }
+
     // ---- container
 
     private static long le32(byte[] b, int i) {
@@ -116,6 +135,8 @@ final class KfxSource implements BookSource {
         Map<Integer, Object> info = map(parse(ci, 0, ci.length));
         if (info == null) throw new IOException("kfx 数据损坏");
         if (num(info.get(410), 0) != 0 || num(info.get(411), 0) != 0) throw drm();
+        symOff = num(info.get(415), -1);
+        symLen = num(info.get(416), 0);
         byte[] t = readAt(num(info.get(413), 18), num(info.get(414), 0));
         for (int i = 0; i + 24 <= t.length; i += 24) {
             long[] e = { le32(t, i), le32(t, i + 4), le64(t, i + 8), le64(t, i + 16) };
@@ -135,6 +156,73 @@ final class KfxSource implements BookSource {
         }
         if (p < b.length && (b[p] & 0xFF) == 0xEA) throw drm();
         return parse(b, p, b.length);
+    }
+
+    /** The payload of an entity that is raw bytes (an image), without the entity header. */
+    private byte[] raw(long[] e) throws IOException {
+        byte[] b = readAt(hlen + e[2], e[3]);
+        if (b.length < 10 || b[0] != 'E' || b[1] != 'N' || b[2] != 'T' || b[3] != 'Y') return null;
+        int eh = (int) le32(b, 6);
+        if (eh < 10 || eh > b.length) throw new IOException("kfx 数据损坏");
+        Map<Integer, Object> ei = map(parse(b, 10, eh));
+        if (ei != null && (num(ei.get(410), 0) != 0 || num(ei.get(411), 0) != 0)) throw drm();
+        return Arrays.copyOfRange(b, eh, b.length);
+    }
+
+    private void readSymbols() throws IOException {
+        syms = new String[0];
+        if (symOff < 0 || symLen <= 0) return;
+        Map<Integer, Object> m = map(parse(readAt(symOff, symLen), 0, (int) symLen));
+        if (m == null) return;
+        for (Object im : list(m.get(6))) {
+            Map<Integer, Object> i = map(im);
+            if (i != null) symBase += (int) num(i.get(8), 0);
+        }
+        List<Object> l = list(m.get(7));
+        syms = new String[l.size()];
+        for (int i = 0; i < syms.length; i++) syms[i] = l.get(i) instanceof String ? (String) l.get(i) : "";
+    }
+
+    private int symIndex(String name) {
+        for (int i = 0; i < syms.length; i++) if (syms[i].equals(name)) return i;
+        return -1;
+    }
+
+    /** The cover that the metadata names; when its resource cannot be followed, the first image of the container. */
+    private byte[] coverBytes() throws IOException {
+        if (cover == null) return null;
+        byte[] b = linkedCover();
+        return b != null ? b : firstImage();
+    }
+
+    private byte[] linkedCover() throws IOException {
+        readSymbols();
+        int ci = symIndex(cover);
+        if (ci < 0) return null;
+        for (int base = symBase; base <= symBase + 9; base += 9) {     // the system symbols may or may not be counted in the ids
+            Map<Integer, Object> r = map(fragment(T_RESOURCE, base + ci));
+            if (r == null || !(r.get(165) instanceof String)) continue;
+            String loc = (String) r.get(165);
+            int mi = symIndex(loc);   // the media may be named with the whole location or with its last part
+            if (mi < 0) mi = symIndex(loc.substring(loc.lastIndexOf('/') + 1));
+            long[] e = mi < 0 ? null : byKey.get(key(T_MEDIA, base + mi));
+            return e == null ? null : raw(e);
+        }
+        return null;
+    }
+
+    /** The first media (by its place in the file) that is a jpeg or a png. */
+    private byte[] firstImage() throws IOException {
+        ArrayList<long[]> ms = new ArrayList<long[]>();
+        for (long[] e : byKey.values()) if (e[1] == T_MEDIA) ms.add(e);
+        Collections.sort(ms, new Comparator<long[]>() {
+            @Override public int compare(long[] x, long[] y) { return x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0; }
+        });
+        for (int i = 0; i < ms.size() && i < 8; i++) {
+            byte[] r = raw(ms.get(i));
+            if (r != null && r.length > 4 && ((r[0] & 0xFF) == 0xFF && (r[1] & 0xFF) == 0xD8 || (r[0] & 0xFF) == 0x89 && r[1] == 'P' && r[2] == 'N' && r[3] == 'G')) return r;
+        }
+        return null;
     }
 
     private long[] first(int type) {
@@ -163,6 +251,7 @@ final class KfxSource implements BookSource {
                 String k = String.valueOf(e.get(492)), v = (String) e.get(307);
                 if (k.equals("title") && title == null) title = v;
                 else if (k.equals("author")) author = author == null ? v : author + ", " + v;
+                else if (k.equals("cover_image")) cover = v;
             }
         }
     }

@@ -595,6 +595,18 @@ public class MenuActivity extends Activity {
                     .setNegativeButton("取消", null).show();
             }
         }));
+        Ui.add(g, Ui.row(this, "修复封面缓存", "", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                new Ui.Builder(MenuActivity.this).setTitle("修复封面缓存")
+                    .setMessage("只让之前没有读到封面的书重试, 已生成的封面保留.")
+                    .setPositiveButton("修复", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            Ui.toast(MenuActivity.this, "已重置 " + LibTools.fixCovers() + " 本书", false);
+                        }
+                    })
+                    .setNegativeButton("取消", null).show();
+            }
+        }));
     }
 
     // ------------------------------------------------------------------ 显示
