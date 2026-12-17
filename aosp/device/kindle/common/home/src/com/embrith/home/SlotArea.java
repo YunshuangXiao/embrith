@@ -16,6 +16,8 @@ import android.widget.LinearLayout;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The widget area of a set (settings home or desktop): every slot of the set at the place the flow layout gives it, built by SlotViews.
@@ -56,7 +58,11 @@ final class SlotArea extends FrameLayout {
         reload();
     }
 
-    /** The ids and places of the widgets as one string: what the settings page for the widgets changes. */
+    /**
+     * The ids and places of the widgets and every setting of the set (the text, the style, the action, the picture of a widget, ...) as one string:
+     * what the settings page for the widgets, the settings of a widget and an imported backup change. The measured sizes (_h, _hmax) are
+     * written by the layout itself and are left out.
+     */
     private String signature() {
         List<String> ids = set.order(a);
         List<int[]> pos = set.place(a, ids, m);
@@ -66,6 +72,13 @@ final class SlotArea extends FrameLayout {
             int[] p = pos.get(i);
             if (p != null) b.append(':').append(p[0]).append(',').append(p[1]).append(',').append(p[2]).append(',').append(p[3]);
             b.append(';');
+        }
+        String pre = set.prefix + "_";
+        Map<String, Object> all = new TreeMap<String, Object>(a.getSharedPreferences("embrith", Context.MODE_PRIVATE).getAll());
+        for (Map.Entry<String, Object> e : all.entrySet()) {
+            String k = e.getKey();
+            if (!k.startsWith(pre) || k.equals(pre + "h") || k.equals(pre + "hmax")) continue;
+            b.append('|').append(k).append('=').append(e.getValue());
         }
         return b.toString();
     }
