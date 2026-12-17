@@ -174,6 +174,10 @@ static const uint8_t bayer8[64] = {
     15, 47,  7, 39, 13, 45,  5, 37,   63, 31, 55, 23, 61, 29, 53, 21 };
 
 struct rect { unsigned x, y, w, h; };
+static int rects_touch(const struct rect* a, const struct rect* b) {
+    return a->x < b->x + b->w && b->x < a->x + a->w && a->y < b->y + b->h && b->y < a->y + a->h;
+}
+
 static void rect_union(struct rect* a, const struct rect* b) {
     unsigned x0 = a->x < b->x ? a->x : b->x, y0 = a->y < b->y ? a->y : b->y;
     unsigned x1 = a->x + a->w > b->x + b->w ? a->x + a->w : b->x + b->w;
@@ -525,6 +529,8 @@ struct mtk_marker { uint32_t update_marker, collision_test; };
 #define MTK_WFM_GL16 3u
 #define MTK_WFM_REAGL 4u
 #define MTK_WFM_A2 6u
+#define KB_CLEAN_MS 150     /* the keys of the soft keyboard are redrawn in the gray waveform this long after the last key update (the release follows the press within this time) */
+#define KB_PEND 8           /* keys waiting for that redraw, one rectangle each */
 static int g_force_partial;        /* 1 while the soft keyboard is up on a color panel: no update is promoted to a full-mode (flashing) one */
 static int g_fbfd = -1;
 static int g_direct = -1;          /* -1 not tried yet, 1 works, 0 failed or disabled (fbink is used) */
@@ -590,11 +596,13 @@ static void refresh_region(const struct rect* r, const char* mode, int flash) {
 
 /* Height in pixels of the soft keyboard while it is on screen (ctl/kbd, written by the input method; the keyboard sits at the bottom
  * edge), 0 when it is not shown. */
+static unsigned g_kb_s0, g_kb_s1;   /* the candidate row of the keyboard: from s0 to s1 pixels below its top, 0 0 when there is none (the 2nd and 3rd number of ctl/kbd) */
 static unsigned kbd_height(const char* path) {
     FILE* f = fopen(path, "r");
     if (!f) return 0;
-    int h = 0;
-    if (fscanf(f, "%d", &h) != 1) h = 0;
+    int h = 0, s0 = 0, s1 = 0;
+    if (fscanf(f, "%d %d %d", &h, &s0, &s1) < 1) h = 0;
+    g_kb_s0 = s0 > 0 ? (unsigned)s0 : 0; g_kb_s1 = s1 > s0 && s0 >= 0 ? (unsigned)s1 : 0;
     fclose(f);
     return h < 0 ? 0 : h > (int)g_panel_h ? g_panel_h : (unsigned)h;
 }
@@ -1004,6 +1012,7 @@ int main(int argc, char** argv) {
     unsigned pages = 0; double last_page = -10000; int fo_pending = 0; double last_flash = -10000;
     int ov_open = 0; struct rect ov_bars[MAXBANDS + 1]; int ov_nbars = 0;
     unsigned kbd_h = 0; double kbd_t = -10000; int kb_was = 0;
+    struct rect kb_pend[KB_PEND]; int kb_np = 0;   /* keys of the keyboard drawn in DU, one rectangle each: redrawn in GC16 right after the key is released (like KOReader: "a2" for the highlight, then "ui"), else the ghosts add up to gray */
     double repaint_hold = 0; int color_flip = 0;   /* a change of the look (contrast, ...) is repainted only when it has been quiet for 500 ms; a switch of color mode needs the full-mode update */
     struct rect torn_r = {0, 0, 0, 0}; int torn_have = 0;
     g_prev = calloc((size_t)g_panel_w * g_panel_h, 1);
@@ -1112,7 +1121,7 @@ int main(int argc, char** argv) {
             refresh_region(&full, "GC16", repaint == 2);
             g_force_partial = 0; color_flip = 0;
             if (repaint == 2) n_clear++;
-            repaint = 0; settle_needed = 0; last_refresh = last_spawn = now_ms(); ov_open = 0;
+            repaint = 0; settle_needed = 0; kb_np = 0; last_refresh = last_spawn = now_ms(); ov_open = 0;
             acked = seq; __atomic_store_n(&hdr->ack, acked, __ATOMIC_RELEASE);
             continue;
         }
@@ -1144,7 +1153,17 @@ int main(int argc, char** argv) {
                     for (int i = 0; i < nkb; i++) blit(fb, fbstride, sdata, &kb_bands[i], 0);
                     if (__atomic_load_n(&hdr->seq, __ATOMIC_ACQUIRE) != seq) { retries++; continue; }     /* torn: g_prev is untouched, the bands are found again */
                     g_force_partial = 1;
-                    for (int i = 0; i < nkb; i++) refresh_region(&kb_bands[i], kb_bands[i].y + 8 >= kb_top && kb_fast ? "DU" : "GC16", 0);
+                    for (int i = 0; i < nkb; i++) {
+                        int du = kb_bands[i].y + 8 >= kb_top && kb_fast;    /* keys and the candidate row alike: DU now, one GC16 redraw when it is quiet (as the gray panel does) */
+                        refresh_region(&kb_bands[i], du ? "DU" : "GC16", 0);
+                        if (du) {       /* the same key again (press, release) replaces its entry, else a new one; a full list merges into the last */
+                            int j = 0;
+                            while (j < kb_np && !rects_touch(&kb_pend[j], &kb_bands[i])) j++;
+                            if (j < kb_np) rect_union(&kb_pend[j], &kb_bands[i]);
+                            else if (kb_np < KB_PEND) kb_pend[kb_np++] = kb_bands[i];
+                            else rect_union(&kb_pend[KB_PEND - 1], &kb_bands[i]);
+                        }
+                    }
                     g_force_partial = 0;
                     for (int i = 0; i < nkb; i++) track(sdata, &kb_bands[i]);
                     acked = seq; __atomic_store_n(&hdr->ack, acked, __ATOMIC_RELEASE);
@@ -1349,6 +1368,11 @@ int main(int argc, char** argv) {
             blit(fb, fbstride, sdata, &full, cf.dither); track(sdata, &full);
             refresh_region(&full, "GC16", 1);
             fo_pending = 0; n_flash++; last_flash = t; last_refresh = t; last_spawn = t;
+        } else if (kb_np > 0 && !frozen && seq == acked && t - last_refresh > KB_CLEAN_MS) {
+            g_force_partial = 1;
+            for (int i = 0; i < kb_np; i++) { blit(fb, fbstride, sdata, &kb_pend[i], 0); refresh_region(&kb_pend[i], "GC16", 0); track(sdata, &kb_pend[i]); }
+            g_force_partial = 0;
+            kb_np = 0; n_settle++; last_refresh = t; last_spawn = t;
         } else if (settle_needed && !frozen && seq == acked &&
                    (t - last_refresh > cf.settle_ms || (t - last_up < 1500 && t - last_up > 40 && t - last_refresh > 90))) {
             blit(fb, fbstride, sdata, &pend, cf.dither && gray_pm(sdata, &pend) >= 500);   /* DU / A2 dropped the grays: redraw them in full gray */
