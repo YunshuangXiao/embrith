@@ -2679,6 +2679,18 @@ msgstr ""
 msgid "设置首页和下拉面板"
 msgstr ""
 
+msgid "顶栏边距"
+msgstr ""
+
+msgid "屏幕上沿到顶栏标题的距离. 默认 16 dp."
+msgstr ""
+
+msgid "底栏边距"
+msgstr ""
+
+msgid "屏幕下沿到底栏图标文字下方小黑点的距离. 默认 8 dp."
+msgstr ""
+
 msgid "控制区"
 msgstr ""
 

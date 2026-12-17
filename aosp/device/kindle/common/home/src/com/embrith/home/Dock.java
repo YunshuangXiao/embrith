@@ -37,7 +37,7 @@ public final class Dock {
     static final String[] TEXT = { "概览", "打卡", "统计", "主页", "阅读", "书库", "设置" };
     static final int[] ICON = { Icons.OVERVIEW, Icons.CHECKIN, Icons.STATS, Icons.HOME, Icons.READING, Icons.LIBRARY, Icons.SETTINGS };
 
-    public static final int HEIGHT = 76;   // dp
+    public static final int HEIGHT = 88;   // dp: with HEAD_DP of the library (56) the two bars still take 144 dp; the page area moves up by 12 dp, the title and the icons by 6 dp
 
     private static long went;   // uptime of the last tap on a button of the bar (the screen change that follows is a page turn)
 
@@ -50,12 +50,13 @@ public final class Dock {
     public static LinearLayout build(final Activity a, String cur) {
         final LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Frames.edge(a), 0, Frames.edge(a), 0);   // no frame: the bar ends where the frame lines of the page end (the page margin)
+        int low = Frames.barBottomDp(a);
+        box.setPadding(Frames.edge(a), 0, Frames.edge(a), Ui.dp(a, low));   // no frame: the bar ends where the frame lines of the page end (the page margin); the blank at the bottom is the bottom bar margin (settings)
         LinearLayout row = new SwipeRow(a, new SwipeRow.OnSwipe() {
             @Override public void swiped(int dir) { swipe(a, box, dir); }
         });
         fill(a, box, row);
-        box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, HEIGHT)));
+        box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, HEIGHT - low)));
         mark(box, cur);
         return box;
     }
@@ -73,7 +74,8 @@ public final class Dock {
             int i = indexOf(id);
             IconButton b = new IconButton(a, ICON[i], TEXT[i], true, 28, 12);
             b.setTag(id);
-            b.setGravity(Gravity.CENTER);   // icon and text centred vertically in the bar too
+            b.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);   // the content sits at the bottom of the row: its dot ends at the bottom bar margin
+            b.setPadding(b.getPaddingLeft(), b.getPaddingTop(), b.getPaddingRight(), IconButton.dotRoom(a));   // the room of the dot under the label
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { go(a, box, id); }
             });

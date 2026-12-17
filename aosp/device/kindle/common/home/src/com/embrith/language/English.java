@@ -922,6 +922,10 @@ public final class English {
         p("退出后回到 Kindle 原来的界面. 任何时候单指按住屏幕左上角 3 秒会弹出菜单: 重启 Embrith, 退出 Embrith, 重启 Kindle.", "After leaving you are back in the Kindle UI. At any time, holding one finger on the top left corner of the screen for 3 seconds opens a menu: Restart Embrith, Exit Embrith, Restart Kindle.");
         p("Wi-Fi 和蓝牙", "Wi-Fi and Bluetooth");
         p("设置首页和下拉面板", "Home page and pull-down panel");
+        p("顶栏边距", "Top bar margin");
+        p("屏幕上沿到顶栏标题的距离. 默认 16 dp.", "Distance from the top of the screen to the title of the top bar. Default 16 dp.");
+        p("底栏边距", "Bottom bar margin");
+        p("屏幕下沿到底栏图标文字下方小黑点的距离. 默认 8 dp.", "Distance from the bottom of the screen to the small dot under the icon and label of the bottom bar. Default 8 dp.");
         p("控制区", "Control area");
         p("设置首页和下拉面板上方的控制区相同: 左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 中间是亮度和色温条; 最右边两个圆形按钮可以自定义.", "The control area on top of the settings home page and the pull-down panel is the same: the box on the left is fixed to airplane mode, Wi-Fi, Bluetooth and invert; in the middle are the brightness and color temperature bars; the two round buttons on the right can be customized.");
         p("系统页边距", "System page margin");

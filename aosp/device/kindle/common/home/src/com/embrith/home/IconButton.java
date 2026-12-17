@@ -21,6 +21,8 @@ public final class IconButton extends LinearLayout {
     private boolean noFade;
     private boolean dot;
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final int GAP = 4;       // dp: icon to label (vertical button); the space from label to the dot of the tab shown is half of it
+    private static final float DOT_R = 2.5f;   // dp: radius of that dot
 
     public IconButton(Context c, int iconType, String text, boolean vertical, int iconDp, int textSp) {
         super(c);
@@ -37,7 +39,7 @@ public final class IconButton extends LinearLayout {
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
         label.setGravity(Gravity.CENTER);
         LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (vertical) lp.topMargin = Ui.dp(c, 4); else lp.leftMargin = Ui.dp(c, 6);
+        if (vertical) lp.topMargin = Ui.dp(c, GAP); else lp.leftMargin = Ui.dp(c, 6);
         addView(label, lp);
         if (text == null || text.length() == 0) label.setVisibility(GONE);
     }
@@ -70,8 +72,16 @@ public final class IconButton extends LinearLayout {
         if (dot) {
             float d = getResources().getDisplayMetrics().density;
             dotPaint.setColor(Color.BLACK);
-            canvas.drawCircle(icon.getLeft() + icon.getWidth() / 2f, getHeight() - 7 * d, 2.5f * d, dotPaint);
+            // the space between the label and the dot is half of the space between the icon and the label (below the icon when there is no label),
+            // not a fixed distance from the bottom of the button: the bar can change its height and the dot keeps its space to the text
+            float under = (label.getVisibility() == GONE ? icon.getBottom() : label.getBottom()) + (GAP / 2f + DOT_R) * d;
+            canvas.drawCircle(icon.getLeft() + icon.getWidth() / 2f, Math.min(under, getHeight() - DOT_R * d), DOT_R * d, dotPaint);
         }
+    }
+
+    /** The room under the label that the dot of the tab shown needs, in pixels: its space to the label plus its diameter. */
+    public static int dotRoom(Context c) {
+        return Math.round((GAP / 2f + 2 * DOT_R) * c.getResources().getDisplayMetrics().density);
     }
 
     void setOff(boolean off) {

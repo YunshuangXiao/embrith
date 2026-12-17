@@ -117,7 +117,7 @@ public class MenuActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         lang = Prefs.getStr(this, "lang", "zh");
-        margin = Frames.edgeDp(this);
+        margin = Frames.sig(this);
         tab = getIntent().getIntExtra("tab", -1);
         if (getIntent().getBooleanExtra("panel", false)) {
             tab = PANEL;
@@ -210,7 +210,7 @@ public class MenuActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!Prefs.getStr(this, "lang", "zh").equals(lang) || margin != Frames.edgeDp(this)) { recreate(); return; }
+        if (!Prefs.getStr(this, "lang", "zh").equals(lang) || margin != Frames.sig(this)) { recreate(); return; }
         if (tab == -1) { Dock.refresh(this, dockBar); applyWall(); }
         render();
         if (tab < 0 && cp != null) cp.start();
@@ -465,8 +465,11 @@ public class MenuActivity extends Activity {
         Ui.add(g, choiceRow("每行显示", new String[] { "4", "5", "6" }, new String[] { "4 个(默认)", "5 个", "6 个" }, null, "pref", "home_cols", "4",
             "桌面每行放几个应用图标", Prefs.getStr(this, "home_cols", "4")));
 
-        g = section("系统页边距", "页边距\t所有页面的框到屏幕左右和底部边缘的距离, 设置后各页面自动重新排版. 默认 22 dp.");
+        g = section("系统页边距", "页边距\t所有页面的框到屏幕左右和底部边缘的距离, 设置后各页面自动重新排版. 默认 22 dp.",
+            "顶栏边距\t屏幕上沿到顶栏标题的距离. 默认 16 dp.", "底栏边距\t屏幕下沿到底栏图标文字下方小黑点的距离. 默认 8 dp.");
         Ui.add(g, choiceRow("系统页边距", MARGIN, MARGIN_TEXT, null, "pref", Frames.KEY, String.valueOf(Frames.EDGE), null, String.valueOf(Frames.edgeDp(this))));
+        Ui.add(g, choiceRow("顶栏边距", BAR_MARGIN, BAR_TOP_TEXT, null, "pref", Frames.TOP_KEY, String.valueOf(Frames.BAR_TOP), null, String.valueOf(Frames.barTopDp(this))));
+        Ui.add(g, choiceRow("底栏边距", BAR_MARGIN, BAR_BOTTOM_TEXT, null, "pref", Frames.BOTTOM_KEY, String.valueOf(Frames.BAR_BOTTOM), null, String.valueOf(Frames.barBottomDp(this))));
 
         g = section("底部栏", "底部栏页面\t勾选的页面显示在底部栏, 按勾选先后从左往右排列, 方框里的数字是位置; 在这些页面之间左右滑动切换, 两端相连. 至少保留一项.");
         final Ui.CheckRow[] drows = new Ui.CheckRow[Dock.IDS.length];
@@ -796,6 +799,9 @@ public class MenuActivity extends Activity {
         "圣保罗", "伦敦", "巴黎 / 布鲁塞尔 / 柏林", "雅典", "莫斯科", "迪拜", "卡拉奇",
         "新德里", "达卡", "曼谷", "北京", "东京", "悉尼", "奥克兰" };
     private static final String[] MARGIN = { "16", "18", "20", "22", "24", "26", "28", "30", "32" };
+    private static final String[] BAR_MARGIN = { "0", "2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24" };
+    private static final String[] BAR_TOP_TEXT = { "0 dp", "2 dp", "4 dp", "6 dp", "8 dp", "10 dp", "12 dp", "14 dp", "16 dp (默认)", "18 dp", "20 dp", "22 dp", "24 dp" };
+    private static final String[] BAR_BOTTOM_TEXT = { "0 dp", "2 dp", "4 dp", "6 dp", "8 dp (默认)", "10 dp", "12 dp", "14 dp", "16 dp", "18 dp", "20 dp", "22 dp", "24 dp" };
     private static final String[] MARGIN_TEXT = { "16 dp", "18 dp", "20 dp", "22 dp (默认)", "24 dp", "26 dp", "28 dp", "30 dp", "32 dp" };
     private static final String[] WHITE = { "240", "224", "208", "192" };
     private static final String[] WHITE_TEXT = {

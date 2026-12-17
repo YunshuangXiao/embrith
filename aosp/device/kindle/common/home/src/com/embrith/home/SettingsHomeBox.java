@@ -59,7 +59,7 @@ final class SettingsHomeBox extends ViewGroup {
         int W = MeasureSpec.getSize(wSpec), H0 = MeasureSpec.getSize(hSpec);
         setMeasuredDimension(W, H0);
         int g = Slots.gap(a), side = Frames.edge(a), w = W - 2 * side;
-        int H = H0 - 2 * side;   // the page margin above the first frame and below the last, as on the other pages
+        int H = H0 - Frames.top(a) - Frames.bottom(a);   // above the first frame and below the last: the page margin, lifted as on the other pages
         if (H < Ui.dp(a, 200) || w <= 0) return;   // not measured with a real size yet
         int nat = 0;
         for (View v : cards) {
@@ -94,7 +94,7 @@ final class SettingsHomeBox extends ViewGroup {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         if (grid == null) return;
         int g = Slots.gap(a), side = Frames.edge(a), w = lastW;
-        int y = side;
+        int y = Frames.top(a);
         if (areaH > 0) {
             area.layout(side, y, side + w, y + areaH);
             y += areaH + g;

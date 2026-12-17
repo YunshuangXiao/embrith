@@ -67,7 +67,8 @@ import java.util.concurrent.Executors;
  */
 public class LibraryActivity extends Activity implements Dock.Pages {
     public static final String EXTRA_PAGE = "page";   // the page to show first: ov, ck, st, reading, shelf
-    private int margin;
+    private int margin;   // Frames.sig: the margin settings the page was built with
+    static final int HEAD_DP = 56;   // dp: the header of the seven pages (shared); see Dock.HEIGHT
     static final int PAD = 16;   // dp: the padding of the page body; a frame gets Frames.EDGE - PAD of margin
 
     private LinearLayout dock;
@@ -109,7 +110,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        margin = Frames.edgeDp(this);
+        margin = Frames.sig(this);
         String first = getIntent().getStringExtra(EXTRA_PAGE);
         page = first != null ? first : firstPage();
         logBoard = new LogBoard(this);
@@ -122,9 +123,14 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         metaPool = Executors.newSingleThreadExecutor();
         FrameLayout bar = new FrameLayout(this);
         TextView logo = Ui.text(this, "Embrith · 余烬", 26, true);
+        logo.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int logoH = logo.getMeasuredHeight();   // the title and the buttons share one row of this height: they stay centred on each other
+        int headTop = Ui.dp(this, Frames.barTopDp(this));   // the top bar margin (settings): from the top of the screen to this row
+        bar.setClipChildren(false);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                Gravity.LEFT | Gravity.TOP);
         lp.leftMargin = Frames.edge(this);   // the page margin, like the frames below
+        lp.topMargin = headTop;
         bar.addView(logo, lp);
 
         // right side: only the power button (sleep, the same as the power key)
@@ -159,15 +165,16 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         right.addView(refresh, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         right.addView(clean, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         right.addView(power, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, logoH,
+                Gravity.RIGHT | Gravity.TOP);
+        rp.topMargin = headTop;
         rp.rightMargin = Frames.edge(this) - Ui.dp(this, 12);   // the page margin minus the 12 dp padding of the icon
         bar.addView(right, rp);
 
         dock = Dock.build(this, page);
-        body = Ui.pageOf(this, bar, null, true, dock);
+        body = Ui.pageOf(this, bar, null, true, dock, HEAD_DP);
         pageRoot = (LinearLayout) ((View) body.getParent()).getParent();
-        body.setPadding(Ui.dp(this, PAD), Frames.edge(this) - Frames.half(this), Ui.dp(this, PAD), Frames.edge(this) - Frames.half(this));   // frames: the page margin from the left, right, top (the header) and bottom (the bar); a frame adds half a gap itself
+        body.setPadding(Ui.dp(this, PAD), Frames.top(this) - Frames.half(this), Ui.dp(this, PAD), Frames.bottom(this) - Frames.half(this));   // frames: the page margin from the left and right, the lifted margins from the top (the header) and bottom (the bar); a frame adds half a gap itself
         where = Ui.caption(body, "");
         buildTools();
     }
@@ -343,7 +350,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     protected void onResume() {
         super.onResume();
         on = true;
-        if (margin != Frames.edgeDp(this)) { recreating = true; recreate(); return; }   // the page margin setting changed
+        if (margin != Frames.sig(this)) { recreating = true; recreate(); return; }   // a margin setting changed
         Dock.refresh(this, dock);
         show();
         if (isDesk(page)) return;   // the desktop and the settings home are looked after by the host
@@ -961,16 +968,25 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         // The space that is left over is spread evenly: columns of equal width with the cover in the middle, rows of equal height with the cover (and name) in the middle.
         int cw = (getResources().getDisplayMetrics().widthPixels - 2 * Frames.edge(this) + Ui.dp(this, 12)) / cols - Ui.dp(this, 12);
         int rowSide = Frames.edge(this) - Ui.dp(this, PAD + 6);   // body has PAD dp padding, a cell 6 dp margin: the row makes up the rest
-        int cellH = 0;
+        int cellH = 0, cellRem = 0;
         if (useRows && rows > 0) {
-            // the screen minus header, caption, bottom row and padding, split by rows; a cell also has margins and the name
-            cellH = (getResources().getDisplayMetrics().heightPixels - Ui.dp(this, 68 + 64 + 44 + 24)) / rows;
+            // the scroll area (the screen minus the header and the bottom bar, minus the padding of the body) minus the caption, split by rows; the pixels
+            // that are left go to the first rows; a cell also has margins and the name
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            int room = dm.heightPixels - Ui.dp(this, HEAD_DP + Dock.HEIGHT) - (Frames.top(this) - Frames.half(this)) - (Frames.bottom(this) - Frames.half(this));
+            if (where.getVisibility() != View.GONE) {
+                where.measure(View.MeasureSpec.makeMeasureSpec(dm.widthPixels - 2 * Ui.dp(this, PAD), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                room -= where.getMeasuredHeight();
+            }
+            cellH = room / rows;
+            cellRem = room - cellH * rows;
             int maxCh = cellH - Ui.dp(this, 16) - (showName ? Ui.dp(this, 4 + 40) : 0);
             cw = Math.min(cw, maxCh * 3 / 4);
         }
         cw = Math.max(Ui.dp(this, 40), cw);
         int ch = cw * 4 / 3;
         for (int i = 0; i < items.size(); i += cols) {
+            int extra = i / cols < cellRem ? 1 : 0;   // one more pixel for the first rows
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.TOP);   // the covers share one top edge, with or without the names
@@ -980,7 +996,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
                 if (i + c < items.size()) row.addView(cell(items.get(i + c), cw, ch), cp);
                 else row.addView(new View(this), cp);
             }
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellH > 0 ? cellH : ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellH > 0 ? cellH + extra : ViewGroup.LayoutParams.WRAP_CONTENT);
             rlp.leftMargin = rowSide;
             rlp.rightMargin = rowSide;
             body.addView(row, rlp);

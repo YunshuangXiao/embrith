@@ -14,6 +14,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.embrith.home.Dock;
 import com.embrith.home.Frames;
 import com.embrith.home.IconButton;
 import com.embrith.home.Icons;
@@ -114,14 +115,24 @@ final class LogBoard {
     private int u() {
         android.util.DisplayMetrics m = act.getResources().getDisplayMetrics();
         int byWidth = (m.widthPixels - 2 * (Ui.dp(act, Frames.edgeDp(act)) - Ui.dp(act, 4))) / 10;
-        // every tab is 12 units high: it has to fit between the title row and the bar at the bottom (68 dp, 64 dp, the line, the bottom padding)
-        int room = m.heightPixels - Ui.dp(act, 68 + 64 + 4) - (Frames.edge(act) - Frames.half(act));
-        return Math.min(byWidth, room / 12);
+        return Math.min(byWidth, room() / 12);
+    }
+
+    /** Every tab is 12 units high: it has to fit exactly in the scroll area, between the header and the bottom bar, with the padding of the page body above and below. */
+    private int room() {
+        android.util.DisplayMetrics m = act.getResources().getDisplayMetrics();
+        return m.heightPixels - Ui.dp(act, LibraryActivity.HEAD_DP + Dock.HEIGHT) - (Frames.top(act) - Frames.half(act)) - (Frames.bottom(act) - Frames.half(act));
+    }
+
+    /** The height of this many units in pixels: the pixels that are left when the room is split by 12 go to the frames by their share, so the last frame ends at the bottom margin. */
+    private int unitsPx(int units) {
+        int room = room(), u = u();
+        return units * u + (u == room / 12 ? units * (room - 12 * u) / 12 : 0);
     }
 
     /** The room inside a frame of this many units (the frame has margins and a border). */
     private int innerH(int units) {
-        return units * u() - 2 * Frames.half(act) - Ui.dp(act, 3);
+        return unitsPx(units) - 2 * Frames.half(act) - Ui.dp(act, 3);
     }
 
     private int innerW() {
@@ -129,7 +140,7 @@ final class LogBoard {
     }
 
     private LinearLayout frame(LinearLayout body, int units) {
-        return Frames.group(body, LibraryActivity.PAD, units * u() - 2 * Frames.half(act));
+        return Frames.group(body, LibraryActivity.PAD, unitsPx(units) - 2 * Frames.half(act));
     }
 
     private TextView text(String s, int sp, boolean bold) {
