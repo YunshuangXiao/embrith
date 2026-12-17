@@ -14,6 +14,7 @@ package com.embrith.home;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
@@ -78,16 +79,14 @@ public class EmbrithIME extends InputMethodService {
     }
 
     /**
-     * The keyboard floats over the page: the page is neither resized nor panned (no content or visible inset), and the whole keyboard window
-     * takes touches (the default touchable region would start at the visible inset, which is now below the window).
+     * The keyboard takes room: the content area of the page ends at the top of the keyboard window (no inset from the window top), so the page
+     * is resized or panned to keep the field above the keyboard. The whole keyboard window takes touches.
      */
     @Override
     public void onComputeInsets(Insets outInsets) {
         super.onComputeInsets(outInsets);
-        int h = getWindow() != null && getWindow().getWindow() != null ? getWindow().getWindow().getDecorView().getHeight() : 0;
-        if (h <= 0 && keys != null) h = keys.getHeight();
-        outInsets.contentTopInsets = h;
-        outInsets.visibleTopInsets = h;
+        outInsets.contentTopInsets = 0;
+        outInsets.visibleTopInsets = 0;
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME;
     }
 
@@ -96,7 +95,7 @@ public class EmbrithIME extends InputMethodService {
     public void onWindowShown() {
         super.onWindowShown();
         kbdShown = true;
-        if (keys != null && keys.getHeight() > 0) Ctl.put("kbd", String.valueOf(keys.getHeight()));
+        if (keys != null && keys.getHeight() > 0) Ctl.put("kbd", keys.kbdInfo(keys.getHeight()));
     }
 
     @Override
@@ -298,14 +297,19 @@ public class EmbrithIME extends InputMethodService {
             return chinese && !sym && !password;
         }
 
-        /** The edit row on top: select, select all, copy, cut, paste (in the selection mode the arrow keys, select all and copy). */
+        /** The edit row on top: select, select all, copy, cut, paste, hide (a down chevron; in the selection mode the arrow keys, select all, copy and hide). */
         private int toolH() {
             return Ui.dp(EmbrithIME.this, 44);
         }
 
+        /** What ctl/kbd holds: the height of the keyboard, then where the candidate row starts and ends below the top of the keyboard (0 0 when there is none): the display draws that row in gray. */
+        String kbdInfo(int h) {
+            return h + " " + (stripH() > 0 ? toolH() + " " + (toolH() + stripH()) : "0 0");
+        }
+
         private String[] tools() {
-            return selecting ? new String[] { "T_SEL", "T_L", "T_R", "T_U", "T_D", "T_ALL", "T_COPY" }
-                : new String[] { "T_SEL", "T_ALL", "T_COPY", "T_CUT", "T_PASTE" };
+            return selecting ? new String[] { "T_SEL", "T_L", "T_R", "T_U", "T_D", "T_ALL", "T_COPY", "T_HIDE" }
+                : new String[] { "T_SEL", "T_ALL", "T_COPY", "T_CUT", "T_PASTE", "T_HIDE" };
         }
 
         private int stripH() {
@@ -347,15 +351,20 @@ public class EmbrithIME extends InputMethodService {
                 names.add(tl[i]);
             }
             int top = toolH() + stripH();
-            if (stripH() > 0) {                                 // candidates: 5 per page and a next-page button
-                float cw = getWidth() / 5.6f, y0 = toolH() + Ui.dp(EmbrithIME.this, 28), y1 = top;
+            if (stripH() > 0) {                                 // candidates: 5 per page, between a previous-page and a next-page button
+                boolean paged = choices.size() > 5;
+                float cw = getWidth() / (paged ? 6.2f : 5.6f), x0 = paged ? cw * 0.6f : 0f, y0 = toolH() + Ui.dp(EmbrithIME.this, 28), y1 = top;
                 int begin = page * 5;
+                if (paged) {
+                    rects.add(new RectF(0, y0, x0, y1));
+                    names.add("PREV");
+                }
                 for (int i = 0; i < 5 && begin + i < choices.size(); i++) {
-                    rects.add(new RectF(i * cw, y0, (i + 1) * cw, y1));
+                    rects.add(new RectF(x0 + i * cw, y0, x0 + (i + 1) * cw, y1));
                     names.add("C" + i);
                 }
-                if (choices.size() > 5) {
-                    rects.add(new RectF(5 * cw, y0, getWidth(), y1));
+                if (paged) {
+                    rects.add(new RectF(x0 + 5 * cw, y0, getWidth(), y1));
                     names.add("NEXT");
                 }
             }
@@ -388,7 +397,7 @@ public class EmbrithIME extends InputMethodService {
         @Override
         protected void onSizeChanged(int w, int h2, int ow, int oh) {
             layout();
-            if (kbdShown && h2 > 0) Ctl.put("kbd", String.valueOf(h2));   // 候选栏出现或消失时高度会变
+            if (kbdShown && h2 > 0) Ctl.put("kbd", kbdInfo(h2));   // 候选栏出现或消失时高度会变
         }
 
         private String label(String k) {
@@ -411,12 +420,13 @@ public class EmbrithIME extends InputMethodService {
             if ("MODE".equals(k)) return chinese ? String.valueOf((char) 0x4e2d) : "EN";
             if ("SPACE".equals(k)) return "";
             if ("NEXT".equals(k)) return ">";
+            if ("PREV".equals(k)) return "<";
             if (k.charAt(0) == 'C' && k.length() == 2 && Character.isDigit(k.charAt(1))) return choices.get(page * 5 + (k.charAt(1) - '0'));
             return shift && !sym ? k.toUpperCase() : cn(k, sym);
         }
 
         private boolean isCandidate(String k) {
-            return "NEXT".equals(k) || (k.length() == 2 && k.charAt(0) == 'C' && Character.isDigit(k.charAt(1)));
+            return "NEXT".equals(k) || "PREV".equals(k) || (k.length() == 2 && k.charAt(0) == 'C' && Character.isDigit(k.charAt(1)));
         }
 
         @Override
@@ -456,7 +466,22 @@ public class EmbrithIME extends InputMethodService {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(on ? Color.WHITE : Color.BLACK);
                 if (press && !on) p.setShader(Ui.checker(phase, false));
-                c.drawText(label(k), b.centerX(), b.centerY() - (p.ascent() + p.descent()) / 2, p);
+                if ("T_HIDE".equals(k)) {                   // hide: a chevron pointing down, no text
+                    float hw = Ui.dp(EmbrithIME.this, 11), hh = Ui.dp(EmbrithIME.this, 5.5f);
+                    Path v = new Path();
+                    v.moveTo(b.centerX() - hw, b.centerY() - hh);
+                    v.lineTo(b.centerX(), b.centerY() + hh);
+                    v.lineTo(b.centerX() + hw, b.centerY() - hh);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(sw * 1.5f);
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    p.setStrokeJoin(Paint.Join.ROUND);
+                    c.drawPath(v, p);
+                    p.setStrokeCap(Paint.Cap.BUTT);
+                    p.setStrokeJoin(Paint.Join.MITER);
+                } else {
+                    c.drawText(label(k), b.centerX(), b.centerY() - (p.ascent() + p.descent()) / 2, p);
+                }
                 p.setShader(null);
             }
         }
@@ -494,6 +519,11 @@ public class EmbrithIME extends InputMethodService {
 
         /** The keys of the edit row: they act on the field through the input connection (copy and paste go to the system clipboard). */
         private void tool(String k) {
+            if ("T_HIDE".equals(k)) {   // hide the keyboard: the typed letters stay as they are, the field keeps the focus
+                finishRaw();
+                requestHideSelf(0);
+                return;
+            }
             InputConnection ic = getCurrentInputConnection();
             if (ic == null) return;
             finishRaw();
@@ -556,6 +586,10 @@ public class EmbrithIME extends InputMethodService {
             } else if ("NEXT".equals(k)) {
                 page++;
                 if (page * 5 >= choices.size()) page = 0;
+                strip();
+            } else if ("PREV".equals(k)) {
+                page--;
+                if (page < 0) page = (choices.size() - 1) / 5;
                 strip();
             } else if (isCandidate(k)) {
                 commitChoice(page * 5 + (k.charAt(1) - '0'));
