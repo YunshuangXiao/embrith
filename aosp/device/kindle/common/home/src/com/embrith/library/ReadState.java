@@ -4,6 +4,8 @@
  * ReadState: Where the reader stopped in a book, and its bookmarks, kept per book under library/state. */
 package com.embrith.library;
 
+import android.content.Context;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -42,6 +44,21 @@ final class ReadState {
     /** True when the book was opened before (the state file exists). */
     static boolean opened(File book) {
         return new File(DIR, Integer.toHexString(book.getPath().hashCode()) + ".txt").isFile();
+    }
+
+    /**
+     * The progress of a book for its badge: -2 when it was never opened, -1 when the percent is not known, else 0..100. The state file is
+     * parsed once and again only when its time or size changed (BookInfo keeps the answer).
+     */
+    static double progress(Context c, File book) {
+        File s = new File(DIR, Integer.toHexString(book.getPath().hashCode()) + ".txt");
+        long t = s.lastModified(), n = s.length();
+        if (t == 0) return -2;
+        Double kept = BookInfo.progress(c, book.getPath(), t, n);
+        if (kept != null) return kept.doubleValue();
+        double p = load(book).pct;
+        BookInfo.putProgress(c, book.getPath(), t, n, p);
+        return p;
     }
 
     static ReadState load(File book) {

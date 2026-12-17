@@ -9,8 +9,14 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -56,18 +62,26 @@ final class CoverView {
         tag.setVisibility(View.GONE);
         int side = Math.max(Ui.dp(act, 44), cw * 38 / 100);
         box.addView(tag, new FrameLayout.LayoutParams(side, side, Gravity.RIGHT | Gravity.TOP));
+        String bt0 = badge(act, f);   // one stat of the state file when nothing changed
+        if (bt0 != null) {
+            tag.setText(bt0);
+            tag.setVisibility(View.VISIBLE);
+        }
+        BookInfo.Row row = BookInfo.get(act, f, cw);   // one query: seen before, no worker and no second repaint
+        if (row != null && row.bmp != null) {
+            iv.setImageBitmap(row.bmp);   // the thumbnail is cut to the frame: the ImageView only scales it
+            box.setForeground(new Frame(act));   // the corners and the frame line over the cover
+            kind.setVisibility(View.GONE);
+            return box;
+        }
+        final boolean known = row != null;   // a row without a picture: the book has no cover
+        if (known && !needsMeta(act)) return box;
+        final int ew = Math.max(cw, BookInfo.MIN_W), eh = ch * ew / cw;   // the thumbnail is made at least MIN_W wide
         act.coverPool().execute(new Runnable() {
             @Override public void run() {
-                final String bt = badge(act, f);
-                if (bt != null) act.runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        if (act.isFinishing()) return;
-                        tag.setText(bt);
-                        tag.setVisibility(View.VISIBLE);
-                    }
-                });
-                Bitmap raw = Covers.load(f, cw, ch);
+                Bitmap raw = known ? null : Covers.load(f, ew, eh);
                 if (raw == null) {
+                    if (!known) BookInfo.put(act, f, ew, null);
                     if (!needsMeta(act)) return;
                     Meta.get(f);   // the title and the author, for the text in the empty cover
                     act.runOnUiThread(new Runnable() {
@@ -77,18 +91,68 @@ final class CoverView {
                     });
                     return;
                 }
-                final Bitmap b = LibraryActivity.fillRounded(raw, cw, ch, Ui.radius(act));
+                final Bitmap b = fill(raw, ew, eh);   // the thumbnail: cut to the shape of the frame
+                BookInfo.put(act, f, ew, b);
+                BookInfo.maintain(act);
                 act.runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (act.isFinishing()) return;
                         iv.setImageBitmap(b);
-                        box.setForeground(Ui.outline(act));   // the frame line over the cover
+                        box.setForeground(new Frame(act));   // the corners and the frame line over the cover
                         kind.setVisibility(View.GONE);
                     }
                 });
             }
         });
         return box;
+    }
+
+    /** The cover cut to w x h (scaled to fill, the middle kept), as RGB_565; src is recycled. */
+    private static Bitmap fill(Bitmap src, int w, int h) {
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+        float k = Math.max(w / (float) src.getWidth(), h / (float) src.getHeight());
+        Matrix m = new Matrix();
+        m.setScale(k, k);
+        m.postTranslate((w - src.getWidth() * k) / 2f, (h - src.getHeight() * k) / 2f);
+        Canvas cv = new Canvas(out);
+        cv.drawColor(Color.WHITE);
+        cv.drawBitmap(src, m, new Paint(Paint.FILTER_BITMAP_FLAG));
+        src.recycle();
+        return out;
+    }
+
+    /** The frame line of a cover, with the four corners outside the rounded frame painted in the page color (white; an inverted screen is inverted later by the display). */
+    private static final class Frame extends Drawable {
+        private final Drawable line;
+        private final Path corners = new Path();
+        private final Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float r;
+
+        Frame(Context c) {
+            line = Ui.outline(c);
+            r = Ui.radius(c);
+            white.setColor(Color.WHITE);
+            corners.setFillType(Path.FillType.EVEN_ODD);
+        }
+
+        @Override protected void onBoundsChange(Rect b) {
+            RectF f = new RectF(b);
+            corners.reset();
+            corners.addRect(f, Path.Direction.CW);
+            corners.addRoundRect(f, r, r, Path.Direction.CW);   // even-odd: what is left is the four corners
+            line.setBounds(b);
+        }
+
+        @Override public void draw(Canvas cv) {
+            cv.drawPath(corners, white);
+            line.draw(cv);
+        }
+
+        @Override public void setAlpha(int a) { }
+
+        @Override public void setColorFilter(ColorFilter f) { }
+
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     /** True when the text of a cover without a picture, or the name of a book, needs the title and the author read from the book. */
@@ -128,11 +192,11 @@ final class CoverView {
         return ext;
     }
 
-    /** The badge of a book (lib_badge): "new" for a book never opened, the percent read once it has a progress; null for none. Not on the UI thread. */
+    /** The badge of a book (lib_badge): "new" for a book never opened, the percent read once it has a progress; null for none. */
     private static String badge(Context c, File f) {
         if (Prefs.getStr(c, "lib_badge", "on").equals("off")) return null;
-        if (!ReadState.opened(f)) return T.t(c, "新");
-        double p = ReadState.load(f).pct;
+        double p = ReadState.progress(c, f);
+        if (p == -2) return T.t(c, "新");
         return p >= 1 ? Math.round(p) + "%" : null;
     }
 
