@@ -73,6 +73,13 @@ set_sync() {                      # ctl/conf (written by Android, kdispd, the wa
   done < "$SET_MEM"
   set_unlock
 }
+dev_defaults() {                  # developer mode off: every developer option is at its default (the list of DevActivity.DEFAULTS)
+  [ "$DEV_MODE" = 1 ] && return 0
+  for dd in LOG_FILE=0 "USB_CHECK=${USB_CHECK:-1}" LOCAL_WFM=du PAGE_WFM=gc16 SETTLE_MS=200 FAST_MS=250 SCROLL_MS=900 UI_PCT=10 \
+            PAGE_ANIM=1 ANIM_DIR=2 ANIM_IMG_PCT=20; do
+    set_put "${dd%%=*}" "${dd#*=}"
+  done
+}
 app_count_refresh() {             # APP_COUNT: catches installs and uninstalls made outside the launcher (only "zero or not" is corrected)
   n=$(ls -d "$BASE"/data/app/*-[0-9]* 2>/dev/null | wc -l); n=$((n + 0))
   cur=$(set_get APP_COUNT -1); cur=$((cur + 0))

@@ -59,7 +59,7 @@ public class BackupActivity extends Activity {
         }));
         Ui.note(this, body, "备份与恢复", "导出\t把勾选的类型打包到 embrith/backup/embrith-日期.tar, 连 USB 即可拷走.\n\n"
             + "导入\t读取 embrith/backup 里最新的 embrith-*.tar, 只导入勾选且备份里有的类型. 导入前当前状态会先存成 pre-import-日期.tar.\n\n"
-            + "系统设置\t不含 SSH 项, 也不含应用数量和开发模式.\n\n"
+            + "系统设置\t不含 SSH 项, 也不含应用数量和开发者选项.\n\n"
             + "显示设置\t下次启动 Embrith 时生效.\n\n"
             + "桌面与个性化\t只保存壁纸的路径, 不含图片本身.\n\n"
             + "SSH 设置\t端口, 登录方式, 密码哈希, 以及 /mnt/us/.ssh 里的密钥和 authorized_keys. 备份文件含这些内容, 请妥善保管.\n\n"

@@ -75,7 +75,7 @@ cmd_stop() {
   # Same approach as VeraDroid boot/stop.sh ("restarting" marker file, GPL-3.0).
   RS=; [ -f "$ST/restarting" ] && RS=1
   if [ -z "$RS" ] && [ -f "$ST/kdispd.pid" ] && [ -d "$K_CTL" ]; then touch "$K_CTL/exiting" 2>/dev/null; sleep 1; fi
-  [ "$DEV_MODE" = 1 ] && cmd_log > "$LOGDIR/last-stop-dmesg.txt" 2>/dev/null
+  [ "$LOG_FILE" = 1 ] && cmd_log > "$LOGDIR/last-stop-dmesg.txt" 2>/dev/null
   sync
   if alive; then
     # No "sys.powerctl shutdown": that goes through android_reboot (remount read-only). A PID-namespace init ignores
@@ -135,7 +135,7 @@ cmd_stop() {
   [ -x "$RUNBIN/kutil" ] && grep -q zram0 /proc/swaps && "$RUNBIN/kutil" swapoff /dev/zram0
   fi
   PL="$MOD/lib/pack-logs.sh"   # 生成 logs/diag.txt
-  [ "$DEV_MODE" = 1 ] && [ -f "$PL" ] && EMBRITH_DIR=$BASE EMBRITH_SET=$SET sh "$PL" -d "$LOGDIR" >> "$LOGDIR/last-run.txt" 2>&1
+  [ "$LOG_FILE" = 1 ] && [ -f "$PL" ] && EMBRITH_DIR=$BASE EMBRITH_SET=$SET sh "$PL" -d "$LOGDIR" >> "$LOGDIR/last-run.txt" 2>&1
   cleanup_strays   # old watchdogs and their jobs, inactive SSH sessions
   rm -f "$ST/stopping"
   say "stopped"

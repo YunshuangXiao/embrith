@@ -17,7 +17,7 @@ shot() {
 
 # one-shot state dump (never blocks for long)
 snapshot() {
-  [ "$DEV_MODE" = 1 ] || return 0      # without DEV_MODE the live state is collected only by report_gen
+  [ "$LOG_FILE" = 1 ] || return 0      # without LOG_FILE the live state is collected only by report_gen
   {
     echo "== snapshot $(date) elapsed=${1:-?}s"
     grep -E "MemTotal|MemFree|MemAvailable|SwapTotal|SwapFree" /proc/meminfo
@@ -125,7 +125,7 @@ cmd_fbdiag() {
 
 # ---- report: the last minutes of everything, for bug analysis ----------------------------------------------------------------
 # logs/report/report-YYYYMMDD-HHMMSS.txt. Made by hand: "embrith.sh report [minutes]", the Embrith Diag booklet, or the launcher
-# (Settings > General > Generate log, ctl/report_gen). Without DEV_MODE nothing writes debug logs to the flash all the time: the daemons write
+# (Settings > General > Generate log, ctl/report_gen). Without LOG_FILE nothing writes debug logs to the flash all the time: the daemons write
 # to $LOGD (memory, cut by ring_trim), the container's logcat and the kernel's dmesg are rings by themselves, and this reads all of them once.
 RPT=$LOGDIR/report
 
@@ -178,7 +178,7 @@ report_gen() {
   fi
   EMBRITH_DIR=$BASE EMBRITH_SET=$SET sh "$MOD/lib/pack-logs.sh" -d "$rp_work" -o "$rp_work/summary.txt" -m 12000 >/dev/null 2>&1
   {
-    echo "# embrith report $rp_t (logcat: last $rp_min min; power.log and kernel suspend lines: by count; the other daemon logs: their newest lines) DEV_MODE=${DEV_MODE:-0}"
+    echo "# embrith report $rp_t (logcat: last $rp_min min; power.log and kernel suspend lines: by count; the other daemon logs: their newest lines) DEV_MODE=${DEV_MODE:-0} LOG_FILE=${LOG_FILE:-0}"
     cat "$rp_work/summary.txt" 2>/dev/null
     [ -z "$2" ] && [ -s "$LOGD/auto-report.txt" ] && { echo; echo "## last abnormal stop (written to memory when it happened)"; tail -c 120000 "$LOGD/auto-report.txt"; }
     rp_tail "$rp_work/power.log" 300 "power.log (sleep and wake, newest 300 lines, not by minutes)"
@@ -202,9 +202,9 @@ report_gen() {
 
 # An abnormal stop (boot timeout, memory emergency, the container died or did not start): its state is gone with the container, so a short report
 # goes to memory now: $LOGD/auto-report.txt, one file of at most 200 KB, replaced each time. Reports made by hand include it.
-# DEV_MODE=1 writes flash files instead (snapshot).
+# LOG_FILE=1 writes flash files instead (snapshot).
 report_auto() {
-  [ "$DEV_MODE" = 1 ] && return 0
+  [ "$LOG_FILE" = 1 ] && return 0
   report_gen 5 "$LOGD/auto-report.txt"
 }
 

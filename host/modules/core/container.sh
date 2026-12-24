@@ -202,6 +202,7 @@ cmd_start() {
   [ -f "$MOD/assets/exit.raw" ] && SPLASH="$SPLASH --exitpage $MOD/assets/exit.raw"
   [ -f "$MOD/assets/restart.raw" ] && SPLASH="$SPLASH --restartpage $MOD/assets/restart.raw"
   set_load   # KOReader: the table is read once, here
+  dev_defaults   # before set_restore_ctl, which puts the table into ctl/conf for kdispd
   app_count_refresh
   app_count_refresh
   app_count_refresh
@@ -391,7 +392,7 @@ cmd_start() {
            pm grant com.embrith.home android.permission.WRITE_EXTERNAL_STORAGE
            true' >/dev/null 2>&1
     # what is installed (verify that the slim image really is the one running), and switch off leftovers that only cost memory
-    [ "$DEV_MODE" = 1 ] && ct_sh 'pm list packages' > "$LOGDIR/packages.txt" 2>&1
+    [ "$LOG_FILE" = 1 ] && ct_sh 'pm list packages' > "$LOGDIR/packages.txt" 2>&1
     # one-time (kept in /data): switch off components that only cost memory. Components only, never a whole package (see below)
     if [ ! -f "$BASE/data/local/slim-components.done" ]; then
       ct_sh_t 60 'pm disable android.ext.services/.notification.Ranker; pm disable com.android.providers.media/.MediaScannerService; pm disable com.android.providers.media/.MediaScannerReceiver' >/dev/null 2>&1 \
@@ -404,7 +405,7 @@ cmd_start() {
     #  the intent filter verifier, made system_server die on the next boot. The slim system image is the right way to save memory.)
   else
     if [ "$LIMIT" -le 0 ]; then
-      say "boot did not complete within ${BOOT_TIMEOUT}s: stopping so that the Kindle UI comes back (DEV_MODE=1 keeps logs/live.txt)"
+      say "boot did not complete within ${BOOT_TIMEOUT}s: stopping so that the Kindle UI comes back (LOG_FILE=1 keeps logs/live.txt)"
       report_auto
       touch "$STOPF"
     else

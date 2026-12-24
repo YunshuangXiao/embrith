@@ -37,6 +37,7 @@ conf_cache() {  # values the watchdog needs every tick, read once per change of 
   IDLE_MIN=15
   while IFS='=' read -r k v; do case "$k" in SLEEP_MIN) IDLE_MIN=$v ;; esac; done 2>/dev/null < "$K_CTL/conf"
   case "$IDLE_MIN" in ''|*[!0-9]*) IDLE_MIN=15 ;; esac
+  USB_CK=   # usb_check reads USB_CHECK again
 }
 cmd_supervise() {
   RUN_LIMIT=${1:-$RUN_LIMIT}

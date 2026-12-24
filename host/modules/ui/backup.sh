@@ -8,6 +8,8 @@
 BK_DIR=$SRC/backup
 BK_MEDIA=$BASE/data/media/0/Embrith
 BK_SSHDIR=/mnt/us/.ssh   # keys and authorized_keys of ssh-toggle.sh
+# the keys of the developer options (DevActivity) stay out of the backup, and an import keeps the values of this device
+BK_DEV='^(DEV_MODE|LOG_FILE|USB_CHECK|LOCAL_WFM|PAGE_WFM|SETTLE_MS|FAST_MS|SCROLL_MS|UI_PCT|PAGE_ANIM|ANIM_DIR|ANIM_IMG_PCT)='
 
 bk_status() {   # ID STATE MSG
   printf 'id=%s\nstate=%s\nmsg=%s\n' "$1" "$2" "$3" > "$K_CTL/backup.tmp" 2>/dev/null && chmod 666 "$K_CTL/backup.tmp" && mv "$K_CTL/backup.tmp" "$K_CTL/backup"
@@ -18,8 +20,8 @@ bk_export() {   # ID CATS [PREFIX]
   id=$1; cats=$2; pre=${3:-embrith}; w=$ST/bk-out
   bk_status "$id" run ""
   rm -rf "$w"; mkdir -p "$w" "$BK_DIR" || { bk_status "$id" err "cannot create the backup folder"; return 1; }
-  if bk_has sys "$cats"; then set_sync 2>/dev/null; cp "$SET_MEM" "$w/custom.conf" 2>/dev/null; fi
-  if bk_has disp "$cats"; then cp "$SET/display.conf" "$w/display.conf" 2>/dev/null; fi
+  if bk_has sys "$cats"; then set_sync 2>/dev/null; grep -Ev "$BK_DEV" "$SET_MEM" > "$w/custom.conf" 2>/dev/null; fi
+  if bk_has disp "$cats"; then grep -Ev "$BK_DEV" "$SET/display.conf" > "$w/display.conf" 2>/dev/null; fi
   if bk_has widget "$cats"; then cp "$BK_MEDIA/backup/stage/prefs.tsv" "$w/prefs.tsv" 2>/dev/null; fi
   if bk_has usage "$cats"; then cp "$BK_MEDIA/backup/stage/usage.tsv" "$w/usage.tsv" 2>/dev/null; fi
   if bk_has ssh "$cats"; then
@@ -58,12 +60,15 @@ bk_import() {   # ID CATS: the newest embrith-*.tar in the backup folder
   bk_export "$id" "$cats" pre-import >/dev/null 2>&1   # the current state is kept before it is replaced
   w=$ST/bk-in   # bk_export shares the global w and has already deleted its own folder
   if bk_has sys "$cats" && [ -f "$w/custom.conf" ]; then
+    grep -Ev "$BK_DEV" "$w/custom.conf" > "$w/custom.in"   # backups made before this filter still hold them
     while IFS='=' read -r k v; do
       case "$k" in ''|'#'*|SSH_*|APP_COUNT|DEV_MODE|*[!A-Z0-9_]*) continue ;; esac
       set_put "$k" "$v"; conf_put "$k" "$v"
-    done < "$w/custom.conf"
+    done < "$w/custom.in"
   fi
-  if bk_has disp "$cats" && [ -f "$w/display.conf" ]; then cp "$w/display.conf" "$SET/display.conf.import"; fi
+  if bk_has disp "$cats" && [ -f "$w/display.conf" ]; then
+    { grep -Ev "$BK_DEV" "$w/display.conf"; grep -E "$BK_DEV" "$SET/display.conf" 2>/dev/null; true; } > "$SET/display.conf.import"
+  fi
   mkdir -p "$BK_MEDIA/backup/stage"
   for f in prefs.tsv usage.tsv; do
     c=widget; [ "$f" = usage.tsv ] && c=usage

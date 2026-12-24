@@ -141,11 +141,11 @@ ct_ps() {
 # the Kindle's own kernel chatter (touch, battery, moisture sensor...) would drown Android's init messages
 cmd_log() { dmesg | grep -Ev "healthd: battery|detect_moist|moist_det|max20342|cc_int|cc_status|res_int2|Finite/Open|\[ktch\]|peak:|wdtk|bd71827|opt3001" | tail -n 300; }
 
-# The debug logs of the daemons live in memory ($LOGD = $ST/ring) unless DEV_MODE=1, and they are size-limited: a *.log over 160 KB is cut to
+# The debug logs of the daemons live in memory ($LOGD = $ST/ring) unless LOG_FILE=1, and they are size-limited: a *.log over 160 KB is cut to
 # its last 80 KB (in place, same inode: the writers keep appending; the first, cut line is dropped), and the whole folder stays under 1.5 MB.
-# Called by the watchdog every minute.
+# Called by the watchdog every 5 minutes.
 ring_trim() {
-  [ "$DEV_MODE" = 1 ] && return 0
+  [ "$LOG_FILE" = 1 ] && return 0
   for rt_f in "$LOGD"/*.log; do
     [ -f "$rt_f" ] || continue
     rt_s=$(wc -c < "$rt_f" 2>/dev/null); [ "${rt_s:-0}" -gt 163840 ] || continue

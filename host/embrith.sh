@@ -36,11 +36,12 @@ BIN=$DIR/bin
 RUNBIN=/var/tmp/embrith-bin
 ST=/var/tmp/embrith-state
 LOGDIR=$SRC/logs
-# DEV_MODE=1 in settings/custom.conf (developer mode): the debug logs are files in $LOGDIR (flash), as before, and update.sh installs whatever is in
-# $SRC/src without checking it. Otherwise the logs go to a size-capped folder in memory ($ST/ring, cut by ring_trim) and "embrith.sh report" collects
-# the last minutes (Settings > General > Generate log).
+# DEV_MODE=1 in settings/custom.conf (developer mode): update.sh installs whatever is in $SRC/src without checking it, and the switches below apply.
+# LOG_FILE=1 (only with DEV_MODE=1): the debug logs are files in $LOGDIR (flash). Otherwise they go to a size-capped folder in memory ($ST/ring,
+# cut by ring_trim) and "embrith.sh report" collects the last minutes (Settings > General > Generate log).
 DEV_MODE=$(sed -n 's/^DEV_MODE=//p' "$SET/custom.conf" 2>/dev/null | head -n1 | tr -dc '01')
-if [ "$DEV_MODE" = 1 ]; then LOGD=$LOGDIR; else LOGD=$ST/ring; fi
+LOG_FILE=0; [ "$DEV_MODE" = 1 ] && LOG_FILE=$(sed -n 's/^LOG_FILE=//p' "$SET/custom.conf" 2>/dev/null | head -n1 | tr -dc '01')
+if [ "$LOG_FILE" = 1 ]; then LOGD=$LOGDIR; else LOGD=$ST/ring; fi
 FBINK=/mnt/us/libkh/bin/fbink
 mkdir -p "$ST" "$LOGDIR" "$LOGD" "$SET" "$WALL" "$SHOTS" "$SRC/android"
 

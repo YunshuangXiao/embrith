@@ -119,15 +119,15 @@ usb_eject() {
 }
 
 usb_check() {
-  # USB_CHECK=0 (custom.conf wins over default.conf) pauses the detection, e.g. in an emulator whose virtual UDC is always configured; read once per watchdog
-  [ -n "$USB_CK" ] || USB_CK=$(set_get USB_CHECK "$USB_CHECK")
-  [ "$USB_CK" = 0 ] && return 0
+  # USB_CHECK=0 (custom.conf wins over default.conf) pauses the detection, e.g. in an emulator whose virtual UDC is always configured; read again after a change of ctl/conf
   [ -f "$ST/asleep" ] || [ -d "$ST/sleeplock" ] && return 0
   if [ -f "$ST/usb_ejected" ]; then      # wait for the cable to be pulled: one lipc call every 6 s, only in this state
     [ $((${el:-0} - ${USB_T:-0})) -ge 6 ] || return 0
     USB_T=${el:-0}; charging || usb_rearm
     return 0
   fi
+  [ -n "$USB_CK" ] || USB_CK=$(set_get USB_CHECK "$USB_CHECK")
+  [ "$USB_CK" = 0 ] && return 0
   if usb_configured; then
     [ -f "$ST/usb_shown" ] || { : > "$ST/usb_shown"; usb_note usb; say "usb: computer connected, page shown"; }
   elif [ -f "$ST/usb_shown" ]; then
