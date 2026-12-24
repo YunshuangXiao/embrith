@@ -8,9 +8,7 @@ import android.app.Activity;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
-import android.text.InputType;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 
 import java.util.ArrayList;
@@ -160,18 +158,16 @@ public class SyncActivity extends Activity {
     }
 
     private void askPin(final String ip, String name) {
-        final EditText in = new EditText(this);
-        in.setInputType(InputType.TYPE_CLASS_NUMBER);
-        in.setHint(Ui.t(this, "对方设备显示的 6 位配对码"));
-        new Ui.Builder(this).setTitle(name).setView(in)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) {
-                    String pin = in.getText().toString().trim();
-                    if (pin.matches("\\d{6}")) Ctl.putSecret("sync_req", "join " + ip + " " + pin);
-                    else Ui.toast(SyncActivity.this, "配对码是 6 位数字", true);
+        Keypad.dialog(this, name, "对方设备显示的 6 位配对码", null, "", 6, Keypad.slots(6, 0), new Keypad.Done() {
+            @Override public boolean done(String pin) {
+                if (pin.length() != 6) {
+                    Ui.toast(SyncActivity.this, "配对码是 6 位数字", true);
+                    return false;
                 }
-            })
-            .setNegativeButton("取消", null).show();
+                Ctl.putSecret("sync_req", "join " + ip + " " + pin);
+                return true;
+            }
+        });
     }
 
     private void askLeave() {

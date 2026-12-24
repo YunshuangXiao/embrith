@@ -11,11 +11,9 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.View;
 import android.graphics.Bitmap;
 import android.os.Handler;
-import android.widget.EditText;
 import android.widget.ImageView;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -238,25 +236,19 @@ public class WallpaperActivity extends Activity {
     }
 
     private void askCustomFade() {
-        final EditText in = new EditText(this);
-        in.setInputType(InputType.TYPE_CLASS_NUMBER);
-        in.setHint(Ui.t(this, "0 到 90"));
-        in.setText(Prefs.getStr(this, target + "_fade", "0"));
-        in.setSelectAllOnFocus(true);
-        new Ui.Builder(this).setTitle(targetName() + Ui.gap(this) + Ui.t(this, "褪色百分比 (0 到 90)")).setView(in)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) {
-                    int n = -1;
-                    try { n = Integer.parseInt(in.getText().toString().trim()); } catch (NumberFormatException e) { n = -1; }
-                    if (n < 0 || n > 90) {
-                        Ui.toast(WallpaperActivity.this, "请输入 0 到 90 的整数", true);
-                        return;
-                    }
-                    Prefs.putStr(WallpaperActivity.this, target + "_fade", String.valueOf(n));
-                    update();
+        Keypad.dialog(this, targetName() + Ui.gap(this) + Ui.t(this, "褪色百分比 (0 到 90)"), null, null,
+                Ui.t(this, "当前") + " " + Prefs.getStr(this, target + "_fade", "0"), 2, Keypad.PLAIN, new Keypad.Done() {
+            @Override public boolean done(String digits) {
+                int n = Keypad.number(digits);
+                if (n < 0 || n > 90) {
+                    Ui.toast(WallpaperActivity.this, "请输入 0 到 90 的整数", true);
+                    return false;
                 }
-            })
-            .setNegativeButton("取消", null).show();
+                Prefs.putStr(WallpaperActivity.this, target + "_fade", String.valueOf(n));
+                update();
+                return true;
+            }
+        });
     }
 
     private void update() {

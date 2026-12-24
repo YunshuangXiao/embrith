@@ -7,13 +7,10 @@ package com.embrith.home;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
-import android.text.InputType;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 
 import java.io.File;
@@ -118,30 +115,23 @@ public class SshActivity extends Activity {
 
     private void askPort(final String src) {
         String cur = Ctl.status().get(portKey(src));
-        final EditText in = new EditText(this);
-        in.setInputType(InputType.TYPE_CLASS_NUMBER);
-        in.setText(cur == null || cur.length() == 0 ? "2222" : cur);
-        in.setSelectAllOnFocus(true);
-        new Ui.Builder(this)
-            .setTitle(label(src) + Ui.t(this, " 端口"))
-            .setView(in)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) {
-                    int n;
-                    try { n = Integer.parseInt(in.getText().toString().trim()); } catch (NumberFormatException e) { n = 0; }
-                    String other = Ctl.status().get(portKey(emb(src) ? "koreader" : "embrith"));
-                    if (n < 1 || n > 65535) {
-                        Ui.toast(SshActivity.this, "端口范围 1 到 65535", true);
-                    } else if (String.valueOf(n).equals(other)) {
-                        Ui.toast(SshActivity.this, "这个端口已被另一个来源使用", true);
-                    } else {
-                        Ctl.put("ssh_port", src + " " + n);
-                        later();
-                    }
+        Keypad.dialog(this, label(src) + Ui.t(this, " 端口"), null, null,
+                Ui.t(this, "当前") + " " + (cur == null || cur.length() == 0 ? "2222" : cur), 5, Keypad.PLAIN, new Keypad.Done() {
+            @Override public boolean done(String digits) {
+                int n = Keypad.number(digits);
+                String other = Ctl.status().get(portKey(emb(src) ? "koreader" : "embrith"));
+                if (n < 1 || n > 65535) {
+                    Ui.toast(SshActivity.this, "端口范围 1 到 65535", true);
+                } else if (String.valueOf(n).equals(other)) {
+                    Ui.toast(SshActivity.this, "这个端口已被另一个来源使用", true);
+                } else {
+                    Ctl.put("ssh_port", src + " " + n);
+                    later();
+                    return true;
                 }
-            })
-            .setNegativeButton("取消", null)
-            .show();
+                return false;
+            }
+        });
     }
 
     static String authText(String mode, String pw) {

@@ -7,19 +7,15 @@ package com.embrith.home;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.os.Bundle;
-import android.text.InputFilter;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 色温设置: opened from the status panel (色温 > 时间设置 ›) and from 设置 > 个性化 > 色温设置.
+ * 亮度与色温: opened from the status panel (色温 > 时间设置 ›) and from 设置 > 显示 > 亮度与色温.
  * Brightness value and "自动调整亮度" (fl_auto request), the global warmth WARM_DEFAULT (0..24),
  * and "色温启动时间设置": AMBER_SCHED(0/1), AMBER_ON / AMBER_OFF (HHMM), AMBER_LEVEL (warmth inside the window).
  * All values are written to ctl/conf; embrith.sh (ui/ctl.sh amber_sched) applies them and set_sync keeps them.
@@ -59,7 +55,7 @@ public class AmberScheduleActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout body = Ui.page(this, "色温设置", null);
+        LinearLayout body = Ui.page(this, "亮度与色温", null);
 
         // brightness: value (read from ctl/status, FL) and the global auto-brightness switch
         LinearLayout g = Ui.addGroup(body);
@@ -154,37 +150,19 @@ public class AmberScheduleActivity extends Activity {
         try { return Math.max(0, Math.min(24, Integer.parseInt(Ctl.get(key, String.valueOf(def))))); } catch (NumberFormatException e) { return def; }
     }
 
-    /** A two digit number field for the time dialog. */
-    private EditText timeField(int v) {
-        EditText e = new EditText(this);
-        e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setFilters(new InputFilter[] { new InputFilter.LengthFilter(2) });
-        e.setText(String.format(java.util.Locale.US, "%02d", v));
-        e.setGravity(Gravity.CENTER);
-        e.setTextSize(24);
-        e.setSelectAllOnFocus(true);
-        return e;
-    }
-
-    private static int num(EditText e) {
-        try { return Integer.parseInt(e.getText().toString().trim()); } catch (NumberFormatException x) { return -1; }
-    }
-
-    /** Time typed in two fields, in the same dialog style as the other ones. 12/24 hour follows Prefs.clock24 (the clock on the status bar). */
+    /** Time typed as four digits on the keypad. 12/24 hour follows Prefs.clock24 (the clock on the status bar). Nothing typed keeps the time (only AM/PM changes). */
     private void pick(final String key, String def, final Ui.Row row) {
         String v = Ctl.get(key, def);
         if (v.length() == 3) v = "0" + v;
         int h = 21, m = 0;
         try { h = Integer.parseInt(v.substring(0, 2)); m = Integer.parseInt(v.substring(2, 4)); } catch (Exception e) { h = 21; m = 0; }
         final boolean h24 = Prefs.clock24(this);
-        final EditText eh = timeField(h24 ? h : (h % 12 == 0 ? 12 : h % 12));
-        final EditText em = timeField(m);
+        final String cur = String.format(java.util.Locale.US, "%02d%02d", h24 ? h : (h % 12 == 0 ? 12 : h % 12), m);
         final boolean[] pm = { h >= 12 };
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER);
-        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 4));
+        LinearLayout ampm = null;
         if (!h24) {
+            ampm = new LinearLayout(this);
+            ampm.setOrientation(LinearLayout.HORIZONTAL);
             final Ui.FlatButton am = Ui.button(this, "上午").noFrame();
             final Ui.FlatButton pmb = Ui.button(this, "下午").noFrame();
             am.setInverted(!pm[0]);
@@ -195,27 +173,28 @@ public class AmberScheduleActivity extends Activity {
             pmb.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View x) { pm[0] = true; am.setInverted(false); pmb.setInverted(true); }
             });
-            box.addView(am);
-            box.addView(pmb);
+            ampm.addView(am, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1f));
+            ampm.addView(pmb, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1f));
         }
-        box.addView(eh, new LinearLayout.LayoutParams(Ui.dp(this, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
-        box.addView(Ui.text(this, ":", 24, true));
-        box.addView(em, new LinearLayout.LayoutParams(Ui.dp(this, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
-        new Ui.Builder(this).setTitle(row.label.getText().toString()).setView(box)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) {
-                    int hh = num(eh), mm = num(em);
-                    boolean ok = mm >= 0 && mm <= 59 && (h24 ? (hh >= 0 && hh <= 23) : (hh >= 1 && hh <= 12));
-                    if (!ok) {
-                        Ui.toast(AmberScheduleActivity.this, h24 ? "请输入有效时间 (0 到 23 时, 0 到 59 分)" : "请输入有效时间 (1 到 12 时, 0 到 59 分)", true);
-                        return;
-                    }
-                    if (!h24) hh = (hh % 12) + (pm[0] ? 12 : 0);
-                    Ctl.set(key, String.format(java.util.Locale.US, "%02d%02d", hh, mm));
-                    update();
+        Keypad.dialog(this, row.label.getText().toString(), null, ampm, Ui.t(this, "当前") + " " + fmt(cur), 4, Keypad.slots(4, 2), new Keypad.Done() {
+            @Override public boolean done(String digits) {
+                String t = digits.length() == 0 ? cur : digits;
+                int hh = -1, mm = -1;
+                if (t.length() == 4) {
+                    hh = Integer.parseInt(t.substring(0, 2));
+                    mm = Integer.parseInt(t.substring(2));
                 }
-            })
-            .setNegativeButton("取消", null).show();
+                boolean ok = mm >= 0 && mm <= 59 && (h24 ? (hh >= 0 && hh <= 23) : (hh >= 1 && hh <= 12));
+                if (!ok) {
+                    Ui.toast(AmberScheduleActivity.this, h24 ? "请输入有效时间 (0 到 23 时, 0 到 59 分)" : "请输入有效时间 (1 到 12 时, 0 到 59 分)", true);
+                    return false;
+                }
+                if (!h24) hh = (hh % 12) + (pm[0] ? 12 : 0);
+                Ctl.set(key, String.format(java.util.Locale.US, "%02d%02d", hh, mm));
+                update();
+                return true;
+            }
+        });
     }
 
     private void update() {
