@@ -29,6 +29,24 @@ for D in $(cd "$HERE/device/kindle" && ls -d */ | tr -d / | grep -v '^kc$'); do
   mv "$SRC/device/kindle/$D.new" "$SRC/device/kindle/$D"
   find "$SRC/device/kindle/$D" -name '*:*' -print -delete 2>/dev/null | sed 's/^/removed (colon in file name): /' || true
 done
+# ---- k2pdfopt (PDF 重排): 源码不入库, 由 12-k2pdfopt.sh 取到 sources/libk2pdfopt, 这里复制进编译树 ----
+K2="$HERE/sources/libk2pdfopt"
+[ -f "$K2/lib/koptreflow.c" ] || { echo "找不到 $K2, 先运行: bash 12-k2pdfopt.sh"; exit 1; }
+python3 "$HERE/patches/k2pdfopt-nolept.py" "$K2"
+mkdir -p "$SRC/device/kindle/common/k2reflow/k2pdfopt"
+cp -r "$K2/lib" "$K2/k2pdfoptlib" "$K2/willuslib" "$SRC/device/kindle/common/k2reflow/k2pdfopt/"
+# ---- MuPDF (PDF 渲染): 源码不入库, 由 14-mupdf.sh 取到 sources/mupdf, 这里只复制用到的目录 ----
+MU="$HERE/sources/mupdf"
+[ -f "$MU/include/mupdf/fitz.h" ] || { echo "找不到 $MU, 先运行: bash 14-mupdf.sh"; exit 1; }
+MUDST="$SRC/device/kindle/common/mupdfpage/mupdf"
+for P in include source/fitz source/pdf generated/resources/fonts/urw scripts/freetype scripts/libjpeg \
+    thirdparty/freetype/include thirdparty/freetype/src thirdparty/libjpeg thirdparty/zlib thirdparty/jbig2dec \
+    thirdparty/openjpeg/src/lib/openjp2 thirdparty/mujs; do
+  mkdir -p "$MUDST/$(dirname "$P")"
+  cp -r "$MU/$P" "$MUDST/$P"
+done
+# 第三方目录里自带的编译描述不能进入 AOSP 的扫描
+find "$MUDST" \( -name 'Android.mk' -o -name 'Android.bp' \) -print -delete
 # the marker may only exist after init.cpp has been patched (re-created below)
 rm -f "$SRC/device/kindle/common/kindle-init-patched"
 

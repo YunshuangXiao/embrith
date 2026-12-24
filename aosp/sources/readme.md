@@ -1,6 +1,6 @@
 # aosp/sources 说明
 
-本目录存放编译 SwiftShader 所需的第三方源码和工具. 它们体积大, 不入库 (.gitignore 已忽略下面两个子目录), 编译前请自行准备. 许可证和是否分发, 见 third_party/README.md.
+本目录存放编译所需的第三方源码和工具. 它们不入库 (.gitignore 已忽略下面的子目录), 编译前请自行准备. 许可证和是否分发, 见 third_party/README.md.
 
 ## android-ndk-r15c
 
@@ -25,3 +25,17 @@ SS_SRC=$PWD/sources/swiftshader-2018 NDK=$PWD/sources/android-ndk-r15c bash 10-s
 ```
 
 产物 libEGL_swiftshader.so 等放进 aosp/device/kindle/common/swiftshader/lib/ (不入库). 缺少这些文件时, 编译镜像会报错.
+
+## libk2pdfopt
+
+- 用途: PDF 重排, 编译为镜像里的 libk2reflow.so.
+- 来源: https://github.com/koreader/libk2pdfopt, 提交 64aa9ccfcd55921c596458cb8a7197339d5f32c3 (KOReader 固定的版本).
+- 许可证: AGPL-3.0, 见 third_party/README.md.
+- 获取: 在 aosp/ 目录运行 `bash 12-k2pdfopt.sh` (取源码并应用 patches/k2pdfopt-nolept.py), 必须在 05-apply.sh 之前.
+
+## mupdf
+
+- 用途: PDF 渲染, 编译为镜像里的 libmupdfpage.so.
+- 来源: https://github.com/ArtifexSoftware/mupdf-downloads 的 mupdf-1.27.2-source.tar.gz (KOReader 固定的版本).
+- 许可证: AGPL-3.0, 见 third_party/README.md.
+- 获取: 在 aosp/ 目录运行 `bash 14-mupdf.sh` (下载, 校验 sha256, 解压到 sources/mupdf), 必须在 05-apply.sh 之前.

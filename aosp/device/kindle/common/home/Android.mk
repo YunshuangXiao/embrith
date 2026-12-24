@@ -11,5 +11,7 @@ LOCAL_SRC_FILES := $(call all-java-files-under, src)
 # assets/pinyin.tsv: the offline pinyin dictionary of EmbrithIME (made by tools/make-ime.py)
 LOCAL_ASSET_DIR := $(LOCAL_PATH)/assets
 LOCAL_SDK_VERSION := current
+# libk2reflow: PDF reflow (../k2reflow); libmupdfpage: PDF rendering (../mupdfpage)
+LOCAL_JNI_SHARED_LIBRARIES := libk2reflow libmupdfpage
 LOCAL_PROGUARD_ENABLED := disabled
 include $(BUILD_PACKAGE)

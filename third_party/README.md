@@ -21,7 +21,7 @@
 | WebView (新) com.embrith.webview | 由 Chromium 源码自行编译, 不入库: aosp/device/kindle/common/webview/webview.apk (本地文件, 由 aosp/device/kindle/common/webview/Android.mk 作为 WebViewGoogle 打进镜像, 模块名沿用旧名, 随发布包的 embrith.raw 分发). 源码 https://chromium.googlesource.com/chromium/src.git 标签 119.0.6045.194, 构建目标 system_webview_apk, 并应用补丁 aosp/device/kindle/common/webview/chromium-nogms.patch (去掉对 Google Play 服务客户端库的依赖; 补丁本身修改的是 BSD-3-Clause 的 Chromium 源码), GN 参数和构建步骤见同目录 readme. 用自有密钥签名 (CN=Embrith WebView), 证书 SHA-256 2ca861e5b829f5aba0be12b7abfae4f38f99ac47b1204e47ca6d855f638ce58e, 私钥不入库, 证书 base64 见 aosp/patches/webview-sig.txt | Chromium 源码为 BSD-3-Clause 等开源许可, 其 third_party/ 下各组件另有各自许可 (以源码树内许可文件为准); 构建时关闭了专有编解码器 (proprietary_codecs = false). apk 里不含 Google Play 服务库. 第三方许可汇总由 Chromium 生成 (about_credits.html), 另存为 aosp/device/kindle/common/webview/webview_licenses.notice (不入库), 经 Android.mk 的 LOCAL_NOTICE_FILE 交给 AOSP 的 NOTICE 机制, 编译后的 system/etc/NOTICE.html.gz 已含该汇总 (解压后约 12 MB, 含 WebViewGoogle 条目) | apk SHA-256 5158f50ab9e73241ae5534fde8fee9ea6d81d65e8e781a0750eb2cfe0445c902 (本次构建) |
 | 字体 | Embrith 仓库不含字体文件. 镜像里的字体由 AOSP 构建树带入: aosp/device/kindle/common/kindle_common.mk 引用 frameworks/base/data/fonts, external/roboto-fonts, external/noto-fonts, external/google-fonts 下的 dancing-script, carrois-gothic-sc, coming-soon, cutive-mono | 以 AOSP 各字体目录里的 NOTICE 和 LICENSE 为准; 字体随镜像分发, 未在 Embrith 界面中单独列出, 也未特意指定 | 用户自己放在 /mnt/us/fonts 的字体 (设置项 FONT_FILE, SSH 页面用的 NotoSerifSC) 不由本项目分发 |
 | 拼音词典 pinyin.tsv | aosp/device/kindle/common/home/assets/pinyin.tsv . 与 RetyOS 的 sources/stage4/minimal/assets/pinyin.tsv 逐字节相同 | Apache-2.0 (数据派生自 Android Pinyin IME, 作者见 PINYIN-AUTHORS.txt, 许可证文本见 PINYIN-LICENSE.txt) | 不是 MIT, 也不是本项目原创数据 |
-| Lucide 图标 | aosp/device/kindle/common/home/res/drawable/ic_*.xml (44 个), 由 Lucide 的 svg 转换为 Android VectorDrawable, 用于桌面与设置界面; 使用处见 Icons.java, LogBoard.java. 上游 https://lucide.dev/ | ISC (Lucide Contributors); 其中派生自 Feather 的部分为 MIT (Cole Bemis). 许可证文本见本文件文末 | 项目使用, 随镜像分发. 转换前的 svg 文件 (47 个, 2026-11-18 直接从官网 https://lucide.dev/icons/ 下载) 保存在开发者本地 icons/ 目录, 不在本仓库. 按 lucide.dev/license 的 MIT (Feather) 清单核对, 本项目使用的 check, chevron-down, chevron-left, chevron-right, chevron-up, info, lock, minus, monitor, plus, power, search, x 共 13 个属于 Feather 派生, 其余按 ISC. |
+| Lucide 图标 | aosp/device/kindle/common/home/res/drawable/ic_*.xml (53 个), 由 Lucide 的 svg 转换为 Android VectorDrawable, 用于桌面与设置界面; 使用处见 Icons.java, LogBoard.java. 上游 https://lucide.dev/ | ISC (Lucide Contributors); 其中派生自 Feather 的部分为 MIT (Cole Bemis). 许可证文本见本文件文末 | 项目使用, 随镜像分发. 转换前的 svg 文件 (47 个, 2026-11-18 直接从官网 https://lucide.dev/icons/ 下载) 保存在开发者本地 icons/ 目录, 不在本仓库. 按 lucide.dev/license 的 MIT (Feather) 清单核对, 本项目使用的 check, chevron-down, chevron-left, chevron-right, chevron-up, info, lock, minus, monitor, plus, power, search, x 共 13 个属于 Feather 派生, 其余按 ISC. |
 
 ## 3. 只在构建时使用, 不随发布包分发
 
@@ -109,3 +109,24 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## MuPDF (PDF 渲染)
+
+- 用途: 随镜像分发, 编译为 system/lib/libmupdfpage.so.
+- 来源: Artifex Software 的 MuPDF 1.27.2, https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.27.2/mupdf-1.27.2-source.tar.gz (sha256 553867b135303dc4c25ab67c5f234d8e900a0e36e66e8484d99adc05fe1e8737).
+- 源码位置: aosp/14-mupdf.sh 取到 aosp/sources/mupdf (不入库), aosp/05-apply.sh 复制进编译树, 与 aosp/device/kindle/common/mupdfpage/ 一起编译.
+- 许可证: AGPL-3.0-or-later (见 MuPDF 的 COPYING), 组合方式同下面的 k2pdfopt.
+- 同时编入的随源码附带组件 (各自目录内有许可证全文): FreeType (FTL 或 GPLv2), libjpeg (IJG), zlib (zlib), jbig2dec (AGPL-3.0), OpenJPEG (BSD-2-Clause), MuJS 的正则部分 (ISC), URW Base 14 字体 (见 resources/fonts/urw).
+- 改动: 14-mupdf.sh 关闭 32 位 ARM 汇编 (include/mupdf/fitz/system.h).
+- 分发要求: 分发含该库的镜像时, 必须同时提供对应源码 (上述压缩包, aosp/14-mupdf.sh 和 mupdfpage/).
+- 参考: 版本和编译选项参考 KOReader (AGPL-3.0) 的 base/thirdparty/mupdf/CMakeLists.txt.
+
+## k2pdfopt (PDF 重排)
+
+- 用途: 随镜像分发, 编译为 system/lib/libk2reflow.so.
+- 来源: 上游 http://willus.com/k2pdfopt/ (版权 willus.com). 使用 KOReader 维护的 https://github.com/koreader/libk2pdfopt, 提交 64aa9ccfcd55921c596458cb8a7197339d5f32c3.
+- 源码位置: aosp/12-k2pdfopt.sh 取到 aosp/sources/libk2pdfopt (不入库), aosp/05-apply.sh 复制进编译树, 与 aosp/device/kindle/common/k2reflow/ 一起编译.
+- 许可证: AGPL-3.0-or-later (见各源文件头部), 全文 https://www.gnu.org/licenses/agpl-3.0.txt . 这部分仍按 AGPL, 与本项目 GPL-3.0-or-later 的组合依据两个许可证各自的第 13 条.
+- 改动: 见 aosp/patches/k2pdfopt-nolept.py, 去掉 koptreflow.c 里生成取词框的代码和对 leptonica 的依赖. 不编译 tesseract 和 MuPDF 相关部分.
+- 分发要求: 分发含该库的镜像时, 必须同时提供对应源码 (上述提交, 该补丁和 k2reflow/).
+- 参考: 重排参数和缩放方式参考 KOReader (AGPL-3.0) 的 frontend/document/koptinterface.lua 和 base/ffi/koptcontext.lua, 用于 k2reflow/k2reflow.c 和 PdfPages.java.

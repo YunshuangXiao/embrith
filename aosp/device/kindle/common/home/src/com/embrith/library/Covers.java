@@ -8,8 +8,6 @@ package com.embrith.library;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.graphics.pdf.PdfRenderer;
-import android.os.ParcelFileDescriptor;
 import android.util.Xml;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -43,7 +41,7 @@ final class Covers {
         boolean mobi = ext.equals("mobi") || ext.equals("azw") || ext.equals("azw3") || ext.equals("prc");
         boolean kfx = ext.equals("kfx");
         if (!epub && !comic && !mobi && !kfx && !ext.equals("pdf")) return null;
-        String key = Integer.toHexString((book.getPath() + "|" + book.lastModified() + "|" + book.length()).hashCode()) + "_" + w;
+        String key = prefix(book) + w;
         File png = new File(DIR, key + ".png");
         File none = new File(DIR, key + ".none");
         if (none.exists()) return null;
@@ -74,6 +72,17 @@ final class Covers {
             // the cache is not writable: the cover is simply made again next time
         }
         return b;
+    }
+
+    private static String prefix(File book) {
+        return Integer.toHexString((book.getPath() + "|" + book.lastModified() + "|" + book.length()).hashCode()) + "_";
+    }
+
+    /** Deletes the cover files of one book, of every width, and its "no cover" mark. */
+    static void forget(File book) {
+        String p = prefix(book);
+        File[] fs = DIR.listFiles();
+        if (fs != null) for (File f : fs) if (f.getName().startsWith(p)) f.delete();
     }
 
     static String local(String name) {
@@ -223,26 +232,16 @@ final class Covers {
     }
 
     private static Bitmap fromPdf(File book, int w) throws Exception {
-        ParcelFileDescriptor fd = ParcelFileDescriptor.open(book, ParcelFileDescriptor.MODE_READ_ONLY);
+        MuPdf doc = new MuPdf(book.getPath());
         try {
-            PdfRenderer r = new PdfRenderer(fd);
-            try {
-                if (r.getPageCount() < 1) return null;
-                PdfRenderer.Page page = r.openPage(0);
-                try {
-                    int bh = Math.max(1, page.getHeight() * w / Math.max(1, page.getWidth()));
-                    Bitmap b = Bitmap.createBitmap(w, bh, Bitmap.Config.ARGB_8888);
-                    b.eraseColor(Color.WHITE);
-                    page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                    return b;
-                } finally {
-                    page.close();
-                }
-            } finally {
-                r.close();
-            }
+            if (doc.count() < 1) return null;
+            float[] size = doc.size(0);
+            float k = w / Math.max(1, size[0]);
+            Bitmap b = Bitmap.createBitmap(w, Math.max(1, Math.round(size[1] * k)), Bitmap.Config.ARGB_8888);
+            doc.render(0, b, k, 0, 0);
+            return b;
         } finally {
-            fd.close();
+            doc.close();
         }
     }
 }
