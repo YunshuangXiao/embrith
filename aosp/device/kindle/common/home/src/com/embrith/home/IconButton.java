@@ -49,7 +49,7 @@ public final class IconButton extends LinearLayout {
         noFade = true;
     }
 
-    void setLabel(String s) {
+    public void setLabel(String s) {
         label.setText(Ui.t(getContext(), s));
     }
 
