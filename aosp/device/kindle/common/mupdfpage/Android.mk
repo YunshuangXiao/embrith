@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Embrith contributors
 # libmupdfpage: PDF page rendering for the reader (KindleHome). The MuPDF sources are copied into mupdf/ by aosp/05-apply.sh.
 # The source lists and defines of the bundled libraries follow mupdf/Makelists.
 LOCAL_PATH := $(call my-dir)

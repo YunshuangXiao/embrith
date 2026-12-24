@@ -19,7 +19,8 @@ import java.util.Map;
 /**
  * Where the reader stopped in a book, and its bookmarks: /sdcard/Embrith/library/state/&lt;hash of the path&gt;.txt, lines "c=chunk", "o=offset",
  * "m=chunk,offset,text" (one per bookmark), "r=0|1" and "z=index" (pdf only: reflow on, size step),
- * "g=8 numbers" (pdf only: page margins cut off, percent of the page; top,bottom,left,right of odd pages, then of even pages).
+ * "g=8 numbers" (pdf only: page margins cut off, percent of the page; top,bottom,left,right of odd pages, then of even pages),
+ * "s=layout settings of this book" (see ReadProfile; empty = follow the default preference).
  * For the data sync (host/src/ksync_data.h): "f=chunk,offset,percent" (the furthest place, only when after the current one),
  * "k=ms" (the furthest place was reset), "t=chunk,offset,ms" (bookmark added), "d=chunk,offset,ms" (bookmark deleted).
  */

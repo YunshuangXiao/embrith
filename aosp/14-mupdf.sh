@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Embrith contributors
 # 取 PDF 渲染用的 MuPDF 源码到 sources/mupdf (不进仓库). 在 05-apply.sh 之前运行, 可重复运行.
+# Referenced project: KOReader, AGPL-3.0. File consulted: base/thirdparty/mupdf/no_arm_asm.patch
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=$HERE/sources/mupdf

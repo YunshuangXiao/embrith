@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Embrith contributors
 # libk2reflow: PDF reflow for the reader (KindleHome). The k2pdfopt sources are copied into k2pdfopt/ by aosp/05-apply.sh.
 LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
