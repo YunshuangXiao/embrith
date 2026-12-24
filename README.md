@@ -42,15 +42,15 @@ Embrith · 余烬 | Kindle 定制安卓系统
 - 简洁桌面: 应用网格, 组件 (屏幕时间 日 / 周, 图片展示, 文字展示, 时钟, 应用快捷方式, 快捷按钮), Kindle 原生风格状态栏. 桌面和设置首页上方的组件区按槽位排布, 提供整屏, 通栏, 半屏竖条, 半宽等多种尺寸, 可设置各尺寸的个数与摆放顺序.
 - 时钟组件: 多种表盘 (简约刻度, 数字 1-12, 罗马数字, 极简, 圆点刻度) 和数字时钟, 可选时区.
 - 底部栏可自选页面并排序: 统计 / 打卡 / 概览 / 主页 / 阅读 / 书库 / 设置.
-- 书库: 选择书籍文件夹后只显示这些文件夹, 支持封面网格或列表, 每行列数 / 每屏行数, 无封面时显示书名, 排序 (含倒序, 文件夹在前) 与分组, 清空最近记录, 清除封面缓存.
-- 阅读页: 显示正在阅读与最近阅读, 点击封面继续阅读.
+- 书库: 选择书籍文件夹后只显示这些文件夹, 支持封面网格 (整页翻页) 或列表, 每行列数 / 每屏行数, 无封面时显示书名, 排序 (含倒序, 文件夹在前) 与分组, 清空最近记录, 清除封面缓存.
+- 阅读页: 显示正在阅读与最近阅读, 点击封面继续阅读; 最近阅读按屏幕高度放整行封面.
 - 书籍面板: 长按书籍查看封面与属性, 可编辑属性, 重置缓存, 重置封面; 从最近阅读进入时还可删除记录.
 - 支持的格式: txt, epub, mobi, azw, azw3, kfx (不带 DRM); 漫画 cbz, cbt (含由图片页组成的 epub / mobi / azw3). cbr, cb7 会在书库中列出, 但暂不支持阅读, 需先转成 cbz; pdf (不支持加密文件).
 - 章节目录: epub 按目录 (含同一文件内的锚点) 切分章节, 目录不足时按正文标题行识别; txt 自动识别章节标题 (中文章节词, 英文 chapter / part 等, 编号行, 版面), 也可在 设置 > 书库 中填写自定义正则.
 - 阅读: 段首的空格不再叠加, 统一按设置里的首行缩进显示.
-- 阅读菜单: 各格式使用同一套菜单 (目录, 进度跳转, 版式, 页边距, 书签). 版式按格式保存偏好 (默认与自定义), 改动记在本书.
+- 阅读菜单: 各格式使用同一套菜单 (目录, 进度跳转, 版式, 页边距, 书签). 目录条目可添加, 重命名, 删除, 改动不写入书籍文件. 版式按格式保存偏好 (默认与自定义, 在 "偏好" 里应用, 覆盖, 重命名), 改动记在本书.
 - 文字排版: 字体, 字号, 行距, 首行缩进, 页边距, 段间距, 标题间距, 可删除原段间距; txt 超长章节分段排版 (显示百分比), 目录支持两级.
-- PDF: 原页显示或重排, 奇偶页分别裁边, 重排版面页边距可调.
+- PDF: 原页显示或重排, 奇偶页分别裁边, 重排版面页边距可调, 上下或左右边距可联动; 目录取自 PDF 书签; 重排时可隐藏脚注 (仅带文字层的页面).
 - 最远位置: 与当前位置分开记录, 可跳转或重置.
 
 <p>
@@ -59,15 +59,23 @@ Embrith · 余烬 | Kindle 定制安卓系统
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/library_folders.png" width="31%">
 </p>
 <p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/library_books.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/reading_now.png" width="31%">
+</p>
+<p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_library.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_library_sort.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/reader_comic.png" width="31%">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/reader_toc.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/reader_layout.png" width="31%">
 </p>
 
 ### 个性化
 
 - 底部栏页面与顺序可调整; 桌面和设置首页的组件区在槽位编辑里摆放: 选一个组件, 再点预览里的格子放置, 点已放的组件可以移动.
-- 书库位置, 最近阅读显示, 页面布局, 排序方式等可单独设置.
+- 书库位置, 页面布局, 排序方式, 页面边距和上下栏边距等可单独设置.
 - 桌面壁纸与锁屏图片: 纯白, 从 Kindle 选择单张图片, 或使用 Embrith 壁纸文件夹随机切换; 可设置褪色度和文件夹切换时机; 选图列表显示缩略预览.
 
 <p>
@@ -83,9 +91,9 @@ Embrith · 余烬 | Kindle 定制安卓系统
 
 ### 阅读统计与打卡
 
-- 概览: 最近阅读, 今日目标 (阅读时长 / 应用时长), 本周小结.
+- 概览: 最近阅读, 今日目标 (阅读时长 / 应用时长), 一周小结 (近 7 天的累计与日均时长, 单日最长, 阅读天数, 读过与读完本数等).
 - 打卡: 累计打卡 / 最长连续 / 当前连续, 按日历查看, 可修改每日目标, 底部按月柱状图显示每月打卡成功的天数.
-- 统计: 按月日历热力图, 点选日期查看当天各应用时长, 本周 / 本月 / 全年阅读时长.
+- 统计: 按月日历热力图, 点选日期查看当天各应用时长, 本周 / 本月 / 全年阅读时长, 全年汇总 (阅读天数, 日均, 完结书籍, 最长连续, 阅读最多的月份等).
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/stats_calendar.png" width="31%">
@@ -95,11 +103,11 @@ Embrith · 余烬 | Kindle 定制安卓系统
 
 ### 触摸与手势
 
-- 固定手势: 顶边右半下滑 = 下拉面板, 底边左半上滑 = 回到桌面, 底边右半上滑 = 返回, 按住左上角 3 秒 = 弹出 重启 / 退出菜单 (重启 Embrith, 退出 Embrith, 重启 Kindle; Android 无响应时仍会退出), 两指同时按对角 = 截图.
+- 固定手势: 顶边右半下滑 = 下拉面板, 底边左半上滑 = 回到桌面, 底边右半上滑 = 返回, 按住左上角 3 秒 = 弹出 重启 / 退出菜单 (重启 Embrith, 退出 Embrith, 重启 Kindle, 打开设置; Android 无响应时仍会退出), 两指同时按对角 = 截图.
 - 可配置手势: 单指 / 双指的点按与滑动, 动作与快捷按钮使用同一套选择: 刷新屏幕(去残影), 反色, 返回, 回到桌面, 前光 (开关 / 设为 / 调亮 / 调暗), 色温 (设为 / 调暖 / 调冷), Wi-Fi 开关, 打开状态栏, 打开设置, 休眠, 截图, 上一页, 下一页, 切换应用(最近任务) 等. 滑动类手势另有 调节前光亮度 / 调节色温, 可用于双指上下滑 (左半屏, 右半屏) 和单指沿左右边缘上下滑, 滑动过程中实时变化, 变化量随滑动距离增大.
 - 一键恢复默认手势.
 - 快捷按钮 (下拉面板的自定义按钮和设置首页组件共用同一套动作): 前光 (设为 / 调亮 / 调暗 / 开关), 色温, Wi-Fi, 蓝牙, 飞行模式, 反色, 刷新, 截图, 休眠, 重启, 弹出 USB 等动作可自选, 带数值的动作可设数值, 开关类按钮显示当前状态; 页面悬浮按钮的位置可拖动调整.
-- 软键盘: 增加编辑行 (选择, 全选, 复制, 剪切, 粘贴).
+- 软键盘: 增加编辑行 (选择, 全选, 复制, 剪切, 粘贴, 收起键盘); 候选词可前后翻页.
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_gestures.png" width="31%">
@@ -131,17 +139,27 @@ Embrith · 余烬 | Kindle 定制安卓系统
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_network.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/network_ssh.png" width="31%">
 </p>
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/share_qr.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/sync_devices.png" width="31%">
+</p>
 
 ### 电源与系统
 
 - 立即休眠, 睡眠定时器, 重启 Embrith, 重启 Kindle, 重启并更新, 退出回到 Kindle.
+- 首次启动显示使用说明, 之后可在 设置 > 系统 > 使用说明 里查看.
 - 设备名称, 时区, 24 小时制, 语言 (中文 / 英文), 应用管理, 内存查看与释放后台应用.
-- 高级与兼容性: 新版 WebView, dex2oat 优化, 共享文件夹, 开发者模式.
+- 电池用量 (设置 > 电源): 最近 14 天的每日用量, 当天每小时耗电与屏幕打开时间, 各应用和休眠的占比. 应用耗电是按前台时段估算的.
+- 高级与兼容性: 新版 WebView, dex2oat 优化, 共享文件夹, 开发者选项 (开发者模式, 日志写入存储, USB 连接检测, 刷新与翻页动画参数; 关闭开发者模式时全部恢复默认值).
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_power.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_about.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_timezone.png" width="31%">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/battery_usage.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/developer_options.png" width="31%">
 </p>
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_language.png" width="31%">
@@ -152,7 +170,7 @@ Embrith · 余烬 | Kindle 定制安卓系统
 - 安全更新: 提供更新包校验, 新包启动失败可回滚.
 - 本地更新: 提供校验更新和强制覆盖更新.
 - 在线更新: 从 GitHub 下载最新 release 更新.
-- 日志报告: `embrith.sh report [分钟数]` 或 设置 > 系统 > 生成日志, 日志可在列表中查看与删除; 日志默认写内存 (DEV_MODE=1 才写闪存).
+- 日志报告: `embrith.sh report [分钟数]` 或 设置 > 系统 > 生成日志, 日志可在列表中查看与删除; 日志默认写内存 (在开发者选项打开 "日志写入存储" 后才写闪存).
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_logs.png" width="31%">
@@ -160,11 +178,15 @@ Embrith · 余烬 | Kindle 定制安卓系统
 
 ### 其他
 
-- 支持硬键盘, 以及屏幕中英文输入法 (EmbrithIME: 离线拼音).
+- 支持硬键盘, 以及屏幕中英文输入法 (EmbrithIME: 离线拼音). 时间, 页码, 端口, 配对码等数字用内置数字键盘输入.
+
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/number_keypad.png" width="31%">
+</p>
 
 ## 状态
 
-已在 Kindle PW6 上测试: 容器开机与桌面, 休眠与唤醒, 应用安装, SSH, SFTP, 网络 (slirp4netns), 刷新引擎, Wi-Fi, WebView, USB 页, 中英文界面, 截图手势, 系统字体, DNS 设置, 桌面组件排版, dex2oat 调优, 本地文件阅读...
+已在 Kindle PW6 上测试: 容器开机与桌面, 休眠与唤醒, 应用安装, SSH, SFTP, 网络 (slirp4netns), 刷新引擎, Wi-Fi, WebView, USB 页, 中英文界面, 截图手势, 系统字体, DNS 设置, 桌面组件排版, dex2oat 调优, 本地文件阅读, PDF 阅读, 多设备同步, 电池用量, 开发者选项...
 
 不提供: 音频与视频播放.
 

@@ -40,16 +40,16 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 - Minimalist launcher: app grid, widgets (daily / weekly screen time, image display, text display, clock, app shortcuts, quick buttons), and a Kindle-style status bar.
 - Clock widget: several dial styles (plain, numbers 1-12, roman, minimal, dots) and a digital clock, with a choice of time zone.
 - Bottom bar pages can be chosen and reordered: Stats / Check-in / Overview / Home / Reading / Library / Settings.
-- Library: only the folders you choose are shown; cover grid or list view, columns per row / rows per screen, book title shown when there is no cover, sorting (including reverse order and folders first) and grouping, clear recent history, clear cover cache.
-- Reading page: shows the book you are reading and recent books; tap a cover to continue reading.
+- Library: only the folders you choose are shown; cover grid (turned page by page) or list view, columns per row / rows per screen, book title shown when there is no cover, sorting (including reverse order and folders first) and grouping, clear recent history, clear cover cache.
+- Reading page: shows the book you are reading and recent books; tap a cover to continue reading; recent books fill as many whole rows of covers as the screen holds.
 - Book panel: long-press a book to see its cover and properties, edit the properties, reset its cache or cover; from recent reading you can also remove the record.
 - Home and settings widgets are laid out in slots: several sizes (full screen, full-width strip, half-screen column, half-width and others), with the count of each size and their order adjustable; quick-button widgets are available.
 - Supported formats: txt, epub, mobi, azw, azw3, kfx (DRM-free only); comics in cbz and cbt (including epub / mobi / azw3 books made of image pages). cbr and cb7 files are listed in the library but cannot be opened yet; convert them to cbz first; pdf (encrypted files are not supported).
 - Chapters: epub books are split by their table of contents (including anchors inside one file), falling back to heading lines in the text when the table is too short; txt chapter headings are detected automatically (Chinese chapter words, chapter / part, numbered lines, layout), or set your own regular expression in Settings > Library.
 - Reading: blanks at the start of a paragraph no longer add up; the indent set in the settings is used instead.
-- Reading menu: all formats share one menu (contents, jump to a position, layout, margins, bookmarks). Layout preferences are kept per format (a default and custom ones), and changes are saved to the book.
+- Reading menu: all formats share one menu (contents, jump to a position, layout, margins, bookmarks). Contents entries can be added, renamed and deleted; the book file is not changed. Layout preferences are kept per format (a default and custom ones; apply, overwrite or rename them under Preferences), and changes are saved to the book.
 - Text layout: font, size, line spacing, first-line indent, margins, paragraph and heading spacing, and an option to remove the original paragraph spacing; very long txt chapters are laid out in parts (a percentage is shown), and the table of contents has two levels.
-- PDF: original pages or reflow, separate cropping for odd and even pages, adjustable margins for reflowed text.
+- PDF: original pages or reflow, separate cropping for odd and even pages, adjustable margins for reflowed text, with linked top/bottom or left/right margins; contents from the PDF bookmarks; footnotes can be hidden in reflow (pages with a text layer only).
 - Furthest position: kept separately from the current one; you can jump to it or reset it.
 
 <p>
@@ -58,15 +58,23 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/library_folders.png" width="31%">
 </p>
 <p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/library_books.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/reading_now.png" width="31%">
+</p>
+<p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_library.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_library_txt.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/library_folder_tools.png" width="31%">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/reader_toc.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/reader_layout.png" width="31%">
 </p>
 
 ### Personalization
 
 - Bottom bar pages and their order can be adjusted. The widget areas of the home and settings home pages are laid out in the slot editor: pick a widget, then tap a cell in the preview; tap a placed widget to move it.
-- Library location, recent-reading display, page layout and sort order can be set separately.
+- Library location, page layout, sort order, page margins and bar margin can be set separately.
 - Home wallpaper and lock screen image: plain white, a single image from Kindle, or a random image from the Embrith wallpaper folder; fade level and folder switching time are adjustable; the picture list shows small previews.
 
 <p>
@@ -82,9 +90,9 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 
 ### Reading Stats and Check-in
 
-- Overview: recent reading, today's goal (reading time / app time), and a summary of the week.
+- Overview: recent reading, today's goal (reading time / app time), and a summary of the last 7 days (total and daily average time, best day, days read, books read and finished, and more).
 - Check-in: total days / longest streak / current streak, calendar view, adjustable daily goal, and a monthly bar chart at the bottom showing the number of successful check-in days per month.
-- Stats: monthly calendar heat map, tap a day to see time per app, and reading time for the week / month / year.
+- Stats: monthly calendar heat map, tap a day to see time per app, and reading time for the week / month / year, plus a yearly summary (days read, daily average, books finished, longest streak, top month and more).
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/stats_calendar.png" width="31%">
@@ -94,11 +102,11 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 
 ### Touch and Gestures
 
-- Fixed gestures: swipe down from the right half of the top edge = pull-down panel; swipe up from the left half of the bottom edge = Home; swipe up from the right half of the bottom edge = Back; press and hold the top-left corner for 3 seconds = restart / exit menu (restart Embrith, exit Embrith, restart Kindle; Embrith still exits if Android does not answer); press two opposite corners at the same time = screenshot.
+- Fixed gestures: swipe down from the right half of the top edge = pull-down panel; swipe up from the left half of the bottom edge = Home; swipe up from the right half of the bottom edge = Back; press and hold the top-left corner for 3 seconds = restart / exit menu (restart Embrith, exit Embrith, restart Kindle, or open Settings; Embrith still exits if Android does not answer); press two opposite corners at the same time = screenshot.
 - Configurable gestures: one-finger and two-finger taps and swipes. Gestures and buttons share one set of actions: refresh screen (clear ghosting), invert colors, Back, Home, frontlight (toggle / set / up / down), color temperature (set / warmer / cooler), Wi-Fi toggle, open status bar, open settings, sleep, screenshot, previous page, next page, switch app (recent tasks) and more. Swipe gestures also offer adjust frontlight brightness / adjust color temperature, for a two-finger swipe up or down (left or right half) and a one-finger swipe up or down along the left or right edge; the level follows the fingers while they move, and the amount grows with the distance.
 - One-tap restore of the default gestures.
 - Quick buttons (the custom buttons of the pull-down panel and the settings home widgets share one set of actions): choose actions such as frontlight (set / up / down / toggle), warmth, Wi-Fi, Bluetooth, airplane mode, invert colors, refresh, screenshot, sleep, restart and eject USB; actions with a value take a number, and toggles show their state; the floating page buttons can be dragged to a new place.
-- Soft keyboard: an edit row (select, select all, copy, cut, paste).
+- Soft keyboard: an edit row (select, select all, copy, cut, paste, hide the keyboard); candidates page forward and back.
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_gestures.png" width="31%">
@@ -130,16 +138,26 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_network.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/network_ssh.png" width="31%">
 </p>
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/share_qr.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/sync_devices.png" width="31%">
+</p>
 
 ### Power and System
 
 - Sleep now, sleep timer, restart Embrith, restart Kindle, restart and update, exit back to Kindle.
+- A user guide is shown on first run and stays available under Settings > System.
 - Device name, time zone, 24-hour clock, language (Chinese / English), app management, memory view and freeing background apps.
-- Advanced and compatibility: newer WebView, dex2oat optimization, shared folders, developer mode.
+- Battery usage (Settings > Power): daily use over the last 14 days, hourly drain and screen-on time for a day, and the share of each app and of sleep. Per-app use is an estimate based on foreground time.
+- Advanced and compatibility: newer WebView, dex2oat optimization, shared folders, developer options (developer mode, writing logs to storage, USB connection detection, refresh and page animation settings; turning developer mode off restores all defaults).
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_power.png" width="31%">
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_system.png" width="31%">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/battery_usage.png" width="31%">
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/developer_options.png" width="31%">
 </p>
 
 ### Reliability
@@ -147,15 +165,19 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 - Safe updates: update packages are verified, and the previous version is restored if the new one fails to start.
 - Local update: verified update and forced overwrite update.
 - Online update: download the latest release from GitHub.
-- Log reports: `embrith.sh report [minutes]` or Settings > System > Generate Log. Logs can be viewed and deleted from the list. Logs are written to RAM by default (to flash only when `DEV_MODE=1`).
+- Log reports: `embrith.sh report [minutes]` or Settings > System > Generate Log. Logs can be viewed and deleted from the list. Logs are written to RAM by default (to flash only when "Write logs to storage" is turned on in the developer options).
 
 ### Other
 
-- Physical keyboard support, and on-screen Chinese and English input (EmbrithIME: offline Pinyin).
+- Physical keyboard support, and on-screen Chinese and English input (EmbrithIME: offline Pinyin). Numbers such as times, page numbers, ports and pairing codes are entered on a built-in keypad.
+
+<p>
+<img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/number_keypad.png" width="31%">
+</p>
 
 ## Status
 
-Tested on Kindle PW6: container boot and launcher, sleep and wake, app installation, SSH, SFTP, networking (slirp4netns), refresh engine, Wi-Fi, WebView, USB page, Chinese and English interfaces, screenshot gesture, system fonts, DNS settings, home widget layout, dex2oat tuning, local file reading, and more.
+Tested on Kindle PW6: container boot and launcher, sleep and wake, app installation, SSH, SFTP, networking (slirp4netns), refresh engine, Wi-Fi, WebView, USB page, Chinese and English interfaces, screenshot gesture, system fonts, DNS settings, home widget layout, dex2oat tuning, local file reading, PDF reading, multi-device sync, battery usage, developer options, and more.
 
 Not provided: audio and video playback.
 
