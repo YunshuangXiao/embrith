@@ -26,6 +26,7 @@ import java.util.Set;
  */
 public final class Usage {
     private static final String K_DAYS = "usage_days";   // "day:pkg=ms,pkg=ms;day:..."
+    private static final String K_HOURS = "usage_hours";   // like usage_days, but per local hour (the battery usage page)
     private static final String K_CK = "usage_ck";       // "lastEventTime;pkg;since;cls|cls" (pkg empty: no open slot)
     private static final long KEEP_MS = 14L * 86400000L;
     private static final long FIRST_MS = 7L * 86400000L;  // first run: look this far back
@@ -85,7 +86,7 @@ public final class Usage {
      */
     public static synchronized Map<String, Long> range(Context c, long from, long to) {
         Map<String, Long> out = new HashMap<String, Long>();
-        Map<Long, Map<String, Long>> days = load(c);
+        Map<Long, Map<String, Long>> days = load(c, K_DAYS);
         String[] ck = sync(c, days, to);
         if (ck != null && ck[1].length() > 0) {   // the open stay is not stored: add it to a copy
             addStay(days, ck[1], Long.parseLong(ck[2]), to, SleepLog.periods(c, System.currentTimeMillis()));
@@ -101,6 +102,37 @@ public final class Usage {
         return out;
     }
 
+    /** Local hour start -> package -> milliseconds in the foreground, the open stay included. Recorded from the first run of this code. */
+    static synchronized Map<Long, Map<String, Long>> hours(Context c, long to) {
+        String[] ck = sync(c, load(c, K_DAYS), to);
+        Map<Long, Map<String, Long>> hours = load(c, K_HOURS);
+        if (ck != null && ck[1].length() > 0) {
+            addHours(hours, ck[1], Long.parseLong(ck[2]), to, SleepLog.periods(c, System.currentTimeMillis()));
+        }
+        return hours;
+    }
+
+    private static void addHours(Map<Long, Map<String, Long>> hours, String p, long from, long to, long[][] sleeps) {
+        long a = from;
+        while (a < to) {
+            long h = BatteryLog.hourStart(a);
+            long b = Math.min(to, h + 3600000L);
+            if (b <= a) break;
+            long ms = b - a;
+            for (long[] s : sleeps) {
+                long x = s[0] > a ? s[0] : a, y = s[1] < b ? s[1] : b;
+                if (y > x) ms -= y - x;
+            }
+            if (ms > 0) {
+                Map<String, Long> m = hours.get(h);
+                if (m == null) { m = new HashMap<String, Long>(); hours.put(h, m); }
+                Long o = m.get(p);
+                m.put(p, o == null ? ms : o + ms);
+            }
+            a = b;
+        }
+    }
+
     /** Reads the events after the checkpoint, stores the closed stays and the new checkpoint. Returns the checkpoint (null: no access). */
     private static String[] sync(Context c, Map<Long, Map<String, Long>> days, long to) {
         UsageStatsManager u = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
@@ -114,6 +146,7 @@ public final class Usage {
             Prefs.putStr(c, K_FIX, token);
             rebuilt = true;
         }
+        Map<Long, Map<String, Long>> hours = load(c, K_HOURS);
         String[] ck = Prefs.getStr(c, K_CK, "").split(";", -1);
         long last = 0, since = 0;
         String cur = null;
@@ -130,7 +163,7 @@ public final class Usage {
                 last = 0; cur = null; resumed.clear();   // a damaged checkpoint: start again
             }
         }
-        if (last == 0) days.clear();
+        if (last == 0) { days.clear(); hours.clear(); }
         long begin = last == 0 ? dayOf(now - FIRST_MS) : last + 1;
         UsageEvents ev = u.queryEvents(begin, now);
         if (ev == null) return null;
@@ -144,6 +177,7 @@ public final class Usage {
             if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                 if (cur != null && !cur.equals(p)) {
                     addStay(days, cur, since, t, sleeps);
+                    addHours(hours, cur, since, t, sleeps);
                     cur = null;
                     resumed.clear();
                 }
@@ -152,7 +186,11 @@ public final class Usage {
             } else if (e.getEventType() == UsageEvents.Event.MOVE_TO_BACKGROUND) {
                 if (cur == null || !cur.equals(p)) continue;
                 resumed.remove(String.valueOf(e.getClassName()));
-                if (resumed.isEmpty()) { addStay(days, cur, since, t, sleeps); cur = null; }
+                if (resumed.isEmpty()) {
+                    addStay(days, cur, since, t, sleeps);
+                    addHours(hours, cur, since, t, sleeps);
+                    cur = null;
+                }
             }
         }
         StringBuilder sb = new StringBuilder();
@@ -162,7 +200,8 @@ public final class Usage {
             for (String s : resumed) { if (!first) sb.append('|'); sb.append(s); first = false; }
         }
         Prefs.putStr(c, K_CK, sb.toString());
-        save(c, days, now);
+        save(c, K_DAYS, days, now);
+        save(c, K_HOURS, hours, now);
         return sb.toString().split(";", -1);
     }
 
@@ -201,9 +240,9 @@ public final class Usage {
         }
     }
 
-    private static Map<Long, Map<String, Long>> load(Context c) {
+    private static Map<Long, Map<String, Long>> load(Context c, String key) {
         Map<Long, Map<String, Long>> days = new HashMap<Long, Map<String, Long>>();
-        for (String part : Prefs.getStr(c, K_DAYS, "").split(";")) {
+        for (String part : Prefs.getStr(c, key, "").split(";")) {
             int i = part.indexOf(':');
             if (i <= 0) continue;
             try {
@@ -220,7 +259,7 @@ public final class Usage {
         return days;
     }
 
-    private static void save(Context c, Map<Long, Map<String, Long>> days, long now) {
+    private static void save(Context c, String key, Map<Long, Map<String, Long>> days, long now) {
         StringBuilder sb = new StringBuilder();
         for (Iterator<Map.Entry<Long, Map<String, Long>>> it = days.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, Map<String, Long>> en = it.next();
@@ -234,6 +273,6 @@ public final class Usage {
                 first = false;
             }
         }
-        Prefs.putStr(c, K_DAYS, sb.toString());
+        Prefs.putStr(c, key, sb.toString());
     }
 }

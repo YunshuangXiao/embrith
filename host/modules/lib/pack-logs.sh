@@ -100,6 +100,8 @@ grepf() {            # grepf 文件 正则 最多行数
     tail -n 6 "$LOGS/share.log" | sed -E 's#/[A-Za-z0-9]{8,32}(/|$| )#/<token>\1#g; s#[0-9]{1,3}(\.[0-9]{1,3}){3}#<ip>#g; s#/mnt/us/[^ ]*#<path>#g' | cut -c1-170
   fi
   if have batt.log; then sec "耗电(mA, 由 charge_now 差值算; 充电段跳过)"; batt_report "$LOGS/batt.log"; fi
+  BH=${EMBRITH_SET:-$D/settings}; BH=${BH%/settings}/battery/history.txt
+  if [ -s "$BH" ]; then sec "电池用量历史(共 $(wc -l < "$BH") 行, 最后 4 行)"; tail -n 4 "$BH"; fi
 
   sec "内存(最近一次快照)"
   if have live.txt; then

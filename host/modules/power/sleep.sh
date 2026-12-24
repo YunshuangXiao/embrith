@@ -258,7 +258,7 @@ power_watch() {        # background, whole session: powerd events -> sleep_enter
 #  1 时间 2 标记 3 charge_now(uAh) 4 current_avg(uA) 5 电量% 6 WIFI 7 FL 8 BT
 #  9 CPU 忙(jiffies, 累计) 10 CPU 总(含空闲) 11-16 各组进程 CPU(累计): 安卓 kdispd kgest ssh 内核线程 Kindle其余
 #  17 固定为 - (原为 /sys/power/wakeup_count; 读它时内核会一直等到没有进行中的唤醒事件, 休眠和唤醒途中会卡死)
-# 标记: B 会话开始, A 亮屏(看门狗每 60 秒), S 进入休眠(锁屏图已画), W 唤醒(解冻后)
+# 标记: B 会话开始, A 亮屏(看门狗每 300 秒), S 进入休眠(锁屏图已画), W 唤醒(解冻后)
 # S 和 W 不遍历 /proc (第 11-16 列为 -): 报告的休眠段只用 9 10 列, 遍历只会拖慢休眠和唤醒
 # 电池节点: 第一个 type 为 Battery 且有 capacity 的 power_supply (各机型名称不同); 找不到时 BATT_SYS 为空, 采样直接跳过
 BATT_SYS=
@@ -280,8 +280,28 @@ batt_cpu() {          # 各组进程 utime+stime 之和; 安卓 = 冻结组里�
     }
     END { printf "%d %d %d %d %d %d", T["and"], T["kd"], T["kg"], T["ssh"], T["ker"], T["kin"] }'
 }
+# 电池用量页的历史 -> $SRC/battery/history.txt (安卓经 /dev/kindle 只读), 每行: 时间 标记 charge_now(uAh) charge_full(uAh)
+# 复用 batt_sample 的时机, 不另加轮询; A 行只在电量变化 5 mAh, 跨小时或距上一行 10 分钟时写. 保留 15 天
+batt_hist() {
+  [ -d "$SRC" ] || return 0   # USB 连接时用户存储不在
+  bh_c=$(cat "$BATT_SYS/charge_now" 2>/dev/null); bh_f=$(cat "$BATT_SYS/charge_full" 2>/dev/null); bh_t=$(date +%s)
+  case "$bh_c" in ''|*[!0-9]*) return 0 ;; esac
+  case "$bh_f" in ''|0|*[!0-9]*) return 0 ;; esac
+  if [ "$1" = A ]; then
+    bh_d=$(( bh_c - ${BH_C:-0} )); [ "$bh_d" -lt 0 ] && bh_d=$(( 0 - bh_d ))
+    [ "$bh_d" -lt 5000 ] && [ $(( bh_t - ${BH_T:-0} )) -lt 600 ] && [ $(( bh_t / 3600 )) -eq $(( ${BH_T:-0} / 3600 )) ] && return 0
+  fi
+  BH_C=$bh_c; BH_T=$bh_t
+  bh=$SRC/battery/history.txt
+  [ -d "$SRC/battery" ] || mkdir -p "$SRC/battery" 2>/dev/null || return 0
+  if [ "$1" = B ] && [ -f "$bh" ]; then
+    awk -v m=$(( bh_t - 15 * 86400 )) '$1 >= m' "$bh" > "$bh.tmp" && mv "$bh.tmp" "$bh"
+  fi
+  echo "$bh_t $1 $bh_c $bh_f" >> "$bh"
+}
 batt_sample() {
   [ -r "$BATT_SYS/charge_now" ] || return 0
+  batt_hist "$1"
   w=-; fl=-; bt=-
   [ -f "$K_CTL/status" ] && { w=$(sed -n 's/^WIFI=//p' "$K_CTL/status"); fl=$(sed -n 's/^FL=//p' "$K_CTL/status"); bt=$(sed -n 's/^BT=//p' "$K_CTL/status"); }
   cpu=$(awk '/^cpu /{ print $2 + $3 + $4 + $7 + $8, $2 + $3 + $4 + $5 + $6 + $7 + $8; exit }' /proc/stat)

@@ -28,7 +28,7 @@ img_wait_restart() {
 # hot update, memory, the container. Waiting is "read -t 2" on the FIFO ctl/cmd, so a line written there is handled at once
 # (nobody writes to it yet: the 2 s scan of ctl/ stays as the fallback). Every 20 s: idle timer.
 # Status for Android (ctl/status) is published on events only: ctl/status_req, a state change (STAT_LAST=0), wake-up,
-# and every 60 s without SSH until the launcher asks with status_req itself.
+# and every 180 s without SSH until the launcher asks with status_req itself.
 # Snapshots (live.txt) only at moments worth keeping: boot done (100 s), before every stop, memory emergency.
 uptime_s() { read -r up _ < /proc/uptime; up=${up%.*}; }       # boot time in seconds, counts suspend too
 mem_avail() { MA=; while read -r k v _; do [ "$k" = MemAvailable: ] && { MA=$v; return 0; }; done < /proc/meminfo; }
@@ -72,7 +72,7 @@ cmd_supervise() {
     [ -f "$ST/amber_tick" ] && { rm -f "$ST/amber_tick"; amber_apply; amber_arm; }
     # woke up (sleep_leave runs in the power-event process): warmth may have passed a switch time, status may be old
     [ "$ST/woke" -nt "$ST/woke.seen" ] && { : > "$ST/woke.seen"; amber_apply; amber_arm; STAT_LAST=0; }
-    if [ "${STAT_LAST:-0}" = 0 ] || [ $((el - STAT_LAST)) -ge 60 ]; then STAT_LAST=$el; [ "$el" = 0 ] && STAT_LAST=1; publish_status quick; fi
+    if [ "${STAT_LAST:-0}" = 0 ] || [ $((el - STAT_LAST)) -ge 180 ]; then STAT_LAST=$el; [ "$el" = 0 ] && STAT_LAST=1; publish_status quick; fi
     # follow-up publishes 3 s and 10 s after a change that takes a moment to settle: Wi-Fi / Bluetooth (QDUE, quick), SSH (SDUE, full)
     if [ -n "$QDUE" ] && [ "$el" -ge "${QDUE%% *}" ]; then QDUE=${QDUE#"${QDUE%% *}"}; QDUE=${QDUE# }; publish_status quick; fi
     if [ -n "$SDUE" ] && [ "$el" -ge "${SDUE%% *}" ]; then SDUE=${SDUE#"${SDUE%% *}"}; SDUE=${SDUE# }; publish_status; fi
@@ -99,8 +99,8 @@ cmd_supervise() {
     if [ "${MA:-999999}" -lt 40000 ]; then low=$((low+1)); else low=0; fi
     if [ "$low" -ge 7 ]; then say "memory critical (${MA} kB available): emergency stop"; snapshot $el; report_auto; cmd_stop; return; fi
     if [ $((el - sl)) -ge 20 ]; then sl=$el; idle_check "$up"; fi
-    if [ $((el - rl)) -ge 60 ]; then rl=$el; ring_trim; fi
-    if [ $((el - bl)) -ge 60 ] && [ ! -f "$ST/asleep" ] && [ ! -d "$ST/sleeplock" ]; then bl=$el; batt_sample A; fi
+    if [ $((el - rl)) -ge 300 ]; then rl=$el; ring_trim; fi
+    if [ $((el - bl)) -ge 300 ] && [ ! -f "$ST/asleep" ] && [ ! -d "$ST/sleeplock" ]; then bl=$el; batt_sample A; fi
   done
   say "container ended by itself"; report_auto; cmd_stop
 }
