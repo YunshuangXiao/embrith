@@ -45,7 +45,7 @@ public class AccentActivity extends Activity {
         if (lib) { ids[o] = ""; text[o++] = cal ? "跟随书库主题色(默认)" : "跟随主题色(默认)"; }
         if (!cal) { ids[o] = Prefs.MULTI_ID; text[o++] = "多彩"; }
         ids[o] = DEF; text[o++] = "黑色(默认)";
-        for (int k = 0; k < 5; k++) text[o + k] = "颜色" + (k + 1);
+        for (int k = 0; k < 5; k++) text[o + k] = Ui.t(this, "颜色") + " " + (k + 1);
         refill();
         LinearLayout body = Ui.page(this, cal ? ("cal_check_accent".equals(extra) ? "打卡日历颜色" : "统计日历颜色") : lib ? "书库主题色" : "主题色", null);
         LinearLayout g = Ui.addGroup(body);

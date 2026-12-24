@@ -27,7 +27,7 @@ public class PaletteActivity extends Activity {
         LinearLayout g = Ui.addGroup(body);
         for (int i = 0; i < rows.length; i++) {
             final int k = i;
-            rows[i] = Ui.row(this, "颜色" + (i + 1), "", new View.OnClickListener() {
+            rows[i] = Ui.row(this, Ui.t(this, "颜色") + " " + (i + 1), "", new View.OnClickListener() {
                 @Override public void onClick(View v) { ask(k); }
             });
             Ui.add(g, rows[i]);
@@ -59,7 +59,7 @@ public class PaletteActivity extends Activity {
         in.setInputType(InputType.TYPE_CLASS_TEXT);
         in.setHint(Ui.t(this, "#RRGGBB"));
         in.setText(Prefs.paletteHex(this, k));
-        new Ui.Builder(this).setTitle("颜色" + (k + 1)).setView(in)
+        new Ui.Builder(this).setTitle(Ui.t(PaletteActivity.this, "颜色") + " " + (k + 1)).setView(in)
             .setPositiveButton("好", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) {
                     String v = in.getText().toString().trim();

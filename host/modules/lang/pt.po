@@ -2402,8 +2402,23 @@ msgstr "Concluídos"
 msgid "完读本数"
 msgstr "Concluídos"
 
-msgid "本周小结"
-msgstr "Esta semana"
+msgid "一周小结"
+msgstr "Últimos 7 dias"
+
+msgid "日均时长"
+msgstr "Média diária"
+
+msgid "单日最长"
+msgstr "Melhor dia"
+
+msgid "阅读天数"
+msgstr "Dias de leitura"
+
+msgid "达标天数"
+msgstr "Dias na meta"
+
+msgid "较前 7 天"
+msgstr "vs. 7 dias antes"
 
 msgid "阅读时长"
 msgstr "Tempo de leitura"
@@ -2453,11 +2468,29 @@ msgstr "Esta semana"
 msgid "本月阅读"
 msgstr "Este mês"
 
-msgid "年阅读时长"
-msgstr "Tempo no ano"
+msgid "阅读日均"
+msgstr "Média por dia lido"
 
-msgid "年完结书籍"
-msgstr "Concluídos no ano"
+msgid "读过书籍"
+msgstr "Livros lidos"
+
+msgid "完结书籍"
+msgstr "Concluídos"
+
+msgid "阅读最多的月份"
+msgstr "Melhor mês"
+
+msgid "%d 月"
+msgstr "Mês %d"
+
+msgid " 本"
+msgstr " livros"
+
+msgid "上下栏边距"
+msgstr "Margem das barras"
+
+msgid "屏幕上沿到顶栏标题, 屏幕下沿到底栏小黑点的距离; 两个栏到页面框的距离相同并跟着变化. 默认 8 dp."
+msgstr "Distância do topo da tela até o título e da base da tela até o ponto da barra inferior. O espaço entre as barras e os quadros é igual em cima e embaixo e acompanha esse valor. Padrão: 8 dp."
 
 msgid "3 小时"
 msgstr "3 horas"

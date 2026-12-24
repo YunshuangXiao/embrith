@@ -536,7 +536,97 @@ msgstr ""
 msgid "默认只能连接 Kindle 里已经保存的 Wi-Fi 网络. 打开后, 在网络页的选择 Wi-Fi 网络里可以直接输入新网络的密码并加入. 注意: 密码会以明文写入控制目录的一个临时文件(仅文件所有者可读, Kindle 侧读取后立即删除), 再交给 Kindle 的 wifid 保存; Kindle 保存的网络信息里同样含明文密码, 发送日志或截图前请先去掉. 关闭后只能连接已保存的网络, 已保存的网络不受影响. 打开时会先弹出安全说明, 确认后才生效."
 msgstr ""
 
-msgid "给开发和调试用, 普通使用请保持关闭. 打开或关闭后, 下次启动 Embrith 时生效(可以用电源页的重启 Embrith).\n\n打开后权限的变化:\n1. 日志: 调试日志持续写入 Kindle 存储里 embrith 文件夹的 logs 目录(平时只放在内存里, 有大小上限). 重启后日志还在, 但会不断占用存储空间和闪存寿命, 不会自动清理, 需要自己删除. 日志里可能含有 Wi-Fi 名称, 应用包名等个人信息, 发给别人前请先检查. 另外还会保存每次停止时的内核日志, 应用列表, 以及启动失败时的现场.\n2. 安装: 启动时, Kindle 上 embrith 文件夹的 src 里有什么就覆盖安装什么: 不校验文件是否完整, 不比较版本号, 版本更低, 内容缺失或损坏的包也会被装上, 可能导致 Embrith 无法启动. 只覆盖放进 src 的文件, 没放的保持不变. 被替换的文件会保留 .old 副本, 本次安卓启动成功后才删除; 启动不成功, 下次运行时自动还原.\n3. 提示: 安装过程中的屏幕提示会多停留几秒, 方便查看.\n\n不受影响: 你的设置, 壁纸, 截图和应用数据不会被安装动作改动.\n关闭后恢复普通模式: 更新包必须完整, 校验通过, 并且版本号更高才会安装."
+msgid "给开发和调试用, 普通使用请保持关闭. 打开后下面的选项才能设置; 关闭时下面的选项全部恢复默认值. 开发者模式下次启动 Embrith 时生效(可以用电源页的重启 Embrith).\n\n打开后权限的变化:\n1. 安装: 启动时, Kindle 上 embrith 文件夹的 src 里有什么就覆盖安装什么: 不校验文件是否完整, 不比较版本号, 版本更低, 内容缺失或损坏的包也会被装上, 可能导致 Embrith 无法启动. 只覆盖放进 src 的文件, 没放的保持不变. 被替换的文件会保留 .old 副本, 本次安卓启动成功后才删除; 启动不成功, 下次运行时自动还原.\n2. 提示: 安装过程中的屏幕提示会多停留几秒, 方便查看.\n\n不受影响: 你的设置, 壁纸, 截图和应用数据不会被安装动作改动.\n关闭后恢复普通模式: 更新包必须完整, 校验通过, 并且版本号更高才会安装."
+msgstr ""
+
+msgid "开发者选项"
+msgstr ""
+
+msgid "给开发和调试用: 开发者模式, 日志写入, USB 连接检测和刷新参数. 普通使用请保持关闭."
+msgstr ""
+
+msgid "调试"
+msgstr ""
+
+msgid "日志写入存储"
+msgstr ""
+
+msgid "USB 连接检测"
+msgstr ""
+
+msgid "刷新参数"
+msgstr ""
+
+msgid "局部刷新波形"
+msgstr ""
+
+msgid "大区域刷新波形"
+msgstr ""
+
+msgid "稳定时间"
+msgstr ""
+
+msgid "快速刷新窗口"
+msgstr ""
+
+msgid "滚动合并窗口"
+msgstr ""
+
+msgid "局部更新判定阈值"
+msgstr ""
+
+msgid "硬件翻页动画"
+msgstr ""
+
+msgid "翻页动画方向"
+msgstr ""
+
+msgid "图文页免动画阈值"
+msgstr ""
+
+msgid "向下"
+msgstr ""
+
+msgid "向上"
+msgstr ""
+
+msgid "向左"
+msgstr ""
+
+msgid "向右"
+msgstr ""
+
+msgid "局部小范围变化用的波形. 默认 DU."
+msgstr ""
+
+msgid "大区域局部刷新和补刷用的波形. 默认 GC16."
+msgstr ""
+
+msgid "画面停止变化这么久之后补刷. 默认 200 ms."
+msgstr ""
+
+msgid "帧间隔小于它时按快速刷新处理. 默认 250 ms."
+msgstr ""
+
+msgid "滑动页面时帧间隔小于它按滚动处理. 默认 900 ms."
+msgstr ""
+
+msgid "变化带不超过屏幕的这个比例算局部更新. 默认 10%."
+msgstr ""
+
+msgid "下一页的动画方向, 上一页相反. 默认向左."
+msgstr ""
+
+msgid "图片页和文字页之间翻页时不用动画; 按中间灰像素的占比区分, 0% 表示总是动画. 默认 20%."
+msgstr ""
+
+msgid "关闭时其余选项置灰并恢复默认值."
+msgstr ""
+
+msgid "调试日志持续写入 embrith 文件夹的 logs 目录, 占用存储和闪存寿命, 不会自动清理; 日志可能含 Wi-Fi 名称和应用包名. 下次启动 Embrith 时生效."
+msgstr ""
+
+msgid "关闭后插电脑不显示 USB 页面和弹出按钮, 立即生效."
 msgstr ""
 
 msgid "Embrith 版本"
@@ -1828,18 +1918,6 @@ msgstr ""
 msgid "设置里没有设置阅读目标"
 msgstr ""
 
-msgid "最近阅读显示"
-msgstr ""
-
-msgid "一行封面(默认)"
-msgstr ""
-
-msgid "两行封面"
-msgstr ""
-
-msgid "书库的阅读页里, 最近阅读显示几行封面; 每行本数同 \"每行显示\""
-msgstr ""
-
 msgid "阅读记录内容"
 msgstr ""
 
@@ -2335,7 +2413,7 @@ msgstr ""
 msgid "页边距"
 msgstr ""
 
-msgid "所有页面的框到屏幕左右和底部边缘的距离, 设置后各页面自动重新排版. 默认 22 dp."
+msgid "所有页面的框到屏幕左右边缘的距离, 设置后各页面自动重新排版. 默认 22 dp."
 msgstr ""
 
 msgid "22 dp (默认)"
@@ -2407,7 +2485,10 @@ msgstr ""
 msgid "重置缓存"
 msgstr ""
 
-msgid "重置封面缓存"
+msgid "重置封面"
+msgstr ""
+
+msgid "删除记录"
 msgstr ""
 
 msgid "已重置缓存"
@@ -2598,7 +2679,22 @@ msgstr ""
 msgid "完读本数"
 msgstr ""
 
-msgid "本周小结"
+msgid "一周小结"
+msgstr ""
+
+msgid "日均时长"
+msgstr ""
+
+msgid "单日最长"
+msgstr ""
+
+msgid "阅读天数"
+msgstr ""
+
+msgid "达标天数"
+msgstr ""
+
+msgid "较前 7 天"
 msgstr ""
 
 msgid "阅读时长"
@@ -2649,10 +2745,22 @@ msgstr ""
 msgid "本月阅读"
 msgstr ""
 
-msgid "年阅读时长"
+msgid "阅读日均"
 msgstr ""
 
-msgid "年完结书籍"
+msgid "读过书籍"
+msgstr ""
+
+msgid "完结书籍"
+msgstr ""
+
+msgid "阅读最多的月份"
+msgstr ""
+
+msgid "%d 月"
+msgstr ""
+
+msgid " 本"
 msgstr ""
 
 msgid "3 小时"
@@ -2691,16 +2799,10 @@ msgstr ""
 msgid "设置首页和下拉面板"
 msgstr ""
 
-msgid "顶栏边距"
+msgid "上下栏边距"
 msgstr ""
 
-msgid "屏幕上沿到顶栏标题的距离. 默认 16 dp."
-msgstr ""
-
-msgid "底栏边距"
-msgstr ""
-
-msgid "屏幕下沿到底栏图标文字下方小黑点的距离. 默认 8 dp."
+msgid "屏幕上沿到顶栏标题, 屏幕下沿到底栏小黑点的距离; 两个栏到页面框的距离相同并跟着变化. 默认 8 dp."
 msgstr ""
 
 msgid "控制区"
@@ -3054,6 +3156,33 @@ msgstr ""
 msgid "这本书没有目录"
 msgstr ""
 
+msgid "创建目录"
+msgstr ""
+
+msgid "添加当前页"
+msgstr ""
+
+msgid "添加目录条目"
+msgstr ""
+
+msgid "恢复原目录"
+msgstr ""
+
+msgid "丢弃对目录的全部改动?"
+msgstr ""
+
+msgid "删除这个条目?"
+msgstr ""
+
+msgid "上下边距相等"
+msgstr ""
+
+msgid "左右边距相等"
+msgstr ""
+
+msgid "确认"
+msgstr ""
+
 msgid "已取消这页的书签"
 msgstr ""
 
@@ -3079,6 +3208,9 @@ msgid "版式"
 msgstr ""
 
 msgid "重排"
+msgstr ""
+
+msgid "重排时隐藏脚注"
 msgstr ""
 
 msgid "翻页方向"
@@ -3162,7 +3294,7 @@ msgstr ""
 msgid "共享"
 msgstr ""
 
-msgid "Kindle 上的文件夹要先在 设置 > 共享文件夹 里共享, 共享后会出现在 Kindle 文件夹下."
+msgid "Kindle 上的文件夹要先在 设置 > 系统 > 共享文件夹 里共享, 共享后会出现在 Kindle 文件夹下."
 msgstr ""
 
 msgid "存储"
@@ -3488,7 +3620,7 @@ msgstr ""
 msgid "读取 embrith/backup 里最新的 embrith-*.tar, 只导入勾选且备份里有的类型. 导入前当前状态会先存成 pre-import-日期.tar."
 msgstr ""
 
-msgid "不含 SSH 项, 也不含应用数量和开发模式."
+msgid "不含 SSH 项, 也不含应用数量和开发者选项."
 msgstr ""
 
 msgid "下次启动 Embrith 时生效."
@@ -3567,7 +3699,7 @@ msgstr ""
 msgid "两根手指同时短按屏幕对角的两个角, 屏幕闪一下就是截好了.\n截图保存在 Kindle 存储的 embrith/screenshots 文件夹里."
 msgstr ""
 
-msgid "安卓里的应用 (包括书库) 默认只能访问安卓自己的存储, 看不到 Kindle 的文件夹, 要先共享.\n1. 把书放进 Kindle 存储里的文件夹.\n2. 设置 > 系统 > 共享文件夹, 选中放书的文件夹 (只读共享给安卓), 重启 Embrith 后生效.\n3. 设置 > 书库 > 书库位置 > 选择文件夹, 在 Kindle 文件夹下选放书的文件夹.\n4. 回到书库页, 点书开始阅读."
+msgid "安卓里的应用 (包括书库) 默认只能访问安卓自己的存储, 看不到 Kindle 的文件夹, 要先共享.\n1. 把书放进 Kindle 存储里的文件夹.\n2. 设置 > 系统 > 共享文件夹, 选中放书的文件夹 (只读共享给安卓), 重启 Embrith 后生效.\n3. 设置 > 书库 > 选择文件夹, 在 Kindle 文件夹下选放书的文件夹.\n4. 回到书库页, 点书开始阅读."
 msgstr ""
 
 msgid "1. 用 USB 把 apk 拷到 Kindle 存储的任意位置.\n2. 设置 > 系统 > 安装应用, 选中 apk.\n3. 由 Kindle 侧静默安装, 一般要一两分钟.\n装好的应用默认也看不到 Kindle 的文件夹, 需要读取时先在 设置 > 系统 > 共享文件夹 里共享."
@@ -3750,4 +3882,335 @@ msgid "重置最远位置"
 msgstr ""
 
 msgid "已重置最远位置"
+msgstr ""
+
+# ---- settings regroup
+
+msgid "地址与远程"
+msgstr ""
+
+msgid "亮度与夜间"
+msgstr ""
+
+msgid "文字与大小"
+msgstr ""
+
+msgid "画面增强"
+msgstr ""
+
+msgid "壁纸"
+msgstr ""
+
+msgid "手势与悬浮按钮"
+msgstr ""
+
+msgid "名称与封面"
+msgstr ""
+
+msgid "排序与分组"
+msgstr ""
+
+msgid "最近阅读与目标"
+msgstr ""
+
+msgid "关于本机"
+msgstr ""
+
+msgid "在线更新"
+msgstr ""
+
+msgid "本地更新"
+msgstr ""
+
+msgid "语言与地区"
+msgstr ""
+
+msgid "存储与维护"
+msgstr ""
+
+msgid "彩色屏幕"
+msgstr ""
+
+msgid "亮度与色温"
+msgstr ""
+
+msgid "Wi-Fi 属于 Kindle. 这里可以开关, 也可以在已保存的网络之间切换."
+msgstr ""
+
+msgid "蓝牙属于 Kindle. 这里可以开关, 也可以在已配对的蓝牙设备之间切换; 新蓝牙设备请先用 Kindle 自己的设置配对一次."
+msgstr ""
+
+msgid "设置组件是设置首页上方的自定义区域, 桌面组件是桌面上方的自定义区域, 宽度都同页面框. 在组件页里按尺寸选择各放几个(受剩余空间限制), 设置每个组件的类型, 排列顺序, 并预览整个区域; 所有边缘按格对齐, 没有被组件覆盖的格子保持空白. 桌面组件最高占满除一行应用外的全部高度, 其余留给应用区. 回到设置首页或桌面后在组件上长按可以设置内容(图片, 文字, 时钟样式和时区, 按钮动作, 屏幕时间的应用). 屏幕时间需要给桌面授予使用情况访问权限."
+msgstr ""
+
+msgid "单指和双指的点按, 滑动手势可以自定义."
+msgstr ""
+
+msgid "把拖动过的悬浮按钮放回默认位置."
+msgstr ""
+
+msgid "下拉面板上方的控制区: 左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 中间是亮度和色温条; 最右边两个圆形按钮可以自定义."
+msgstr ""
+
+msgid "网格模式里封面下方的名称可以关掉."
+msgstr ""
+
+msgid "调节前光亮度和色温, 可以设置色温的定时启动."
+msgstr ""
+
+msgid "显示大小同时缩放布局, 间隔和文字, 对所有应用生效, 切换后界面会重新排版一次."
+msgstr ""
+
+msgid "按应用开关翻页动画, 页内还可以设置系统页面的翻页方式."
+msgstr ""
+
+msgid "1 到 60, 数字越大越慢越细腻, 默认 12."
+msgstr ""
+
+msgid "打开后按彩色显示, 关闭则显示为灰度."
+msgstr ""
+
+msgid "选中后立即生效, 只在开启彩色显示时有效. 文字和灰度图不受方案影响."
+msgstr ""
+
+msgid "开关的打开状态, 选中项的标记, 对话框的按钮和输入框的颜色; 只在开启彩色显示时生效."
+msgstr ""
+
+msgid "书库里封面角标, 日历, 柱状图, 进度环和进度条的颜色. 默认跟随上面的主题色, 也可以单独设置; 只在开启彩色显示时生效."
+msgstr ""
+
+msgid "安装 Kindle 上 embrith 文件夹 src 里的更新包, 可选校验更新或强制更新, 两种都会重启 Embrith."
+msgstr ""
+
+# ---- option explanations
+
+msgid "当前电量百分比和充电状态."
+msgstr ""
+
+msgid "这么久没有触摸就自动休眠, 效果同按电源键."
+msgstr ""
+
+msgid "现在就休眠."
+msgstr ""
+
+msgid "电脑连接 Kindle (SSH, 局域网) 时用这个地址."
+msgstr ""
+
+msgid "安卓容器的网卡状态, 页内可以设置 DNS."
+msgstr ""
+
+msgid "配对后在组网设备页点同步, 合并阅读位置, 书签, 阅读时长和书籍属性, 不传书."
+msgstr ""
+
+msgid "选择桌面壁纸和锁屏图片, 可以用单张图片或整个文件夹随机切换, 并调节褪色."
+msgstr ""
+
+msgid "书库和最近阅读用列表还是封面网格显示."
+msgstr ""
+
+msgid "文件名, 书名或书名加作者; 书名和作者来自书里的信息, 没有时显示文件名."
+msgstr ""
+
+msgid "封面右上角的斜角标: 没打开过的书标 new, 读过的书显示百分比."
+msgstr ""
+
+msgid "网格里没有封面图片的书, 在封面框里显示什么."
+msgstr ""
+
+msgid "书库里书的排列顺序, 倒序把它反过来; 文件夹在前时文件夹总排在书的前面."
+msgstr ""
+
+msgid "把文件夹里的书按作者, 系列, 格式, 首字母或标签分成虚拟文件夹, 不移动文件."
+msgstr ""
+
+msgid "删除全部封面缓存, 下次显示网格时重新生成."
+msgstr ""
+
+msgid "日历颜色"
+msgstr ""
+
+msgid "打卡日历和统计日历可以各自选颜色, 默认跟随书库主题色."
+msgstr ""
+
+msgid "版本与说明"
+msgstr ""
+
+msgid "Embrith 版本, 关于(系统版本, 内存, 许可证)和首次启动时的使用说明."
+msgstr ""
+
+msgid "界面语言: 中文, English, 或 embrith/language 里的 po 文件."
+msgstr ""
+
+msgid "时区与时间格式"
+msgstr ""
+
+msgid "时区决定状态栏和阅读记录的时间; 24 小时制关闭后按上午和下午显示."
+msgstr ""
+
+msgid "查看和卸载自己安装的应用."
+msgstr ""
+
+msgid "结束后台的第三方应用并断开闲置的 SSH 会话, 释放内存."
+msgstr ""
+
+msgid "把设置, 阅读记录等打包到 embrith/backup, 换设备或重装后导入."
+msgstr ""
+
+msgid "自定义按钮"
+msgstr ""
+
+msgid "已重置 %d 本书"
+msgstr ""
+
+msgid "已清除 %d 个文件"
+msgstr ""
+
+msgid "\nAndroid 版本: "
+msgstr ""
+
+msgid "16 dp (默认)"
+msgstr ""
+
+msgid "8 dp (默认)"
+msgstr ""
+
+msgid "颜色"
+msgstr ""
+
+msgid "读取失败: "
+msgstr ""
+
+msgid "不是能解码的图片 ("
+msgstr ""
+
+msgid "字节)"
+msgstr ""
+
+msgid "解码失败 ("
+msgstr ""
+
+msgid "内存不够"
+msgstr ""
+
+msgid "解码出错: "
+msgstr ""
+
+msgid "这一页打不开: "
+msgstr ""
+
+msgid "第 %d / %d 页"
+msgstr ""
+
+msgid "第 %d 页"
+msgstr ""
+
+msgid "字符"
+msgstr ""
+
+msgid "第 %d 段"
+msgstr ""
+
+msgid "这个格式的阅读还没有实现: "
+msgstr ""
+
+msgid "已选 %d 个文件夹, 但都找不到"
+msgstr ""
+
+msgid "整行显示"
+msgstr ""
+
+msgid "封面网格只显示完整的行, 翻页一次翻一屏. 阅读页的封面和这里一样大, 最近阅读放几行由屏幕高度决定."
+msgstr ""
+
+msgid "电池用量"
+msgstr ""
+
+msgid "查看所有电池用量"
+msgstr ""
+
+msgid "最近 14 天"
+msgstr ""
+
+msgid "最近 14 天, 平均每天"
+msgstr ""
+
+msgid "每日用量是当天电量下降之和, 不含充电."
+msgstr ""
+
+msgid "屏幕打开时间"
+msgstr ""
+
+msgid "屏幕打开时间是未休眠的时间."
+msgstr ""
+
+msgid "应用用量"
+msgstr ""
+
+msgid "系统活动"
+msgstr ""
+
+msgid "休眠待机"
+msgstr ""
+
+msgid "系统与其他"
+msgstr ""
+
+msgid "百分比为占当天耗电的比例. 应用耗电按前台时段的电量下降估算."
+msgstr ""
+
+msgid "占当天耗电"
+msgstr ""
+
+msgid "约用电量 (估算)"
+msgstr ""
+
+msgid "用电量"
+msgstr ""
+
+msgid "前台时间"
+msgstr ""
+
+msgid "休眠时长"
+msgstr ""
+
+msgid "亮屏时长"
+msgstr ""
+
+msgid "平均每小时"
+msgstr ""
+
+msgid "每小时使用时间"
+msgstr ""
+
+msgid "每小时休眠时间"
+msgstr ""
+
+msgid "每小时耗电"
+msgstr ""
+
+msgid "应用耗电为估算值."
+msgstr ""
+
+msgid "前台"
+msgstr ""
+
+msgid "亮屏"
+msgstr ""
+
+msgid "小时"
+msgstr ""
+
+msgid "分钟"
+msgstr ""
+
+msgid "分"
+msgstr ""
+
+msgid "时"
+msgstr ""
+
+msgid "M月d日 EEEE"
+msgstr ""
+
+msgid "没有记录"
 msgstr ""

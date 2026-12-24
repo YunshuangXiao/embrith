@@ -6,6 +6,7 @@
 package com.embrith.library;
 
 import com.embrith.home.Ui;
+import com.embrith.language.T;
 
 import android.app.Activity;
 import android.content.Context;
@@ -54,7 +55,7 @@ public class FolderPickActivity extends Activity {
         top = Ui.addGroup(body);
         list = Ui.addGroup(body);
         Ui.note(this, body, "选择文件夹", "选择文件夹\t选中放书的文件夹, 可以选多个; 选中上级文件夹后, 它下面的子文件夹不用再选.\n\n"
-            + "共享\tKindle 上的文件夹要先在 设置 > 共享文件夹 里共享, 共享后会出现在 Kindle 文件夹下.");
+            + "共享\tKindle 上的文件夹要先在 设置 > 系统 > 共享文件夹 里共享, 共享后会出现在 Kindle 文件夹下.");
     }
 
     @Override
@@ -82,7 +83,7 @@ public class FolderPickActivity extends Activity {
     }
 
     private String count() {
-        return sel.size() + " 个文件夹";
+        return sel.size() + T.t(this, " 个文件夹");
     }
 
     /** The selected folder that contains rel (or is rel itself), or null. */
@@ -107,7 +108,7 @@ public class FolderPickActivity extends Activity {
             return;
         }
         final String here = LibStore.rel(dir);
-        where.setText(here.length() == 0 ? "存储" : "存储 / " + here);
+        where.setText(here.length() == 0 ? "存储" : T.t(this, "存储") + " / " + here);
         lockRow = Ui.nav(this, "已选文件夹", count(), new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sub = true;
