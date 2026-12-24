@@ -5,23 +5,20 @@
 package com.embrith.library;
 
 import com.embrith.home.Ctl;
-import com.embrith.home.IconButton;
 import com.embrith.home.Icons;
 import com.embrith.home.Prefs;
 import com.embrith.home.Ui;
+import com.embrith.language.T;
 
 import android.app.Activity;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
@@ -29,8 +26,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The reader. A tap in the left third of the page = previous page, in the right third = next page, in the middle = the menus: at the top
@@ -41,29 +40,33 @@ import java.util.Locale;
 public class ReaderActivity extends Activity {
     static final String EXTRA_PATH = "path";
     private static final float[] LINES = { 1.2f, 1.4f, 1.5f, 1.7f, 2.0f };
-    private static final int[] MARGINS = { 10, 18, 26, 36, 48 };   // dp
+    static final int[] MARGINS = { 10, 18, 26, 36, 48 };   // dp, 加减号在这几档之间走
+    static final int DEF_MARGIN = 26, MAX_MARGIN = 80;   // dp
+    private static final String[] M_DP_KEYS = { "rd_margin_t_dp", "rd_margin_b_dp", "rd_margin_l_dp", "rd_margin_r_dp" };
     private static final String[] M_KEYS = { "rd_margin_t", "rd_margin_b", "rd_margin_l", "rd_margin_r" };   // top, bottom, left, right
     private static final String[] M_NAMES = { "上边距", "下边距", "左边距", "右边距" };
     private static final int MAX_INDENT = 8;   // in half-width characters
     private static final String FONT_DIR = "/dev/kindle/fonts";   // = /mnt/us/fonts on the Kindle
 
-    private static final int P_NONE = 0, P_SIZE = 1, P_LINE = 2, P_MARGIN = 3, P_INDENT = 4;
+    private static final int P_SIZE = 1, P_LINE = 2, P_INDENT = 4, P_PARA = 5, P_TITLE = 6;
+    private static final float[] GAPS = { 0f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f };   // 段间距档位, 单位: 行
 
     private File book;
     private BookSource src;
     private ReadState st;
     private PageView pv;
-    private View topBar, botBar;
-    private Ui.FlatButton markBtn;
-    private LinearLayout panel;
-    private TextView panelName, panelValue;
-    private int panelMode = P_NONE;
+    private ReadMenu menu;
+    private ReadMenu.Panel marksPanel, prefPanel;
+    private String format;
+    private Ui.Row fontRow;
+    private TextView sizeValue, lineValue, indentValue, paraValue, titleValue;
+    private boolean trimBlank;
+    private int paraIdx, titleIdx;
     private int chunkIdx;
     private long[] prefix;   // prefix[i] = the sizes of chunks 0..i-1
     private int turns;
     private int sizeSp, lineIdx, indent;
-    private final int[] marginIdx = new int[4];   // top, bottom, left, right
-    private LinearLayout marginBox;
+    private final int[] margin = new int[4];   // dp: top, bottom, left, right
     private final TextView[] marginVal = new TextView[4];
     private String fontName;
     private Typeface face;
@@ -77,11 +80,19 @@ public class ReaderActivity extends Activity {
         lineIdx = parse(Prefs.getStr(this, "rd_line", "2"), 2, 0, LINES.length - 1);
         int oldMargin = parse(Prefs.getStr(this, "rd_margin", "2"), 2, 0, MARGINS.length - 1);   // the single margin of older versions
         for (int i = 0; i < 4; i++) {
-            marginIdx[i] = parse(Prefs.getStr(this, M_KEYS[i], String.valueOf(oldMargin)), oldMargin, 0, MARGINS.length - 1);
+            int level = parse(Prefs.getStr(this, M_KEYS[i], String.valueOf(oldMargin)), oldMargin, 0, MARGINS.length - 1);   // 旧版本存的是档位
+            margin[i] = parse(Prefs.getStr(this, M_DP_KEYS[i], String.valueOf(MARGINS[level])), MARGINS[level], 0, MAX_MARGIN);
         }
         int oldIndent = parse(Prefs.getStr(this, "rd_indent", "0"), 0, 0, 4) * 2;   // older versions counted Chinese characters
         indent = parse(Prefs.getStr(this, "rd_indent_c", String.valueOf(oldIndent)), oldIndent, 0, MAX_INDENT);
+        trimBlank = "1".equals(Prefs.getStr(this, "rd_trim", "0"));
+        paraIdx = parse(Prefs.getStr(this, "rd_pgap", "0"), 0, 0, GAPS.length - 1);
+        titleIdx = parse(Prefs.getStr(this, "rd_tgap", "0"), 0, 0, GAPS.length - 1);
         fontName = Prefs.getStr(this, "rd_font", "");
+        // 上面读到的是旧版本的全局设置, 作为底值; 再叠加本格式的默认偏好和这本书自己的设置
+        format = formatOf(book);
+        st = ReadState.load(book);
+        readStyle(ReadProfile.resolve(this, format, st.style));
         face = loadFont(fontName);
         slot[0] = Prefs.getStr(this, "rd_top_l", "title");
         slot[1] = Prefs.getStr(this, "rd_top_r", "time");
@@ -102,12 +113,8 @@ public class ReaderActivity extends Activity {
             }
         });
         root.addView(pv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        topBar = buildTop();
-        topBar.setVisibility(View.GONE);
-        root.addView(topBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        botBar = buildBottom();
-        botBar.setVisibility(View.GONE);
-        root.addView(botBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        menu = buildMenu();
+        menu.attach(root);
         setContentView(root);
 
         LibStore.touchRecent(book);
@@ -148,6 +155,43 @@ public class ReaderActivity extends Activity {
         }
     }
 
+    /** 偏好按格式分开: txt, epub, mobi (含 azw, azw3), kfx. */
+    private static String formatOf(File f) {
+        String ext = LibStore.ext(f.getName());
+        if (ext.equals("kfx") || (ext.equals("azw") && KfxSource.sniff(f))) return "kfx";
+        return ext.equals("azw") || ext.equals("azw3") || ext.equals("prc") ? "mobi" : ext;
+    }
+
+    private void readStyle(Map<String, String> m) {
+        sizeSp = parse(m.get("size"), sizeSp, 12, 48);
+        lineIdx = parse(m.get("line"), lineIdx, 0, LINES.length - 1);
+        indent = parse(m.get("indent"), indent, 0, MAX_INDENT);
+        if (m.containsKey("trim")) trimBlank = "1".equals(m.get("trim"));
+        paraIdx = parse(m.get("pgap"), paraIdx, 0, GAPS.length - 1);
+        titleIdx = parse(m.get("tgap"), titleIdx, 0, GAPS.length - 1);
+        if (m.containsKey("font")) fontName = m.get("font");
+        for (int i = 0; i < 4; i++) margin[i] = parse(m.get("m" + i), margin[i], 0, MAX_MARGIN);
+    }
+
+    private String styleSpec() {
+        Map<String, String> m = new LinkedHashMap<String, String>();
+        m.put("size", String.valueOf(sizeSp));
+        m.put("line", String.valueOf(lineIdx));
+        m.put("indent", String.valueOf(indent));
+        m.put("trim", trimBlank ? "1" : "0");
+        m.put("pgap", String.valueOf(paraIdx));
+        m.put("tgap", String.valueOf(titleIdx));
+        m.put("font", fontName);
+        for (int i = 0; i < 4; i++) m.put("m" + i, String.valueOf(margin[i]));
+        return ReadProfile.join(m);
+    }
+
+    /** 改过的设置只记在这本书上. */
+    private void saveStyle() {
+        st.style = styleSpec();
+        st.save();
+    }
+
     private BookSource open(File f) throws Exception {
         String ext = LibStore.ext(f.getName());
         if (ext.equals("txt")) return new TxtSource(f, Prefs.getStr(this, "txt_regex", ""));
@@ -173,7 +217,6 @@ public class ReaderActivity extends Activity {
         }
         prefix = new long[n + 1];
         for (int i = 0; i < n; i++) prefix[i + 1] = prefix[i] + Math.max(1, s.weight(i));
-        st = ReadState.load(book);
         load(Math.max(0, Math.min(st.chunk, n - 1)), st.off, 0);
     }
 
@@ -200,6 +243,7 @@ public class ReaderActivity extends Activity {
 
     private void bars() {
         pv.setBars(item(slot[0]), item(slot[1]), item(slot[2]), item(slot[3]));
+        menu.setInfo(item("percent"));
     }
 
     private String item(String id) {
@@ -225,7 +269,9 @@ public class ReaderActivity extends Activity {
             case "percent":
                 return String.format(Locale.US, "%.1f%%", percent());
             case "page":
-                return (pv.page() + 1) + " / " + pv.pageCount();
+                if (!pv.windowed()) return (pv.page() + 1) + " / " + pv.pageCount();
+                // 超大章节不显示页码, 改显示百分比 (别处已显示时留空)
+                return Arrays.asList(slot).contains("percent") ? "" : String.format(Locale.US, "%.1f%%", percent());
             case "battery": {
                 Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 int level = b == null ? -1 : b.getIntExtra("level", -1), scale = b == null ? 100 : b.getIntExtra("scale", 100);
@@ -239,16 +285,16 @@ public class ReaderActivity extends Activity {
     // ------------------------------------------------------------------ turning pages
 
     private void showMenu() {
-        markBtn.setText(markHere() != null ? "取消书签" : "添加书签");
-        topBar.setVisibility(View.VISIBLE);
-        botBar.setVisibility(View.VISIBLE);
+        markLabel();
+        menu.show();
     }
 
     private boolean hideMenu() {
-        if (topBar.getVisibility() != View.VISIBLE) return false;
-        topBar.setVisibility(View.GONE);
-        botBar.setVisibility(View.GONE);
-        return true;
+        return menu.hide();
+    }
+
+    private void markLabel() {
+        menu.setMarked(markHere() != null);
     }
 
     private void turn(boolean next) {
@@ -306,199 +352,199 @@ public class ReaderActivity extends Activity {
 
     // ------------------------------------------------------------------ menus
 
-    private Ui.FlatButton btn(String label, View.OnClickListener l) {
-        Ui.FlatButton b = Ui.button(this, label);
-        b.setOnClickListener(l);
-        return b;
-    }
-
-    /** A square icon button (minus, plus) added to a row. */
-    private void addIcon(LinearLayout row, int icon, View.OnClickListener l) {
-        IconButton b = new IconButton(this, icon, "", false, 24, 12);
-        b.setOnClickListener(l);
-        row.addView(b, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
-    }
-
-    private View buildTop() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(Color.WHITE);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-
-        row.addView(btn("返回", new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        }), w);
-        row.addView(btn("目录", new View.OnClickListener() {
-            @Override public void onClick(View v) { tocDialog(); }
-        }), w);
-        row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        markBtn = btn("添加书签", new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                toggleMark();
-                markBtn.setText(markHere() != null ? "取消书签" : "添加书签");
+    /** 文字阅读页的菜单. */
+    private ReadMenu buildMenu() {
+        final ReadMenu m = new ReadMenu(this, book.getName(), new ReadMenu.Actions() {
+            @Override public void back() { finish(); }
+            @Override public void toggleMark() {
+                ReaderActivity.this.toggleMark();
+                markLabel();
+                if (menu.isOpen(marksPanel)) showMarks(menu, marksPanel);
+            }
+            @Override public void marks() { menu.toggle(marksPanel); }
+        });
+        final ReadMenu.Panel toc = m.addPanel(Icons.LIST, "目录");
+        toc.onOpen(new Runnable() {
+            @Override public void run() { showToc(toc); }
+        });
+        final ReadMenu.Panel jump = m.addPanel(Icons.JUMP, "进度");
+        jump.onOpen(new Runnable() {
+            @Override public void run() { showJump(jump); }
+        });
+        ReadMenu.Panel layout = m.addPanel(Icons.LAYOUT, "版式");
+        buildLayout(m, layout);
+        buildParagraph(m, layout);
+        buildMargin(m, m.addPanel(Icons.MARGIN, "页边距"));
+        prefPanel = ReadProfile.attach(m, this, format, new ReadProfile.Host() {
+            @Override public String spec() { return styleSpec(); }
+            @Override public void apply(String spec) { applyProfile(spec); }
+            @Override public void followDefault() {
+                st.style = "";
+                st.save();
             }
         });
-        row.addView(markBtn, w);
-        row.addView(btn("书签", new View.OnClickListener() {
-            @Override public void onClick(View v) { markDialog(); }
-        }), w);
-
-        box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        box.addView(Ui.line(this));
-        return box;
+        marksPanel = m.addSubPanel("书签", null);
+        marksPanel.onOpen(new Runnable() {
+            @Override public void run() { showMarks(m, marksPanel); }
+        });
+        refreshValues();
+        return m;
     }
 
-    private View buildBottom() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(Color.WHITE);
-        box.addView(Ui.line(this));
+    /** 应用一份偏好: 改这本书的设置, 菜单重建后各开关和数值随之更新. */
+    private void applyProfile(String spec) {
+        readStyle(ReadProfile.parse(spec));
+        face = loadFont(fontName);
+        saveStyle();
+        FrameLayout root = (FrameLayout) pv.getParent();
+        menu.detach(root);
+        menu = buildMenu();
+        menu.attach(root);
+        applyStyle();
+        markLabel();
+        menu.show();
+        menu.open(prefPanel);
+        Ui.toast(this, "已应用", false);
+    }
 
-        panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.HORIZONTAL);
-        panel.setGravity(Gravity.CENTER_VERTICAL);
-        panel.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
-        panelName = new TextView(this);
-        panelName.setTextColor(Color.BLACK);
-        panelName.setTextSize(16);
-        panel.addView(panelName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        addIcon(panel, Icons.MINUS, new View.OnClickListener() {
-            @Override public void onClick(View v) { step(-1); }
+    private void buildLayout(final ReadMenu m, ReadMenu.Panel p) {
+        final ReadMenu.Panel fonts = m.addSubPanel("字体", p);
+        final ReadMenu.Panel layout = p;
+        fonts.onOpen(new Runnable() {
+            @Override public void run() { showFonts(m, fonts, layout); }
         });
-        panelValue = new TextView(this);
-        panelValue.setTextColor(Color.BLACK);
-        panelValue.setTextSize(16);
-        panelValue.setGravity(Gravity.CENTER);
-        panel.addView(panelValue, new LinearLayout.LayoutParams(Ui.dp(this, 80), ViewGroup.LayoutParams.WRAP_CONTENT));
-        addIcon(panel, Icons.PLUS, new View.OnClickListener() {
-            @Override public void onClick(View v) { step(1); }
+        fontRow = p.addNav("字体", new View.OnClickListener() {
+            @Override public void onClick(View v) { m.open(fonts); }
         });
-        panel.setVisibility(View.GONE);
-        box.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sizeValue = addStyleStep(p, "字号", P_SIZE);
+        lineValue = addStyleStep(p, "行距", P_LINE);
+        indentValue = addStyleStep(p, "首行缩进", P_INDENT);
+    }
 
-        marginBox = new LinearLayout(this);
-        marginBox.setOrientation(LinearLayout.VERTICAL);
+    /** 版式 > 段落: 段间距的三项设置. */
+    private void buildParagraph(final ReadMenu m, ReadMenu.Panel layout) {
+        final ReadMenu.Panel p = m.addSubPanel("版式 / 段落", layout);
+        layout.addNav("段落", new View.OnClickListener() {
+            @Override public void onClick(View v) { m.open(p); }
+        });
+        p.addSwitch("删除原段间距", trimBlank, new Ui.OnToggle() {
+            @Override public void toggled(boolean on) {
+                trimBlank = on;
+                saveStyle();
+                applyStyle();
+            }
+        });
+        paraValue = addStyleStep(p, "段间距", P_PARA);
+        titleValue = addStyleStep(p, "标题间距", P_TITLE);
+    }
+
+    private String gapText(int i) {
+        if (i == 0) return "无";
+        String num = String.valueOf(GAPS[i]);
+        if (num.endsWith(".0")) num = num.substring(0, num.length() - 2);
+        return num + " " + T.t(this, "行");
+    }
+
+    private TextView addStyleStep(ReadMenu.Panel p, String label, final int what) {
+        return p.addStep(label, new View.OnClickListener() {
+            @Override public void onClick(View v) { step(what, -1); }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) { step(what, 1); }
+        });
+    }
+
+    private void buildMargin(ReadMenu m, ReadMenu.Panel p) {
         for (int i = 0; i < 4; i++) {
             final int idx = i;
-            LinearLayout mr = new LinearLayout(this);
-            mr.setOrientation(LinearLayout.HORIZONTAL);
-            mr.setGravity(Gravity.CENTER_VERTICAL);
-            mr.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
-            TextView name = new TextView(this);
-            name.setTextColor(Color.BLACK);
-            name.setTextSize(16);
-            name.setText(M_NAMES[i]);
-            mr.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            addIcon(mr, Icons.MINUS, new View.OnClickListener() {
+            marginVal[i] = p.addStep(M_NAMES[i], new View.OnClickListener() {
                 @Override public void onClick(View v) { stepMargin(idx, -1); }
-            });
-            marginVal[i] = new TextView(this);
-            marginVal[i].setTextColor(Color.BLACK);
-            marginVal[i].setTextSize(16);
-            marginVal[i].setGravity(Gravity.CENTER);
-            mr.addView(marginVal[i], new LinearLayout.LayoutParams(Ui.dp(this, 80), ViewGroup.LayoutParams.WRAP_CONTENT));
-            addIcon(mr, Icons.PLUS, new View.OnClickListener() {
+            }, new View.OnClickListener() {
                 @Override public void onClick(View v) { stepMargin(idx, 1); }
             });
-            marginBox.addView(mr, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            m.typable(p, marginVal[i], M_NAMES[i], "dp", MAX_MARGIN, new ReadMenu.Number() {
+                @Override public int get() { return margin[idx]; }
+                @Override public void set(int v) { setMargin(idx, v); }
+            });
         }
-        marginBox.setVisibility(View.GONE);
-        box.addView(marginBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(btn("字体", new View.OnClickListener() {
-            @Override public void onClick(View v) { fontDialog(); }
-        }), w);
-        row.addView(btn("字号", new View.OnClickListener() {
-            @Override public void onClick(View v) { openPanel(P_SIZE); }
-        }), w);
-        row.addView(btn("行距", new View.OnClickListener() {
-            @Override public void onClick(View v) { openPanel(P_LINE); }
-        }), w);
-        row.addView(btn("页边距", new View.OnClickListener() {
-            @Override public void onClick(View v) { openPanel(P_MARGIN); }
-        }), w);
-        row.addView(btn("首行缩进", new View.OnClickListener() {
-            @Override public void onClick(View v) { openPanel(P_INDENT); }
-        }), w);
-        row.addView(btn("进度", new View.OnClickListener() {
-            @Override public void onClick(View v) { jumpDialog(); }
-        }), w);
-        box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return box;
+        p.addAction("重置页边距", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean changed = false;
+                for (int i = 0; i < 4; i++) changed |= putMargin(i, DEF_MARGIN);
+                if (!changed) return;
+                saveStyle();
+                refreshValues();
+                applyStyle();
+            }
+        });
     }
 
-    /** The adjust line above the buttons: the same button again closes it. */
-    private void openPanel(int mode) {
-        if (panelMode == mode) {
-            panelMode = P_NONE;
-            panel.setVisibility(View.GONE);
-            marginBox.setVisibility(View.GONE);
-            return;
-        }
-        panelMode = mode;
-        panel.setVisibility(mode == P_MARGIN ? View.GONE : View.VISIBLE);
-        marginBox.setVisibility(mode == P_MARGIN ? View.VISIBLE : View.GONE);
-        refreshPanel();
+    private void refreshValues() {
+        fontRow.setValue(fontName.length() == 0 ? "系统默认" : fontName);
+        sizeValue.setText(String.valueOf(sizeSp));
+        lineValue.setText(String.valueOf(LINES[lineIdx]));
+        indentValue.setText(indent == 0 ? "无" : indent + " 字符");
+        for (int i = 0; i < 4; i++) marginVal[i].setText(String.valueOf(margin[i]));
+        paraValue.setText(gapText(paraIdx));
+        titleValue.setText(gapText(titleIdx));
     }
 
-    private void refreshPanel() {
-        switch (panelMode) {
-            case P_SIZE:
-                panelName.setText("字号");
-                panelValue.setText(String.valueOf(sizeSp));
-                break;
-            case P_LINE:
-                panelName.setText("行距");
-                panelValue.setText(String.valueOf(LINES[lineIdx]));
-                break;
-            case P_MARGIN:
-                for (int i = 0; i < 4; i++) marginVal[i].setText((marginIdx[i] + 1) + " / " + MARGINS.length);
-                break;
-            case P_INDENT:
-                panelName.setText("首行缩进");
-                panelValue.setText(indent == 0 ? "无" : indent + " 字符");
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void step(int d) {
-        switch (panelMode) {
+    private void step(int what, int d) {
+        switch (what) {
             case P_SIZE:
                 sizeSp = Math.max(12, Math.min(48, sizeSp + 2 * d));
-                Prefs.putStr(this, "rd_size", String.valueOf(sizeSp));
+                saveStyle();
                 break;
             case P_LINE:
                 lineIdx = Math.max(0, Math.min(LINES.length - 1, lineIdx + d));
-                Prefs.putStr(this, "rd_line", String.valueOf(lineIdx));
+                saveStyle();
                 break;
             case P_INDENT:
                 indent = Math.max(0, Math.min(MAX_INDENT, indent + d));
-                Prefs.putStr(this, "rd_indent_c", String.valueOf(indent));
+                saveStyle();
+                break;
+            case P_PARA:
+                paraIdx = Math.max(0, Math.min(GAPS.length - 1, paraIdx + d));
+                saveStyle();
+                break;
+            case P_TITLE:
+                titleIdx = Math.max(0, Math.min(GAPS.length - 1, titleIdx + d));
+                saveStyle();
                 break;
             default:
                 return;
         }
-        refreshPanel();
+        refreshValues();
         applyStyle();
     }
 
-    private int marginPx(int i) { return Ui.dp(this, MARGINS[marginIdx[i]]); }
+    private int marginPx(int i) { return Ui.dp(this, margin[i]); }
 
     private void setPvStyle() {
-        pv.setStyle(px(sizeSp), LINES[lineIdx], face, marginPx(0), marginPx(1), marginPx(2), marginPx(3), indent);
+        pv.setStyle(px(sizeSp), LINES[lineIdx], face, marginPx(0), marginPx(1), marginPx(2), marginPx(3), indent,
+                trimBlank, GAPS[paraIdx], GAPS[titleIdx]);
     }
 
+    /** 加减号: 到下一个 (上一个) 档位; 已经在最外侧档位之外时不变. */
     private void stepMargin(int i, int d) {
-        marginIdx[i] = Math.max(0, Math.min(MARGINS.length - 1, marginIdx[i] + d));
-        Prefs.putStr(this, M_KEYS[i], String.valueOf(marginIdx[i]));
-        refreshPanel();
+        int v = margin[i];
+        if (d > 0) {
+            for (int k = 0; k < MARGINS.length; k++) if (MARGINS[k] > margin[i]) { v = MARGINS[k]; break; }
+        } else {
+            for (int k = MARGINS.length - 1; k >= 0; k--) if (MARGINS[k] < margin[i]) { v = MARGINS[k]; break; }
+        }
+        setMargin(i, v);
+    }
+
+    private boolean putMargin(int i, int v) {
+        if (v == margin[i]) return false;
+        margin[i] = v;
+        return true;
+    }
+
+    private void setMargin(int i, int v) {
+        if (!putMargin(i, v)) return;
+        saveStyle();
+        refreshValues();
         applyStyle();
     }
 
@@ -507,7 +553,7 @@ public class ReaderActivity extends Activity {
         if (src != null) bars();
     }
 
-    private void fontDialog() {
+    private void showFonts(final ReadMenu m, ReadMenu.Panel p, final ReadMenu.Panel back) {
         final List<String> ids = new ArrayList<String>();
         ids.add("");
         File[] fs = new File(FONT_DIR).listFiles();
@@ -518,60 +564,76 @@ public class ReaderActivity extends Activity {
                 if (f.isFile() && (!n.startsWith(".") || Prefs.showHidden(this)) && (n.endsWith(".ttf") || n.endsWith(".otf"))) ids.add(f.getName());
             }
         }
-        CharSequence[] items = new CharSequence[ids.size()];
-        for (int i = 0; i < items.length; i++) {
-            String id = ids.get(i);
-            items[i] = (id.equals(fontName) ? "> " : "") + (id.length() == 0 ? "系统默认" : id);
-        }
-        new Ui.Builder(this).setTitle("字体").setItems(items, new DialogInterface.OnClickListener() {
-            @Override public void onClick(DialogInterface d, int which) {
+        List<String> items = new ArrayList<String>();
+        for (String id : ids) items.add(id.length() == 0 ? p.text("系统默认") : id);
+        p.list(items, ids.indexOf(fontName), new ReadMenu.Pick() {
+            @Override public void pick(int which) {
                 fontName = ids.get(which);
-                Prefs.putStr(ReaderActivity.this, "rd_font", fontName);
+                saveStyle();
                 face = loadFont(fontName);
+                refreshValues();
                 applyStyle();
+                m.open(back);
             }
-        }).show();
+        });
     }
 
-    private void tocDialog() {
+    private void showToc(ReadMenu.Panel p) {
         if (src == null) return;
         int n = src.count();
-        CharSequence[] items = new CharSequence[n];
+        List<String> items = new ArrayList<String>();
         for (int i = 0; i < n; i++) {
             String t = src.chapterTitle(i);
-            items[i] = (i == chunkIdx ? "> " : "") + (t == null || t.length() == 0 ? "第 " + (i + 1) + " 段" : t);
+            items.add((src.chapterLevel(i) > 0 ? "\u3000\u3000" : "") + (t == null || t.length() == 0 ? "第 " + (i + 1) + " 段" : t));
         }
-        android.app.AlertDialog dlg = new Ui.Builder(this).setTitle("目录").setItems(items, new DialogInterface.OnClickListener() {
-            @Override public void onClick(DialogInterface d, int which) {
+        p.list(items, chunkIdx, new ReadMenu.Pick() {
+            @Override public void pick(int which) {
                 load(which, 0, 0);
                 Ctl.put("turn", System.currentTimeMillis() + " N");
                 hideMenu();
             }
-        }).create();
-        dlg.show();
-        // smaller than the system default: 80% of the width; a long list is cut at 55% of the height and scrolls
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        android.view.WindowManager.LayoutParams lp = dlg.getWindow().getAttributes();
-        lp.width = dm.widthPixels * 8 / 10;
-        if (n > 8) lp.height = dm.heightPixels * 55 / 100;
-        dlg.getWindow().setAttributes(lp);
+        });
     }
 
-    private void jumpDialog() {
+    private void showJump(ReadMenu.Panel p) {
         if (src == null) return;
-        final CharSequence[] items = new CharSequence[11];
-        for (int i = 0; i <= 10; i++) items[i] = (i * 10) + "%";
-        new Ui.Builder(this).setTitle("跳到").setItems(items, new DialogInterface.OnClickListener() {
-            @Override public void onClick(DialogInterface d, int which) {
-                int pct = which * 10;
+        p.keypad(" %", p.text("当前") + " " + item("percent"), 0, 100, "跳转", "超出范围", new ReadMenu.Entry() {
+            @Override public void enter(int pct) {
                 long target = prefix[prefix.length - 1] * pct / 100;
                 int c = 0;
                 while (c + 1 < src.count() && prefix[c + 1] <= target) c++;
                 double frac = pct >= 100 ? 0.999 : (double) (target - prefix[c]) / Math.max(1, src.weight(c));
                 load(c, -1, frac);
                 Ctl.put("turn", System.currentTimeMillis() + " N");
+                hideMenu();
             }
-        }).show();
+        });
+        addFarActions(p);
+    }
+
+    /** 进度面板里的最远位置: 在本页之后才能跳过去. */
+    private void addFarActions(ReadMenu.Panel p) {
+        if (src == null || st == null) return;
+        saveState();
+        final int c = Math.max(0, Math.min(st.farChunk, src.count() - 1)), off = st.farOff;
+        if (c > chunkIdx || (c == chunkIdx && off >= pv.pageEnd())) {
+            String at = st.farPct < 0 ? "" : String.format(Locale.US, " (%.1f%%)", st.farPct);
+            p.addAction(p.text("跳到最远位置") + at, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    load(c, off, 0);
+                    Ctl.put("turn", System.currentTimeMillis() + " N");
+                    hideMenu();
+                }
+            });
+        }
+        p.addAction("重置最远位置", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                saveState();
+                st.resetFar();
+                Ui.toast(ReaderActivity.this, "已重置最远位置", false);
+                hideMenu();
+            }
+        });
     }
 
     private ReadState.Mark markHere() {
@@ -585,33 +647,32 @@ public class ReaderActivity extends Activity {
         if (src == null || st == null) return;
         ReadState.Mark m = markHere();
         if (m != null) {
-            st.marks.remove(m);
+            st.removeMark(m);
             Ui.toast(this, "已取消这页的书签", false);
         } else {
-            st.marks.add(new ReadState.Mark(chunkIdx, pv.pageStart(), pv.snippet(24)));
+            st.addMark(new ReadState.Mark(chunkIdx, pv.pageStart(), pv.snippet(24)));
             Ui.toast(this, "已加书签", false);
         }
-        st.save();
     }
 
-    private void markDialog() {
+    private void showMarks(ReadMenu m, ReadMenu.Panel p) {
         if (src == null || st == null) return;
         if (st.marks.isEmpty()) {
-            Ui.toast(this, "还没有书签", false);
+            p.message("还没有书签");
             return;
         }
         final ReadState.Mark[] ms = st.marks.toArray(new ReadState.Mark[0]);
-        CharSequence[] items = new CharSequence[ms.length];
+        List<String> items = new ArrayList<String>();
         for (int i = 0; i < ms.length; i++) {
             double pct = 100.0 * prefix[ms[i].chunk] / prefix[prefix.length - 1];   // where its section starts
-            items[i] = String.format(Locale.US, "%.0f%%  ", pct) + (ms[i].text.length() == 0 ? "(空白)" : ms[i].text);
+            items.add(String.format(Locale.US, "%.0f%%  ", pct) + (ms[i].text.length() == 0 ? p.text("(空白)") : ms[i].text));
         }
-        new Ui.Builder(this).setTitle("书签").setItems(items, new DialogInterface.OnClickListener() {
-            @Override public void onClick(DialogInterface d, int which) {
+        p.list(items, -1, new ReadMenu.Pick() {
+            @Override public void pick(int which) {
                 load(ms[which].chunk, ms[which].off, 0);
                 Ctl.put("turn", System.currentTimeMillis() + " N");
                 hideMenu();
             }
-        }).show();
+        });
     }
 }

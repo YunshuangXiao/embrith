@@ -19,6 +19,9 @@ interface BookSource {
     /** The name of chunk i for the table of contents; null or empty when it has none. */
     String chapterTitle(int i);
 
+    /** 目录层级: 0 = 一级, 1 = 二级. */
+    int chapterLevel(int i);
+
     /** The title of the book; null when unknown (the reader then uses the file name). */
     String bookTitle();
 

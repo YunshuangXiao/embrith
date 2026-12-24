@@ -34,7 +34,7 @@ import java.util.Map;
 final class LibStore {
     static final File ROOT = new File("/sdcard");
     static final File DIR = new File(ROOT, "Embrith/library");
-    private static final String[] EXT = { "txt", "epub", "mobi", "azw3", "azw", "kfx", "cbz", "cbt", "cbr", "cb7" };
+    private static final String[] EXT = { "txt", "epub", "mobi", "azw3", "azw", "kfx", "cbz", "cbt", "cbr", "cb7", "pdf" };
     private static final File FOLDERS = new File(DIR, "folders.txt");   // one folder per line (relative to ROOT); a first line "#locked" from older versions is ignored
 
     private LibStore() { }
@@ -220,6 +220,21 @@ final class LibStore {
         }
         keep.add(System.currentTimeMillis() + "\t" + book.getPath());
         while (keep.size() > 50) keep.remove(0);
+        writeRecent(keep);
+    }
+
+    /** Takes book off the recent list; the file, its reading place and its bookmarks stay. */
+    static void removeRecent(File book) {
+        List<String> keep = new ArrayList<String>();
+        for (String line : readLines(new File(DIR, "recent.tsv"))) {
+            int t = line.indexOf('\t');
+            if (t >= 0 && !line.substring(t + 1).equals(book.getPath())) keep.add(line);
+        }
+        writeRecent(keep);
+    }
+
+    private static void writeRecent(List<String> keep) {
+        File f = new File(DIR, "recent.tsv");
         try {
             DIR.mkdirs();
             Writer w = new OutputStreamWriter(new FileOutputStream(f), "UTF-8");

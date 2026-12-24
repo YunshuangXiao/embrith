@@ -398,6 +398,8 @@ final class EpubSource implements BookSource {
 
     @Override public long weight(int i) { return sizes[i]; }
 
+    @Override public int chapterLevel(int i) { return 0; }
+
     @Override public String chapterTitle(int i) { return names[i]; }
 
     @Override public String bookTitle() { return title; }

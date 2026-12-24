@@ -400,6 +400,8 @@ final class KfxSource implements BookSource {
 
     @Override public long weight(int i) { return weights[i]; }
 
+    @Override public int chapterLevel(int i) { return 0; }
+
     @Override public String chapterTitle(int i) { return titles[i]; }
 
     @Override public String bookTitle() { return title; }

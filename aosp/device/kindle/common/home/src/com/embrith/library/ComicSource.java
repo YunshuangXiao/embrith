@@ -53,7 +53,11 @@ final class ComicFiles {
 
     /** A comic by its name, or a mobi / azw3 / epub book made of pages (reads the file). */
     static boolean isComic(File f) {
-        return isComic(f.getName()) || (isMobi(f.getName()) && MobiPages.matches(f)) || (isEpub(f.getName()) && EpubPages.matches(f));
+        return isComic(f.getName()) || isPdf(f.getName()) || (isMobi(f.getName()) && MobiPages.matches(f)) || (isEpub(f.getName()) && EpubPages.matches(f));
+    }
+
+    private static boolean isPdf(String name) {
+        return LibStore.ext(name).equals("pdf");
     }
 
     private static boolean isEpub(String name) {
@@ -76,6 +80,7 @@ final class ComicFiles {
     }
 
     static ComicSource open(File f) throws IOException {
+        if (isPdf(f.getName())) return new PdfPages(f);
         if (isMobi(f.getName())) {
             ComicSource p = MobiPages.open(f);
             if (p != null) return p;
