@@ -49,11 +49,6 @@ public final class Screens {
         return String.valueOf(GOAL_DEF);
     }
 
-    /** 1 or 2 rows of covers on the "recent" board when it shares the screen. */
-    public static int recentRows(Context c) {
-        return "2".equals(Prefs.getStr(c, "recent_rows", "1")) ? 2 : 1;
-    }
-
     /** From the desktop: writes the screen time of the apps into the reading time, in the background, at most every 10 minutes. */
     public static void syncUsage(Context c) {
         final Context app = c.getApplicationContext();

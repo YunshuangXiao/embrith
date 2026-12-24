@@ -40,6 +40,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.LruCache;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -54,6 +55,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -70,7 +72,7 @@ import java.util.concurrent.Executors;
 public class LibraryActivity extends Activity implements Dock.Pages {
     public static final String EXTRA_PAGE = "page";   // the page to show first: ov, ck, st, reading, shelf
     private int margin;   // Frames.sig: the margin settings the page was built with
-    static final int HEAD_DP = 56;   // dp: the header of the seven pages (shared); see Dock.HEIGHT
+    int headPx;   // px: the header of the seven pages (shared): the bar margin and the title; see Dock.height
     static final int PAD = 16;   // dp: the padding of the page body; a frame gets Frames.EDGE - PAD of margin
 
     private LinearLayout dock;
@@ -94,6 +96,9 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     private String wallKey = "?";
     private TextView where;
     ExecutorService coverPool() { return pool; }
+    int coverGen() { return gen; }
+    final LruCache<String, Bitmap> thumbs = new LruCache<String, Bitmap>(32);   // 内存里的封面缩略图: 书库网格留前中后三页
+    private final Map<String, Integer> pageAt = new HashMap<String, Integer>();   // 书库网格各文件夹 (分组) 停在第几页
 
     private ExecutorService pool;   // makes the covers one after the other
     private ExecutorService metaPool;   // reads the title, author, series and tags of the books one after the other
@@ -125,9 +130,10 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         metaPool = Executors.newSingleThreadExecutor();
         FrameLayout bar = new FrameLayout(this);
         TextView logo = Ui.text(this, "Embrith · 余烬", 26, true);
+        logo.setIncludeFontPadding(false);   // the bar margin is measured to the text itself
         logo.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int logoH = logo.getMeasuredHeight();   // the title and the buttons share one row of this height: they stay centred on each other
-        int headTop = Ui.dp(this, Frames.barTopDp(this));   // the top bar margin (settings): from the top of the screen to this row
+        int headTop = Ui.dp(this, Frames.barDp(this));   // the bar margin (settings): from the top of the screen to this row
         bar.setClipChildren(false);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.LEFT | Gravity.TOP);
@@ -174,10 +180,13 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         bar.addView(right, rp);
 
         dock = Dock.build(this, page);
-        body = Ui.pageOf(this, bar, null, true, dock, HEAD_DP);
+        headPx = headTop + logoH;
+        body = Ui.pageOf(this, bar, null, true, dock, 0);
+        bar.getLayoutParams().height = headPx;
         pageRoot = (LinearLayout) ((View) body.getParent()).getParent();
         body.setPadding(Ui.dp(this, PAD), Frames.top(this) - Frames.half(this), Ui.dp(this, PAD), Frames.bottom(this) - Frames.half(this));   // frames: the page margin from the left and right, the lifted margins from the top (the header) and bottom (the bar); a frame adds half a gap itself
         where = Ui.caption(body, "");
+        topCaption(where);
         buildTools();
     }
 
@@ -296,6 +305,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     private void choose(String key, String name, String[] ids, String[] text, int i) {
         Prefs.putStr(this, key, ids[i]);
         if (key.equals("lib_group")) groupKey = null;
+        pageAt.clear();   // 换了排序或分组: 回第一页
         Ui.toast(this, T.t(this, name) + ": " + T.t(this, text[i]), false);
         show();
     }
@@ -354,6 +364,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         on = true;
         if (margin != Frames.sig(this)) { recreating = true; recreate(); return; }   // a margin setting changed
         Dock.refresh(this, dock);
+        thumbs.evictAll();   // 缓存可能在别处被清除
         show();
         if (isDesk(page)) return;   // the desktop and the settings home are looked after by the host
         new Thread(new Runnable() {
@@ -576,6 +587,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         // keep the caption (child 0), drop the old boards
         while (body.getChildCount() > 1) body.removeViewAt(1);
         ((android.widget.ScrollView) body.getParent()).setFillViewport(false);   // only the "+" page fills the screen
+        setPaged(null);
         pagerRow(true);
         grid = "grid".equals(Prefs.getStr(this, "lib_view", "list"));
         cols = num(Prefs.getStr(this, "lib_cols", "3"), 3);
@@ -594,7 +606,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             showLib(false);
         } else if (page.equals("reading")) {
             where.setVisibility(View.GONE);   // two parts, each with a caption
-            Ui.caption(body, "正在阅读");
+            topCaption(Ui.caption(body, "正在阅读"));
             showNow();
             Ui.caption(body, "最近阅读");
             showRecent(true);
@@ -620,6 +632,12 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         return id.equals("ck") ? 1 : id.equals("st") ? 2 : 0;
     }
 
+    /** The first caption of a page: its text box starts on the top line of the frames (Frames.top below the header). */
+    private void topCaption(TextView t) {
+        t.setIncludeFontPadding(false);
+        t.setPadding(t.getPaddingLeft(), Frames.half(this), t.getPaddingRight(), 0);
+    }
+
     /** The "now reading" board, one row: the cover on the left; on the right the title - author, a progress bar, the time read / the time left. */
     private void showNow() {
         recentMode = true;
@@ -631,7 +649,8 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             return;
         }
         final File b = l.get(0);
-        final int ch = Ui.dp(this, 190), cw = ch * 3 / 4;
+        final int[] cover = coverSize();   // 与书库网格的封面一样大
+        final int cw = cover[0], ch = cover[1];
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -909,6 +928,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
                         if (isFinishing()) return;
                         if (d.isShowing()) fillDetails(info, p);
                         Ui.toast(LibraryActivity.this, cover ? "已重置封面缓存" : "已重置缓存", false);
+                        thumbs.evictAll();
                         show();
                     }
                 });
@@ -985,7 +1005,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     }
 
     private String libTitle() {
-        return dir == null ? "书库" : "书库 / " + LibStore.rel(dir) + (groupKey != null ? " / " + groupKey : "");
+        return dir == null ? "书库" : T.t(this, "书库") + " / " + LibStore.rel(dir) + (groupKey != null ? " / " + groupKey : "");
     }
 
     /** The "recent" board: the whole list or grid on its own; sharing the screen, a strip of covers (1 or 2 rows, as set). */
@@ -998,13 +1018,38 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             return;
         }
         if (multi) {
-            int n = Math.min(items.size(), cols * Screens.recentRows(this));
-            items = new ArrayList<File>(items.subList(0, n));
+            showRecentRows(items);
+            return;
         }
         if (CoverView.needsMeta(this)) loadMeta(items);
-        if (multi) showGrid(items, false);
-        else if (grid) showGrid(items, true);
-        else showList(items);
+        if (grid) showGrid(items); else showList(items);
+    }
+
+    /** 阅读页的最近阅读: "正在阅读" 下方能放几个整行就放几行; 压缩行距能多放一行时才压缩. */
+    private void showRecentRows(List<File> items) {
+        int width = getResources().getDisplayMetrics().widthPixels - 2 * Ui.dp(this, PAD), used = 0;
+        for (int i = 1; i < body.getChildCount(); i++) {   // 第 0 个子项是隐藏的标题行
+            View v = body.getChildAt(i);
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+            v.measure(View.MeasureSpec.makeMeasureSpec(width - lp.leftMargin - lp.rightMargin, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            used += v.getMeasuredHeight() + lp.topMargin + lp.bottomMargin;
+        }
+        int[] cover = coverSize();
+        int room = viewH() - body.getPaddingTop() - body.getPaddingBottom() - used - Frames.half(this);   // the last row ends above the bottom line
+        int block = cover[1] + nameH(), gap = Ui.dp(this, 16), n = (room + gap / 2) / (block + gap);
+        int tight = (room + Ui.dp(this, 4)) / (block + Ui.dp(this, 8));
+        if (tight > n) {
+            n = tight;
+            gap = Ui.dp(this, 8);
+        }
+        if (n <= 0) {
+            body.removeViewAt(body.getChildCount() - 1);   // 一个整行都放不下: 标题一起去掉
+            return;
+        }
+        items = new ArrayList<File>(items.subList(0, Math.min(items.size(), cols * n)));
+        if (CoverView.needsMeta(this)) loadMeta(items);
+        for (int i = 0; i < items.size(); i += cols) addRow(items, i, cover, i == 0 ? gap / 2 : gap);
     }
 
     /** The library board: the chosen folders, then the folders and books below them. */
@@ -1036,7 +1081,8 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         }
         boolean grouping = dir != null && !group.equals("none");
         boolean groupMeta = grouping && (group.equals("author") || group.equals("series") || group.equals("tag"));
-        if ((CoverView.needsMeta(this) || groupMeta) && loadMeta(items) && groupMeta) {
+        // 网格按页读书名和作者 (见 cell), 按作者, 系列, 标签分组和列表才需要全部读完
+        if ((groupMeta || (!grid && CoverView.needsMeta(this))) && loadMeta(items) && groupMeta) {
             Ui.add(Frames.group(body, PAD), Ui.row(this, "正在读取书籍信息...", "", null));
             return;
         }
@@ -1045,7 +1091,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             Ui.add(Frames.group(body, PAD), Ui.row(this, "这里没有文件夹和书籍", "", null));
             return;
         }
-        if (grid) showGrid(items, !multi); else showList(items);
+        if (grid) showGrid(items); else showList(items);
     }
 
     /**
@@ -1081,7 +1127,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         });
         box.addView(plus, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         int n = LibStore.folderRels().size();
-        TextView hint = Ui.text(this, n > 0 ? "已选 " + n + " 个文件夹, 但都找不到" : "选择放书的文件夹, 这里只显示它们", 15, false);
+        TextView hint = Ui.text(this, n > 0 ? String.format(T.t(this, "已选 %d 个文件夹, 但都找不到"), n) : "选择放书的文件夹, 这里只显示它们", 15, false);
         hint.setGravity(Gravity.CENTER);
         box.addView(hint);
         body.addView(box, Frames.params(this, 0, PAD, false));   // the same margins as every frame (the page margin from the edge)
@@ -1143,46 +1189,106 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         }
     }
 
-    /** useRows: the fixed rows per screen (lib_rows) apply; off for a strip of covers that shares the screen with other boards. */
-    private void showGrid(List<File> items, boolean useRows) {
-        // A cover is always 3:4. The width comes from the columns (the first and the last cover are the page margin from the edges, a cell has
-        // 6 dp on each side); with a fixed number of rows the height of a row is the screen split by rows and the cover is also limited by it.
-        // The space that is left over is spread evenly: columns of equal width with the cover in the middle, rows of equal height with the cover (and name) in the middle.
+    /** 滚动区高度(px); 首次布局前按屏幕减去顶栏和底栏计算. */
+    private int viewH() {
+        int h = ((View) body.getParent()).getHeight();
+        return h > 0 ? h : getResources().getDisplayMetrics().heightPixels - headPx - Dock.height(this);
+    }
+
+    /** 书库网格可用高度: 滚动区减去内容内边距和标题行. */
+    private int shelfRoom() {
+        where.measure(View.MeasureSpec.makeMeasureSpec(getResources().getDisplayMetrics().widthPixels - 2 * Ui.dp(this, PAD), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return viewH() - body.getPaddingTop() - body.getPaddingBottom() - where.getMeasuredHeight();
+    }
+
+    private int nameH() {
+        return showName ? Ui.dp(this, 4 + 40) : 0;
+    }
+
+    /**
+     * 书库网格的封面尺寸(px) {w, h}, 阅读页共用. 封面固定 3:4. 宽度按列数计算(首末封面到屏幕边缘为页边距, 单元格两侧各 6 dp);
+     * 同时受行高限制: 可用高度按固定行数均分, 未固定行数时取整个可用高度.
+     */
+    private int[] coverSize() {
         int cw = (getResources().getDisplayMetrics().widthPixels - 2 * Frames.edge(this) + Ui.dp(this, 12)) / cols - Ui.dp(this, 12);
-        int rowSide = Frames.edge(this) - Ui.dp(this, PAD + 6);   // body has PAD dp padding, a cell 6 dp margin: the row makes up the rest
-        int cellH = 0, cellRem = 0;
-        if (useRows && rows > 0) {
-            // the scroll area (the screen minus the header and the bottom bar, minus the padding of the body) minus the caption, split by rows; the pixels
-            // that are left go to the first rows; a cell also has margins and the name
-            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-            int room = dm.heightPixels - Ui.dp(this, HEAD_DP + Dock.HEIGHT) - (Frames.top(this) - Frames.half(this)) - (Frames.bottom(this) - Frames.half(this));
-            if (where.getVisibility() != View.GONE) {
-                where.measure(View.MeasureSpec.makeMeasureSpec(dm.widthPixels - 2 * Ui.dp(this, PAD), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-                room -= where.getMeasuredHeight();
-            }
-            cellH = room / rows;
-            cellRem = room - cellH * rows;
-            int maxCh = cellH - Ui.dp(this, 16) - (showName ? Ui.dp(this, 4 + 40) : 0);
-            cw = Math.min(cw, maxCh * 3 / 4);
+        int maxCh = shelfRoom() / Math.max(1, rows) - Ui.dp(this, 16) - nameH();
+        cw = Math.max(Ui.dp(this, 40), Math.min(cw, maxCh * 3 / 4));
+        return new int[] { cw, cw * 4 / 3 };
+    }
+
+    /** 书库网格分页: 只创建当前页的 n 行 (从上往下排, 行距固定, 不够一行的高度留空), 翻页时重建; 当前页之后预读下一页. */
+    private void showGrid(final List<File> items) {
+        final int[] cover = coverSize();
+        int first = Ui.dp(this, 8), gap = Ui.dp(this, 16), block = cover[1] + nameH();
+        int room = shelfRoom() - Frames.half(this);   // the last row ends above the bottom line
+        int n = rows > 0 ? rows : Math.max(1, (room - first + gap) / (block + gap));
+        int per = n * cols;
+        final int count = (items.size() + per - 1) / per;
+        final String key = (dir == null ? "" : dir.getPath()) + "|" + (groupKey == null ? "" : groupKey);
+        Integer kept = pageAt.get(key);
+        final int no = Math.max(0, Math.min(kept == null ? 0 : kept, count - 1));
+        thumbs.resize(Math.max(12, 3 * per));
+        for (int r = 0; r < n && no * per + r * cols < items.size(); r++) {
+            addRow(items, no * per + r * cols, cover, r == 0 ? first : gap);
         }
-        cw = Math.max(Ui.dp(this, 40), cw);
-        int ch = cw * 4 / 3;
-        for (int i = 0; i < items.size(); i += cols) {
-            int extra = i / cols < cellRem ? 1 : 0;   // one more pixel for the first rows
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.TOP);   // the covers share one top edge, with or without the names
-            for (int c = 0; c < cols; c++) {
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                cp.setMargins(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8));
-                if (i + c < items.size()) row.addView(cell(items.get(i + c), cw, ch), cp);
-                else row.addView(new View(this), cp);
+        setPaged(new Ui.Paged() {
+            @Override public int count() { return count; }
+
+            @Override public void turn(int by) {
+                int to = Math.max(0, Math.min(no + by, count - 1));
+                if (to == no) return;
+                pageAt.put(key, to);
+                gen++;   // 旧页还没开始的读取作废
+                while (body.getChildCount() > 1) body.removeViewAt(1);
+                showGrid(items);
             }
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellH > 0 ? cellH + extra : ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.leftMargin = rowSide;
-            rlp.rightMargin = rowSide;
-            body.addView(row, rlp);
+        });
+        preload(items.subList(Math.min(items.size(), (no + 1) * per), Math.min(items.size(), (no + 2) * per)), cover);
+    }
+
+    /** 预读下一页的封面 (和书名, 作者), 排在当前页之后. */
+    private void preload(List<File> next, final int[] cover) {
+        final int g = gen;
+        final boolean meta = CoverView.needsMeta(this);
+        for (final File f : next) {
+            if (f.isDirectory()) continue;
+            pool.execute(new Runnable() {
+                @Override public void run() {
+                    if (g == gen) CoverView.thumb(LibraryActivity.this, f, cover[0], cover[1]);
+                }
+            });
+            if (meta) metaPool.execute(new Runnable() {
+                @Override public void run() {
+                    if (g == gen) Meta.get(f);
+                }
+            });
         }
+        if (meta) metaPool.execute(new Runnable() {
+            @Override public void run() { Meta.flush(); }
+        });
+    }
+
+    private void setPaged(Ui.Paged p) {
+        ((Ui.LockScroll) body.getParent()).setPaged(p);
+        Ui.Pager pg = Ui.pager((View) ((View) body.getParent()).getParent());
+        if (pg != null) pg.setPaged(p);
+    }
+
+    /** 从 items[from] 起的一行封面, 上方留 top px; 首末列贴页边距, 列间距相等. */
+    private void addRow(List<File> items, int from, int[] cover, int top) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(cols == 1 ? Gravity.CENTER_HORIZONTAL : Gravity.TOP);   // the covers share one top edge, with or without the names
+        for (int c = 0; c < cols; c++) {
+            if (c > 0) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            View v = from + c < items.size() ? cell(items.get(from + c), cover[0], cover[1]) : new View(this);
+            row.addView(v, new LinearLayout.LayoutParams(cover[0], ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, top + cover[1] + nameH());
+        rlp.leftMargin = rlp.rightMargin = Frames.edge(this) - Ui.dp(this, PAD);   // body has PAD dp padding: the row makes up the rest
+        row.setPadding(0, top, 0, 0);
+        body.addView(row, rlp);
     }
 
     /** The cover scaled to fill w x h (the middle is kept, the overflow is cut), with rounded corners cut out of the picture itself (the same radius as the frame). */
@@ -1211,7 +1317,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         final FrameLayout box = CoverView.make(this, f, cw, ch, 20, 15);
         c.addView(box, new LinearLayout.LayoutParams(cw, ch));
         if (showName) {
-            TextView name = Ui.text(this, label(f), 14, false);
+            final TextView name = Ui.text(this, label(f), 14, false);
             name.setTextColor(Color.BLACK);
             name.setGravity(Gravity.CENTER);
             name.setMaxLines(2);
@@ -1219,6 +1325,20 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             np.topMargin = Ui.dp(this, 4);
             c.addView(name, np);
+            if (!f.isDirectory() && CoverView.needsMeta(this) && Meta.peek(f) == null) {
+                final int g = gen;
+                metaPool.execute(new Runnable() {
+                    @Override public void run() {
+                        if (g != gen) return;
+                        Meta.get(f);
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                if (g == gen && !isFinishing()) name.setText(label(f));
+                            }
+                        });
+                    }
+                });
+            }
         }
         c.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { open(f); }

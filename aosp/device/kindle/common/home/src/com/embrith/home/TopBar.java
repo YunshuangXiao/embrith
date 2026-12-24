@@ -12,16 +12,22 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The same bar on the desktop and on the settings home (68 dp high when it is added: the caller gives the height). */
+/** The same bar on the desktop and on the settings home (as high as the bar margin and the title). */
 final class TopBar {
     private TopBar() { }
 
     static FrameLayout build(final Activity a) {
         // top bar: embrith (bold) | power
         FrameLayout bar = new FrameLayout(a);
+        bar.setClipChildren(false);
         TextView title = Ui.text(a, "Embrith · 余烬", 26, true);
+        title.setIncludeFontPadding(false);   // the bar margin is measured to the text itself
+        title.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int titleH = title.getMeasuredHeight();
+        int headTop = Ui.dp(a, Frames.barDp(a));
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                Gravity.LEFT | Gravity.TOP);
+        tp.topMargin = headTop;
         tp.leftMargin = Frames.edge(a);   // the title starts on the left frame line (page margin)
         bar.addView(title, tp);
         // power button: sleep only (same as the power key)
@@ -58,8 +64,9 @@ final class TopBar {
         right.addView(refresh, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         right.addView(clean, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         right.addView(power, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, titleH,
+                Gravity.RIGHT | Gravity.TOP);
+        mp.topMargin = headTop;
         mp.rightMargin = Frames.edge(a) - Ui.dp(a, 12);   // minus the 12 padding of the icon: the icon ends on the right frame line
         bar.addView(right, mp);
 

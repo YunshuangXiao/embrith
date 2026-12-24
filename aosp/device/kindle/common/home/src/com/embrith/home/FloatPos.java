@@ -22,7 +22,7 @@ import android.widget.FrameLayout;
  * The floating buttons of a page sit in one vertical column over the content, at the bottom right. The column has a small grip (three dots) on top: press it
  * for about half a second, then drag the whole column to another place and let go. The place is kept in Prefs (fl_r = the distance from the
  * right edge, fl_y = the distance from the bottom edge of the screen, both in dp) and is the same on every page, with or without a bottom bar: the
- * place does not depend on the page. The column never goes lower than the height of the bottom bar (Dock.HEIGHT), so it never covers the bar.
+ * place does not depend on the page. The column never goes lower than the height of the bottom bar (Dock.height), so it never covers the bar.
  * The default is the right edge itself (no margin to the page frames, so the column does not cover the buttons of the page frames) and 16 dp above
  * the height of the bottom bar. Settings > Personalize >
  * Appearance > Floating button position puts it back.
@@ -30,7 +30,15 @@ import android.widget.FrameLayout;
  */
 public final class FloatPos {
     static final String KEY_R = "fl_r", KEY_Y = "fl_y", KEY_OPEN = "fl_open";
-    static final int DEF_R = 0, DEF_Y = Dock.HEIGHT + 16;   // dp
+    static final int DEF_R = 0;   // dp
+
+    private static int barDp(Context c) {
+        return Math.round(Dock.height(c) / c.getResources().getDisplayMetrics().density);
+    }
+
+    private static int defY(Context c) {
+        return barDp(c) + 16;
+    }
 
     private FloatPos() { }
 
@@ -41,13 +49,13 @@ public final class FloatPos {
     /** Sets the right and bottom margin of lp to the stored place (the parent is the whole page, so the place is the same on every page). */
     public static void place(Context c, FrameLayout.LayoutParams lp) {
         lp.rightMargin = Ui.dp(c, Math.max(0, read(c, KEY_R, DEF_R)));
-        lp.bottomMargin = Ui.dp(c, Math.max(Dock.HEIGHT, read(c, KEY_Y, DEF_Y)));
+        lp.bottomMargin = Ui.dp(c, Math.max(barDp(c), read(c, KEY_Y, defY(c))));
     }
 
     /** Back to the default place (every page reads it again when it is built). */
     public static void reset(Context c) {
         Prefs.putStr(c, KEY_R, String.valueOf(DEF_R));
-        Prefs.putStr(c, KEY_Y, String.valueOf(DEF_Y));
+        Prefs.putStr(c, KEY_Y, String.valueOf(defY(c)));
     }
 
     /** Shows or hides everything in the column except the grips (and the groups that hold a grip), by the stored state. */
@@ -115,7 +123,7 @@ public final class FloatPos {
      * The column stays inside its parent and above the height of the bottom bar, on every page.
      */
     public static void attach(final Activity a, final View box, final FrameLayout.LayoutParams lp, View grip) {
-        final int dockPx = Ui.dp(a, Dock.HEIGHT);
+        final int dockPx = Dock.height(a);
         final Handler h = new Handler(Looper.getMainLooper());
         final float[] st = new float[6];   // down x, down y, margins at the start (right, bottom), the margins now (right, bottom)
         final boolean[] on = new boolean[1], moved = new boolean[1];

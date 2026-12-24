@@ -67,21 +67,26 @@ final class CoverView {
             tag.setText(bt0);
             tag.setVisibility(View.VISIBLE);
         }
-        BookInfo.Row row = BookInfo.get(act, f, cw);   // one query: seen before, no worker and no second repaint
-        if (row != null && row.bmp != null) {
-            iv.setImageBitmap(row.bmp);   // the thumbnail is cut to the frame: the ImageView only scales it
-            box.setForeground(new Frame(act));   // the corners and the frame line over the cover
-            kind.setVisibility(View.GONE);
+        Bitmap kept = act.thumbs.get(key(f, cw));
+        BookInfo.Row row = null;
+        if (kept == null) {
+            row = BookInfo.get(act, f, cw);   // one query: seen before, no worker and no second repaint
+            if (row != null && row.bmp != null) {
+                kept = row.bmp;
+                act.thumbs.put(key(f, cw), kept);
+            }
+        }
+        if (kept != null) {
+            picture(act, box, iv, kind, kept);
             return box;
         }
-        final boolean known = row != null;   // a row without a picture: the book has no cover
-        if (known && !needsMeta(act)) return box;
-        final int ew = Math.max(cw, BookInfo.MIN_W), eh = ch * ew / cw;   // the thumbnail is made at least MIN_W wide
+        if (row != null && !needsMeta(act)) return box;   // a row without a picture: the book has no cover
+        final int g = act.coverGen();
         act.coverPool().execute(new Runnable() {
             @Override public void run() {
-                Bitmap raw = known ? null : Covers.load(f, ew, eh);
-                if (raw == null) {
-                    if (!known) BookInfo.put(act, f, ew, null);
+                if (g != act.coverGen()) return;   // the page was left before its turn
+                final Bitmap b = thumb(act, f, cw, ch);
+                if (b == null) {
                     if (!needsMeta(act)) return;
                     Meta.get(f);   // the title and the author, for the text in the empty cover
                     act.runOnUiThread(new Runnable() {
@@ -91,20 +96,43 @@ final class CoverView {
                     });
                     return;
                 }
-                final Bitmap b = fill(raw, ew, eh);   // the thumbnail: cut to the shape of the frame
-                BookInfo.put(act, f, ew, b);
-                BookInfo.maintain(act);
                 act.runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        if (act.isFinishing()) return;
-                        iv.setImageBitmap(b);
-                        box.setForeground(new Frame(act));   // the corners and the frame line over the cover
-                        kind.setVisibility(View.GONE);
+                        if (!act.isFinishing()) picture(act, box, iv, kind, b);
                     }
                 });
             }
         });
         return box;
+    }
+
+    private static void picture(Context c, FrameLayout box, ImageView iv, TextView kind, Bitmap b) {
+        iv.setImageBitmap(b);   // the thumbnail is cut to the frame: the ImageView only scales it
+        box.setForeground(new Frame(c));   // the corners and the frame line over the cover
+        kind.setVisibility(View.GONE);
+    }
+
+    private static String key(File f, int cw) {
+        return f.getPath() + "|" + f.lastModified() + "|" + f.length() + "|" + cw;
+    }
+
+    /** On the cover thread: the thumbnail for a frame of cw x ch from the memory or the database, else made now; null = no cover. */
+    static Bitmap thumb(LibraryActivity act, File f, int cw, int ch) {
+        String key = key(f, cw);
+        Bitmap b = act.thumbs.get(key);
+        if (b != null) return b;
+        BookInfo.Row row = BookInfo.get(act, f, cw);
+        if (row != null) {
+            b = row.bmp;
+        } else {
+            int ew = Math.max(cw, BookInfo.MIN_W), eh = ch * ew / cw;   // the thumbnail is made at least MIN_W wide
+            Bitmap raw = Covers.load(f, ew, eh);
+            if (raw != null) b = fill(raw, ew, eh);   // cut to the shape of the frame
+            BookInfo.put(act, f, ew, b);
+            if (b != null) BookInfo.maintain(act);
+        }
+        if (b != null) act.thumbs.put(key, b);
+        return b;
     }
 
     /** The cover cut to w x h (scaled to fill, the middle kept), as RGB_565; src is recycled. */

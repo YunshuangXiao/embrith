@@ -29,6 +29,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,8 +88,8 @@ final class LogBoard {
 
     /** The title of the page while a day or a book is open, else null. */
     String title() {
-        if (day != null) return "阅读记录 / " + date(day);
-        if (book != null) return "阅读记录 / " + ReadTime.name(act, book);
+        if (day != null) return t("阅读记录") + " / " + date(day);
+        if (book != null) return t("阅读记录") + " / " + ReadTime.name(act, book);
         return null;
     }
 
@@ -111,23 +112,15 @@ final class LogBoard {
     }
 
     // ------------------------------------------------------------------ helpers
-    /** One unit of the frames in pixels: the same as the unit of the desktop widgets. */
-    private int u() {
-        android.util.DisplayMetrics m = act.getResources().getDisplayMetrics();
-        int byWidth = (m.widthPixels - 2 * (Ui.dp(act, Frames.edgeDp(act)) - Ui.dp(act, 4))) / 10;
-        return Math.min(byWidth, room() / 12);
-    }
-
     /** Every tab is 12 units high: it has to fit exactly in the scroll area, between the header and the bottom bar, with the padding of the page body above and below. */
     private int room() {
         android.util.DisplayMetrics m = act.getResources().getDisplayMetrics();
-        return m.heightPixels - Ui.dp(act, LibraryActivity.HEAD_DP + Dock.HEIGHT) - (Frames.top(act) - Frames.half(act)) - (Frames.bottom(act) - Frames.half(act));
+        return m.heightPixels - act.headPx - Dock.height(act) - (Frames.top(act) - Frames.half(act)) - (Frames.bottom(act) - Frames.half(act));
     }
 
-    /** The height of this many units in pixels: the pixels that are left when the room is split by 12 go to the frames by their share, so the last frame ends at the bottom margin. */
+    /** The height of this many units in pixels: 12 units fill the room, so the last frame ends at the bottom margin. */
     private int unitsPx(int units) {
-        int room = room(), u = u();
-        return units * u + (u == room / 12 ? units * (room - 12 * u) / 12 : 0);
+        return units * room() / 12;
     }
 
     /** The room inside a frame of this many units (the frame has margins and a border). */
@@ -472,25 +465,34 @@ final class LogBoard {
         g.addView(mid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
-    /** 10:3: left the bars of the reading time of the seven days of this week, right the summary of this week (time, the app read longest, books read, books finished). */
+    /** 10:3: left the title and the bars of the reading time of the last seven days (today last), right the dates on the row of the title and the summary of those days. */
     private void week(LinearLayout body) {
         LinearLayout f = frame(body, 3);
-        f.setOrientation(LinearLayout.VERTICAL);
-        frameTitle(f, "本周小结");
-        LinearLayout g = new LinearLayout(act);
-        g.setOrientation(LinearLayout.HORIZONTAL);
-        f.addView(g, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        f.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout left = new LinearLayout(act);
+        left.setOrientation(LinearLayout.VERTICAL);
+        f.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2f));
+        int titleH = frameTitle(left, "一周小结");
+        long goal = readOn() ? goalMs() : 0;
+        String goalApp = appOn() ? appKey() : null;
+        long ag = goalApp == null ? 0 : appGoalMs();
         Calendar c = Calendar.getInstance();
-        int todayIdx = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7;
-        c.add(Calendar.DAY_OF_YEAR, -todayIdx);
+        c.add(Calendar.DAY_OF_YEAR, -6);
+        java.text.DateFormat df = new SimpleDateFormat(T.english(act) ? "MMM d" : "M月d日", Locale.US);
+        String from = df.format(c.getTime()), to = df.format(Calendar.getInstance().getTime());
         long[] v = new long[7];
-        String[] top = new String[7];
-        Map<String, Long> wk = new HashMap<String, Long>();   // this week: book or app -> ms
-        long weekMs = 0;
+        String[] top = new String[7], lab = new String[7];
+        Map<String, Long> wk = new HashMap<String, Long>();   // these days: book or app -> ms
+        long sum = 0, best = 0;
+        int days = 0, reached = 0;
         for (int i = 0; i < 7; i++) {
-            v[i] = data.day(fmtDay(c));
-            weekMs += v[i];
-            Map<String, Long> dm = data.dayBooks.get(fmtDay(c));
+            String d = fmtDay(c);
+            v[i] = data.day(d);
+            sum += v[i];
+            best = Math.max(best, v[i]);
+            if (v[i] > 0) days++;
+            if ((goal > 0 && v[i] >= goal) || (ag > 0 && data.dayKey(d, goalApp) >= ag)) reached++;
+            Map<String, Long> dm = data.dayBooks.get(d);
             if (dm != null) {
                 for (Map.Entry<String, Long> e : dm.entrySet()) {
                     Long o = wk.get(e.getKey());
@@ -498,13 +500,14 @@ final class LogBoard {
                 }
             }
             top[i] = v[i] >= 60000 ? String.valueOf(v[i] / 60000) : "";
+            lab[i] = weekLabels(act)[(c.get(Calendar.DAY_OF_WEEK) + 5) % 7];
             c.add(Calendar.DAY_OF_YEAR, 1);
         }
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         bp.setMargins(Ui.dp(act, 10), Ui.dp(act, 2), 0, Ui.dp(act, 4));   // 10 dp at the left of the bars
-        g.addView(new BarsView(act, weekLabels(act), v, top, todayIdx), bp);
+        left.addView(new BarsView(act, lab, v, top, 6), bp);
         int n = 0, done = 0;
-        String appKey = null;   // the app read longest this week
+        String appKey = null;   // the app read longest in these days
         long appMs = 0;
         for (Map.Entry<String, Long> e : wk.entrySet()) {
             String k = e.getKey();
@@ -518,45 +521,33 @@ final class LogBoard {
             n++;
             if (isFinished(k)) done++;
         }
-        String appText = appKey == null ? t("APP 时长") + " 0" : ReadTime.name(act, appKey) + " " + ReadTime.fmt(appMs);
+        String goalLabel, goalValue;
+        if (goal > 0 || ag > 0) {
+            goalLabel = "达标天数";
+            goalValue = reached + t(" 天");
+        } else {   // no goal: the change from the seven days before
+            c.add(Calendar.DAY_OF_YEAR, -14);
+            long before = 0;
+            for (int i = 0; i < 7; i++) {
+                before += data.day(fmtDay(c));
+                c.add(Calendar.DAY_OF_YEAR, 1);
+            }
+            long diff = sum - before;
+            goalLabel = "较前 7 天";
+            goalValue = (diff > 0 ? "+" : diff < 0 ? "-" : "") + ReadTime.fmt(Math.abs(diff));
+        }
         LinearLayout col = new LinearLayout(act);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(Ui.dp(act, 15), Ui.dp(act, 2), Ui.dp(act, 10), Ui.dp(act, 4));   // 15 dp from the bars, 10 dp from the frame at the right
-        Calendar mon = Calendar.getInstance();
-        mon.add(Calendar.DAY_OF_YEAR, -todayIdx);
-        Calendar sun = (Calendar) mon.clone();
-        sun.add(Calendar.DAY_OF_YEAR, 6);
-        java.text.DateFormat df = new SimpleDateFormat(T.english(act) ? "MMM d" : "M月d日", Locale.US);
-        TextView range = text(df.format(mon.getTime()) + " - " + df.format(sun.getTime()), 16, true);   // the title of the summary
-        range.setGravity(Gravity.CENTER);
-        col.addView(range, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout two = new LinearLayout(act);
-        two.setOrientation(LinearLayout.HORIZONTAL);
-        // the two columns keep their own width and are left aligned inside; the first is at the left edge, the last ends at the right edge, the gap takes the rest
-        two.addView(sumCol(t("累计时长") + " " + ReadTime.fmt(weekMs), appText, Gravity.LEFT), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        two.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
-        two.addView(sumCol(t("累计本数") + " " + n, t("完读本数") + " " + done, Gravity.LEFT), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        col.addView(two, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        g.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-    }
-
-    /** Two rows of the summary, centred vertically in their half, at its left or right edge (side). */
-    private View sumCol(String a, String b, int side) {
-        LinearLayout c = new LinearLayout(act);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(side | Gravity.CENTER_VERTICAL);
-        TextView ta = text(a, 14, true);
-        ta.setGravity(side);
-        ta.setSingleLine(true);
-        ta.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        c.addView(ta, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView tb = text(b, 14, true);
-        tb.setGravity(side);
-        tb.setSingleLine(true);
-        tb.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tb.setPadding(0, Ui.dp(act, 8), 0, 0);
-        c.addView(tb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return c;
+        col.setPadding(0, 0, Ui.dp(act, 5), Ui.dp(act, 4));
+        TextView range = text(from + " - " + to, 15, true);   // on the row of the frame title: the same size and top padding
+        range.setPadding(0, Ui.dp(act, 8), Ui.dp(act, 10), 0);
+        range.setGravity(Gravity.RIGHT);
+        col.addView(range, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, titleH));
+        statRow(col, new String[] { ReadTime.fmt(sum), ReadTime.fmt(sum / 7), ReadTime.fmt(best), days + t(" 天") },
+                new String[] { "累计时长", "日均时长", "单日最长", "阅读天数" });
+        statRow(col, new String[] { goalValue, n + t(" 本"), done + t(" 本"), appKey == null ? "0" : ReadTime.fmt(appMs) },
+                new String[] { goalLabel, "累计本数", "完读本数", appKey == null ? "APP 时长" : ReadTime.name(act, appKey) });
+        f.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f));
     }
 
     // ------------------------------------------------------------------ check-in
@@ -660,8 +651,8 @@ final class LogBoard {
 
     // ------------------------------------------------------------------ statistics
     private void stats(LinearLayout body) {
-        // 10:10: the month as a heat map (the time read under the day), the totals of this week and this month at the bottom
-        LinearLayout mf = frame(body, 10);
+        // 10:9: the month as a heat map (the time read under the day), the totals of this week and this month at the bottom
+        LinearLayout mf = frame(body, 9);
         mf.setOrientation(LinearLayout.VERTICAL);
         mf.addView(header(String.format(Locale.US, "%04d-%02d", stYear, stMonth), new Runnable() {
             @Override public void run() { stMonth--; if (stMonth < 1) { stMonth = 12; stYear--; } act.show(); }
@@ -669,7 +660,7 @@ final class LogBoard {
             @Override public void run() { stMonth++; if (stMonth > 12) { stMonth = 1; stYear++; } act.show(); }
         }), headParams());
         int footH = Ui.dp(act, 52);
-        mf.addView(new CalendarView(act, stYear, stMonth, data.byDay, CalendarView.HEAT, 0, innerH(10) - Ui.dp(act, HEAD) - footH, new CalendarView.OnDay() {
+        mf.addView(new CalendarView(act, stYear, stMonth, data.byDay, CalendarView.HEAT, 0, innerH(9) - Ui.dp(act, HEAD) - footH, new CalendarView.OnDay() {
             @Override public void picked(String d) {
                 day = d;
                 act.show();
@@ -691,33 +682,76 @@ final class LogBoard {
         foot.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         mf.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, footH));
 
-        // 10:2: the year: the reading time and the books finished; the arrows turn the year
-        LinearLayout yf = frame(body, 2);
-        yf.setOrientation(LinearLayout.HORIZONTAL);
-        yf.setGravity(Gravity.CENTER_VERTICAL);
+        year(body);
+    }
+
+    /** 10:3: the year: the arrows turn the year, below them two rows of four summaries. */
+    private void year(LinearLayout body) {
+        LinearLayout yf = frame(body, 3);
+        yf.setOrientation(LinearLayout.VERTICAL);
+        yf.addView(header(String.format(Locale.US, "%04d", stBar), new Runnable() {
+            @Override public void run() { stBar--; act.show(); }
+        }, new Runnable() {
+            @Override public void run() { stBar++; act.show(); }
+        }), headParams());
+        long total = 0, best = 0;
+        int days = 0, run = 0, streak = 0;
+        long[] months = new long[12];
+        HashSet<String> books = new HashSet<String>();
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(stBar, 0, 1, 12, 0);
+        SimpleDateFormat key = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        for (int i = 0, len = c.getActualMaximum(Calendar.DAY_OF_YEAR); i < len; i++) {
+            String d = key.format(c.getTime());
+            long ms = data.day(d);
+            run = ms > 0 ? run + 1 : 0;
+            streak = Math.max(streak, run);
+            if (ms > 0) {
+                days++;
+                total += ms;
+                best = Math.max(best, ms);
+                months[c.get(Calendar.MONTH)] += ms;
+                Map<String, Long> m = data.dayBooks.get(d);
+                if (m != null) for (String k : m.keySet()) if (!ReadTime.isApp(k)) books.add(k);
+            }
+            c.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        int top = 0;
+        for (int i = 1; i < 12; i++) if (months[i] > months[top]) top = i;
         String y = String.format(Locale.US, "%04d", stBar);
-        long yt = data.range(y + "0101", y + "1231");
         int fin = 0;
         for (String k : data.byBook.keySet()) {
             String last = lastDay.get(k);
-            if (isFinished(k) && last != null && last.startsWith(y)) fin++;
+            if (last != null && last.startsWith(y) && isFinished(k)) fin++;   // the date first: isFinished reads a file
         }
-        View p = arrow(Icons.CHEVRON_LEFT);
-        p.setOnClickListener(click(new Runnable() {
-            @Override public void run() { stBar--; act.show(); }
-        }));
-        View n = arrow(Icons.RIGHT);
-        n.setOnClickListener(click(new Runnable() {
-            @Override public void run() { stBar++; act.show(); }
-        }));
-        LinearLayout mid = new LinearLayout(act);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        mid.setGravity(Gravity.CENTER);
-        mid.addView(text(y, 18, true));
-        mid.addView(text(t("年阅读时长") + " " + ReadTime.fmt(yt) + "    " + t("年完结书籍") + " " + fin, 15, false));
-        yf.addView(p, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        yf.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        yf.addView(n, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        statRow(yf, new String[] { ReadTime.fmt(total), days + t(" 天"), ReadTime.fmt(days == 0 ? 0 : total / days), ReadTime.fmt(best) },
+                new String[] { "阅读时长", "阅读天数", "阅读日均", "单日最长" });
+        statRow(yf, new String[] { books.size() + t(" 本"), fin + t(" 本"), streak + t(" 天"), days == 0 ? "-" : String.format(Locale.US, t("%d 月"), top + 1) },
+                new String[] { "读过书籍", "完结书籍", "最长连续", "阅读最多的月份" });
+    }
+
+    /** One row of a summary (week and year): a value and its label in each of the equal columns. */
+    private void statRow(LinearLayout frame, String[] values, String[] labels) {
+        LinearLayout row = new LinearLayout(act);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < values.length; i++) {
+            LinearLayout cell = new LinearLayout(act);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            TextView v = text(values[i], 16, true);
+            v.setGravity(Gravity.CENTER);
+            v.setSingleLine(true);
+            v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            cell.addView(v);
+            TextView l = text(t(labels[i]), 14, false);
+            l.setGravity(Gravity.CENTER);
+            l.setSingleLine(true);
+            l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            cell.addView(l);
+            row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+        frame.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     /** The layout of a bar: 12 dp high, side dp from the left and right, 10 dp below. */

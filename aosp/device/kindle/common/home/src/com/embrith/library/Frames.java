@@ -16,12 +16,9 @@ public final class Frames {
     public static final int MAX = 32;    // dp: largest setting
     public static final String KEY = "page_margin";
     public static final int GAP = 8;     // dp: frame to frame
-    public static final String TOP_KEY = "bar_top";
-    public static final String BOTTOM_KEY = "bar_bottom";
-    public static final int BAR_TOP = 16;     // dp: default distance from the top of the screen to the title of the header
-    public static final int BAR_BOTTOM = 8;   // dp: default distance from the bottom of the screen to the dot under the labels of the bottom bar
-    public static final int BAR_MAX = 24;     // dp: largest setting of both (the smallest is 0)
-    public static final int TRIM = 6;    // dp: the content moves up by this much: less space under the header, more above the bottom bar (estimated, not verified)
+    public static final String BAR_KEY = "bar_bottom";   // one setting for both bars; the key of the former bottom setting keeps its value
+    public static final int BAR = 8;          // dp: default distance from the top of the screen to the title, and from the bottom of the screen to the dot under the labels
+    public static final int BAR_MAX = 24;     // dp: largest setting (the smallest is 0)
 
     private Frames() { }
 
@@ -34,26 +31,21 @@ public final class Frames {
 
     public static int edge(Context c) { return Ui.dp(c, edgeDp(c)); }
 
-    /** Distance from the top of the screen to the title of the header, in dp (Settings > Personalization > System page margin). */
-    public static int barTopDp(Context c) { return barDp(c, TOP_KEY, BAR_TOP); }
-
-    /** Distance from the bottom of the screen to the dot under the labels of the bottom bar, in dp (the same place). */
-    public static int barBottomDp(Context c) { return barDp(c, BOTTOM_KEY, BAR_BOTTOM); }
-
-    private static int barDp(Context c, String key, int def) {
-        int v = def;
-        try { v = Integer.parseInt(Prefs.getStr(c, key, String.valueOf(def))); } catch (NumberFormatException e) { }
+    /** The outer margin of the top and the bottom bar in dp (Settings > Personalization > Bar margin). */
+    public static int barDp(Context c) {
+        int v = BAR;
+        try { v = Integer.parseInt(Prefs.getStr(c, BAR_KEY, String.valueOf(BAR))); } catch (NumberFormatException e) { }
         return Math.max(0, Math.min(BAR_MAX, v));
     }
 
-    /** One number for the three margin settings: a page that was built with another number has to be built again. */
-    public static int sig(Context c) { return edgeDp(c) + 100 * barTopDp(c) + 10000 * barBottomDp(c); }
+    /** One number for the margin settings: a page that was built with another number has to be built again. */
+    public static int sig(Context c) { return edgeDp(c) + 100 * barDp(c); }
 
-    /** The space between the header and the first frame of every page: the page margin minus the trim. */
-    public static int top(Context c) { return Math.max(0, edge(c) - Ui.dp(c, TRIM)); }
+    /** 顶栏到第一个框的距离: 与底栏一侧相同. */
+    public static int top(Context c) { return bottom(c); }
 
-    /** The space between the last frame and the bottom bar of every page: the page margin plus the trim, so the content moves up and its height stays the same. */
-    public static int bottom(Context c) { return edge(c) + Ui.dp(c, TRIM); }
+    /** 最后一个框到底栏图标的距离: 与图标文字下方一致(上下栏边距加圆点位). */
+    public static int bottom(Context c) { return Ui.dp(c, barDp(c)) + IconButton.dotRoom(c); }
 
     public static int half(Context c) { return Ui.dp(c, GAP / 2); }
 

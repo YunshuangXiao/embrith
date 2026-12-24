@@ -510,12 +510,20 @@ public final class Ui {
         return v;
     }
 
+    /** 整页翻的内容 (书库网格): 上下滑动和翻页按钮交给它换页, 不做滚动. */
+    public interface Paged {
+        int count();
+        /** by < 0 往前翻, > 0 往后翻, 超出首末页时停在首末页. */
+        void turn(int by);
+    }
+
     /** Page up above page down, round light background with a high transparency, on top of the content. */
     public static final class Pager extends LinearLayout {
         private final ScrollView sv;
         private final View body;
         private boolean allowed = true;
         private final View grip;
+        private Paged paged;   // null = 按像素滚动
 
         Pager(final Activity a, final ScrollView sv, View body) {
             super(a);
@@ -525,14 +533,28 @@ public final class Ui {
             grip = FloatPos.grip(a);
             addView(grip, FloatPos.gripParams(a));
             addView(floatButton(a, Icons.UP, new View.OnClickListener() {
-                @Override public void onClick(View v) { sv.scrollBy(0, -(sv.getHeight() - dp(a, 40))); }
+                @Override public void onClick(View v) {
+                    if (paged != null) paged.turn(-1);
+                    else sv.scrollBy(0, -(sv.getHeight() - dp(a, 40)));
+                }
             }, new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) { sv.scrollTo(0, 0); return true; }   // to the top
+                @Override public boolean onLongClick(View v) {   // to the top
+                    if (paged != null) paged.turn(-paged.count());
+                    else sv.scrollTo(0, 0);
+                    return true;
+                }
             }));
             View down = floatButton(a, Icons.DOWN, new View.OnClickListener() {
-                @Override public void onClick(View v) { sv.scrollBy(0, sv.getHeight() - dp(a, 40)); }
+                @Override public void onClick(View v) {
+                    if (paged != null) paged.turn(1);
+                    else sv.scrollBy(0, sv.getHeight() - dp(a, 40));
+                }
             }, new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) { sv.scrollTo(0, Math.max(0, Pager.this.body.getHeight() - sv.getHeight())); return true; }   // to the bottom
+                @Override public boolean onLongClick(View v) {   // to the bottom
+                    if (paged != null) paged.turn(paged.count());
+                    else sv.scrollTo(0, Math.max(0, Pager.this.body.getHeight() - sv.getHeight()));
+                    return true;
+                }
             });
             LayoutParams dlp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             dlp.topMargin = dp(a, 10);
@@ -559,8 +581,14 @@ public final class Ui {
             update();
         }
 
+        public void setPaged(Paged p) {
+            paged = p;
+            update();
+        }
+
         private void update() {
-            int vis = allowed && body.getHeight() > sv.getHeight() ? VISIBLE : GONE;
+            boolean more = paged != null ? paged.count() > 1 : body.getHeight() > sv.getHeight();
+            int vis = allowed && more ? VISIBLE : GONE;
             if (getVisibility() != vis) setVisibility(vis);
         }
 
@@ -603,9 +631,17 @@ public final class Ui {
             if (locked) scrollTo(0, 0);
         }
 
+        private Paged paged;
+
+        public void setPaged(Paged p) {
+            paged = p;
+            if (p != null) scrollTo(0, 0);
+        }
+
         /** Turn one page: dir 1 = down (content moves up), -1 = up. */
         private void turn(int dir) {
-            scrollBy(0, dir * (getHeight() - dp(getContext(), 40)));
+            if (paged != null) paged.turn(dir);
+            else scrollBy(0, dir * (getHeight() - dp(getContext(), 40)));
         }
 
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -993,13 +1029,13 @@ public final class Ui {
             super(c);
         }
 
-        void setInverted(boolean on) {
+        public void setInverted(boolean on) {
             inverted = on;
             paint(isPressed());
         }
 
         /** 选中时文字加粗, 底部加一个小黑点, 不画圆角框. */
-        FlatButton noFrame() {
+        public FlatButton noFrame() {
             noFrame = true;
             return this;
         }
