@@ -57,6 +57,7 @@ public class ReaderActivity extends Activity {
     private PageView pv;
     private ReadMenu menu;
     private ReadMenu.Panel marksPanel, prefPanel;
+    private BookToc bookToc;
     private String format;
     private Ui.Row fontRow;
     private TextView sizeValue, lineValue, indentValue, paraValue, titleValue;
@@ -198,7 +199,7 @@ public class ReaderActivity extends Activity {
         if (ext.equals("epub")) return new EpubSource(f);
         if (ext.equals("kfx") || (ext.equals("azw") && KfxSource.sniff(f))) return new KfxSource(f);
         if (ext.equals("mobi") || ext.equals("azw") || ext.equals("azw3")) return new MobiSource(f);
-        throw new java.io.IOException("这个格式的阅读还没有实现: " + ext);
+        throw new java.io.IOException(T.t(this, "这个格式的阅读还没有实现: ") + ext);
     }
 
     private void failed(Throwable t) {
@@ -367,6 +368,17 @@ public class ReaderActivity extends Activity {
         toc.onOpen(new Runnable() {
             @Override public void run() { showToc(toc); }
         });
+        bookToc = new BookToc(this, m, toc, st, new BookToc.Host() {
+            @Override public String at(int chunk, int off) { return placeText(chunk, off); }
+            @Override public boolean reached(int chunk, int off) { return chunk < chunkIdx || (chunk == chunkIdx && off < pv.pageEnd()); }
+            @Override public int[] here() { return new int[] { chunkIdx, pv.pageStart() }; }
+            @Override public String defaultName() { return placeText(chunkIdx, pv.pageStart()); }
+            @Override public void go(int chunk, int off) {
+                load(Math.max(0, Math.min(chunk, src.count() - 1)), off, 0);
+                Ctl.put("turn", System.currentTimeMillis() + " N");
+                hideMenu();
+            }
+        });
         final ReadMenu.Panel jump = m.addPanel(Icons.JUMP, "进度");
         jump.onOpen(new Runnable() {
             @Override public void run() { showJump(jump); }
@@ -418,15 +430,15 @@ public class ReaderActivity extends Activity {
         });
         sizeValue = addStyleStep(p, "字号", P_SIZE);
         lineValue = addStyleStep(p, "行距", P_LINE);
-        indentValue = addStyleStep(p, "首行缩进", P_INDENT);
     }
 
-    /** 版式 > 段落: 段间距的三项设置. */
+    /** 版式 > 段落: 首行缩进和段间距. */
     private void buildParagraph(final ReadMenu m, ReadMenu.Panel layout) {
         final ReadMenu.Panel p = m.addSubPanel("版式 / 段落", layout);
         layout.addNav("段落", new View.OnClickListener() {
             @Override public void onClick(View v) { m.open(p); }
         });
+        indentValue = addStyleStep(p, "首行缩进", P_INDENT);
         p.addSwitch("删除原段间距", trimBlank, new Ui.OnToggle() {
             @Override public void toggled(boolean on) {
                 trimBlank = on;
@@ -482,7 +494,7 @@ public class ReaderActivity extends Activity {
         fontRow.setValue(fontName.length() == 0 ? "系统默认" : fontName);
         sizeValue.setText(String.valueOf(sizeSp));
         lineValue.setText(String.valueOf(LINES[lineIdx]));
-        indentValue.setText(indent == 0 ? "无" : indent + " 字符");
+        indentValue.setText(indent == 0 ? "无" : indent + " " + T.t(this, "字符"));
         for (int i = 0; i < 4; i++) marginVal[i].setText(String.valueOf(margin[i]));
         paraValue.setText(gapText(paraIdx));
         titleValue.setText(gapText(titleIdx));
@@ -578,26 +590,31 @@ public class ReaderActivity extends Activity {
         });
     }
 
+    /** 书里的目录: 每节一项. 一节都没有名字时当作没有目录. */
     private void showToc(ReadMenu.Panel p) {
         if (src == null) return;
         int n = src.count();
-        List<String> items = new ArrayList<String>();
-        for (int i = 0; i < n; i++) {
+        boolean named = false;
+        for (int i = 0; i < n && !named; i++) named = src.chapterTitle(i) != null && src.chapterTitle(i).length() > 0;
+        List<BookToc.Item> items = new ArrayList<BookToc.Item>();
+        for (int i = 0; named && i < n; i++) {
             String t = src.chapterTitle(i);
-            items.add((src.chapterLevel(i) > 0 ? "\u3000\u3000" : "") + (t == null || t.length() == 0 ? "第 " + (i + 1) + " 段" : t));
+            items.add(new BookToc.Item(i, 0, src.chapterLevel(i) > 0 ? "\u3000\u3000" : "",
+                    t == null || t.length() == 0 ? String.format(T.t(this, "第 %d 段"), i + 1) : t, i));
         }
-        p.list(items, chunkIdx, new ReadMenu.Pick() {
-            @Override public void pick(int which) {
-                load(which, 0, 0);
-                Ctl.put("turn", System.currentTimeMillis() + " N");
-                hideMenu();
-            }
-        });
+        bookToc.show(items);
+    }
+
+    /** 目录右侧显示的位置: 全书的百分比. */
+    private String placeText(int chunk, int off) {
+        int c = Math.max(0, Math.min(chunk, src.count() - 1));
+        long w = Math.max(1, src.weight(c));
+        return String.format(Locale.US, "%.0f%%", 100.0 * (prefix[c] + Math.min(off, w)) / prefix[prefix.length - 1]);
     }
 
     private void showJump(ReadMenu.Panel p) {
         if (src == null) return;
-        p.keypad(" %", p.text("当前") + " " + item("percent"), 0, 100, "跳转", "超出范围", new ReadMenu.Entry() {
+        p.keypad(" %", p.text("当前") + " " + item("percent"), 0, 100, "超出范围", new ReadMenu.Entry() {
             @Override public void enter(int pct) {
                 long target = prefix[prefix.length - 1] * pct / 100;
                 int c = 0;
@@ -617,8 +634,8 @@ public class ReaderActivity extends Activity {
         saveState();
         final int c = Math.max(0, Math.min(st.farChunk, src.count() - 1)), off = st.farOff;
         if (c > chunkIdx || (c == chunkIdx && off >= pv.pageEnd())) {
-            String at = st.farPct < 0 ? "" : String.format(Locale.US, " (%.1f%%)", st.farPct);
-            p.addAction(p.text("跳到最远位置") + at, new View.OnClickListener() {
+            String at = st.farPct < 0 ? "" : String.format(Locale.US, "%.1f%%", st.farPct);
+            p.addAction("跳到最远位置", at, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     load(c, off, 0);
                     Ctl.put("turn", System.currentTimeMillis() + " N");

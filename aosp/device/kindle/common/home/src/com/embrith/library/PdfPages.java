@@ -10,9 +10,11 @@ import android.graphics.RectF;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 /** PDF 页面源. 文档对象不是线程安全的, 所以方法都是 synchronized. */
-final class PdfPages implements ComicSource {
+final class PdfPages implements ComicSource, ComicToc {
     private static final float NEAR = 1.08f;
     private static final int MAX_PIXELS = 5000000;     // 单页位图上限
     private static final int MAX_SOURCE = 8000000;     // 重排前的灰度页面上限
@@ -31,6 +33,21 @@ final class PdfPages implements ComicSource {
     }
 
     @Override public synchronized int count() { return doc == null ? 0 : doc.count(); }
+
+    /** 目录来自 PDF 自带的书签, 子级按层级缩进. */
+    @Override public synchronized List<Object[]> toc() throws IOException {
+        List<Object[]> list = new ArrayList<Object[]>();
+        if (doc == null) return list;
+        for (String line : new String(doc.outline(), "UTF-8").split("\n")) {
+            String[] f = line.split("\t", 3);
+            if (f.length < 3 || f[2].trim().length() == 0) continue;
+            StringBuilder name = new StringBuilder();
+            for (int i = Integer.parseInt(f[1]); i > 0; i--) name.append("    ");
+            name.append(f[2].trim());
+            list.add(new Object[] { name.toString(), Integer.parseInt(f[0]) });
+        }
+        return list;
+    }
 
     @Override public byte[] read(int i) throws IOException {
         throw new IOException("PDF has no image files");
@@ -80,10 +97,10 @@ final class PdfPages implements ComicSource {
     }
 
     /** 第 i 页重排成 width 宽的长图. height 是一屏版面的高, source 是原页渲染的像素宽 (越大字越大). */
-    ReflowPager.Strip reflow(int i, int width, int height, float source, int[] crop) throws IOException {
+    ReflowPager.Strip reflow(int i, int width, int height, float source, int[] crop, boolean noNotes) throws IOException {
         synchronized (REFLOW) {
             int[] in = new int[2], out = new int[2];
-            byte[] page = gray(i, source, crop, in);
+            byte[] page = gray(i, source, crop, noNotes, in);
             if (blank(page)) return new ReflowPager.Strip(new byte[0], width, 0);
             byte[] d = K2Reflow.reflow(page, in[0], in[1], width, height, DPI, out);
             if (d == null) throw new IOException("reflow failed");
@@ -97,7 +114,7 @@ final class PdfPages implements ComicSource {
     }
 
     /** 第 i 页裁边后的部分按 width 像素宽渲染成 8 位灰度, size 返回宽高. */
-    private synchronized byte[] gray(int i, float width, int[] crop, int[] size) throws IOException {
+    private synchronized byte[] gray(int i, float width, int[] crop, boolean noNotes, int[] size) throws IOException {
         if (doc == null) throw new IOException("closed");
         float[] page = doc.size(i);
         RectF r = frame(page[0], page[1], i, crop);
@@ -118,9 +135,19 @@ final class PdfPages implements ComicSource {
             }
         }
         b.recycle();
+        if (noNotes) erase(d, w, h, doc.footnotes(i), k, r.left, r.top);
         size[0] = w;
         size[1] = h;
         return d;
+    }
+
+    /** 把灰度图上的这些区域 (页面上的点坐标) 涂白. */
+    private static void erase(byte[] d, int w, int h, float[] areas, float k, float left, float top) {
+        for (int a = 0; a < areas.length; a += 4) {
+            int x0 = Math.max(0, (int) ((areas[a] - left) * k)), x1 = Math.min(w, (int) Math.ceil((areas[a + 2] - left) * k));
+            int y0 = Math.max(0, (int) ((areas[a + 1] - top) * k)), y1 = Math.min(h, (int) Math.ceil((areas[a + 3] - top) * k));
+            for (int y = y0; y < y1 && x0 < x1; y++) java.util.Arrays.fill(d, y * w + x0, y * w + x1, (byte) 255);
+        }
     }
 
     private Bitmap draw(int i, int w, int h, float k, float left, float top) throws IOException {

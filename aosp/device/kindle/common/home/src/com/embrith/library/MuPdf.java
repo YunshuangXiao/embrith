@@ -35,6 +35,21 @@ final class MuPdf {
         if (handle == 0 || !render(handle, i, b, k, left, top)) throw new IOException("cannot draw page " + (i + 1));
     }
 
+    /** 第 i 页的脚注区域, 每 4 个数一块: 左, 上, 右, 下. 按文字层判断, 扫描页返回空. */
+    float[] footnotes(int i) {
+        float[] out = new float[512];
+        int n = handle == 0 ? 0 : footnotes(handle, i, out);
+        float[] r = new float[n * 4];
+        System.arraycopy(out, 0, r, 0, r.length);
+        return r;
+    }
+
+    /** 书签: 每行 "页号 TAB 层级 TAB 标题", UTF-8; 没有书签时为空. */
+    byte[] outline() {
+        byte[] r = handle == 0 ? null : outline(handle);
+        return r == null ? new byte[0] : r;
+    }
+
     void close() {
         if (handle != 0) close(handle);
         handle = 0;
@@ -47,6 +62,10 @@ final class MuPdf {
     private static native synchronized boolean size(long h, int i, float[] out);
 
     private static native synchronized boolean render(long h, int i, Bitmap b, float k, float left, float top);
+
+    private static native synchronized int footnotes(long h, int i, float[] out);
+
+    private static native synchronized byte[] outline(long h);
 
     private static native synchronized void close(long h);
 }

@@ -9,6 +9,7 @@ import com.embrith.home.Ctl;
 import com.embrith.home.Icons;
 import com.embrith.home.Prefs;
 import com.embrith.home.Ui;
+import com.embrith.language.T;
 
 import android.app.Activity;
 import android.content.Context;
@@ -54,6 +55,8 @@ public class ComicActivity extends Activity {
     private ComicView cv;
     private ReadMenu menu;
     private ReadMenu.Panel marginPanel, pagePanel, marksPanel, prefPanel;
+    private BookToc bookToc;
+    private List<Object[]> tocRead;   // 书里的目录, 读过一次后留着
     private String format;
     private Ui.Row dirRow, fitRow;
     private TextView zoomValue;
@@ -73,6 +76,7 @@ public class ComicActivity extends Activity {
     private int page, turns, req;
     private volatile String err = "";
     private boolean rtl, fitWidth, split, forward = true;
+    private boolean noNotes;   // 重排时不带脚注
     private final LruCache<Integer, Bitmap> cache = new LruCache<Integer, Bitmap>(3);
     private final Set<Integer> loading = new HashSet<Integer>();   // only used on the ui thread
     /** The part of a decoded page that is inside the blank border (see trim); dropped together with the bitmap. */
@@ -146,6 +150,7 @@ public class ComicActivity extends Activity {
         if (m.containsKey("split")) split = "1".equals(m.get("split"));
         if (!format.equals("pdf")) return;
         if (m.containsKey("reflow")) reflow = "1".equals(m.get("reflow"));
+        if (m.containsKey("nonotes")) noNotes = "1".equals(m.get("nonotes"));
         try {
             if (m.containsKey("zoom")) zoom = Math.max(0, Math.min(Integer.parseInt(m.get("zoom")), ZOOMS.length - 1));
             String[] p = m.containsKey("crop") ? m.get("crop").split(",") : new String[0];
@@ -166,6 +171,7 @@ public class ComicActivity extends Activity {
         m.put("split", split ? "1" : "0");
         if (format.equals("pdf")) {
             m.put("reflow", reflow ? "1" : "0");
+            m.put("nonotes", noNotes ? "1" : "0");
             m.put("zoom", String.valueOf(zoom));
             StringBuilder g = new StringBuilder();
             for (int v : st.crop) g.append(g.length() == 0 ? "" : ",").append(v);
@@ -229,14 +235,14 @@ public class ComicActivity extends Activity {
         try {
             d = src.read(p);
         } catch (Throwable t) {
-            err = "读取失败: " + t;
+            err = T.t(this, "读取失败: ") + t;
             return null;
         }
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(d, 0, d.length, o);
         if (o.outWidth <= 0 || o.outHeight <= 0) {
-            err = "不是能解码的图片 (" + o.outMimeType + ", " + d.length + " 字节)";
+            err = T.t(this, "不是能解码的图片 (") + o.outMimeType + ", " + d.length + " " + T.t(this, "字节)");
             return null;
         }
         int vw = getResources().getDisplayMetrics().widthPixels, vh = getResources().getDisplayMetrics().heightPixels;
@@ -254,11 +260,11 @@ public class ComicActivity extends Activity {
                     crops.put(b, trim(b, wide));
                     return b;
                 }
-                err = "解码失败 (" + o.outMimeType + " " + o.outWidth + "x" + o.outHeight + ")";
+                err = T.t(this, "解码失败 (") + o.outMimeType + " " + o.outWidth + "x" + o.outHeight + ")";
             } catch (OutOfMemoryError e) {
-                err = "内存不够 (" + o.outWidth + "x" + o.outHeight + ")";
+                err = T.t(this, "内存不够") + " (" + o.outWidth + "x" + o.outHeight + ")";
             } catch (RuntimeException e) {
-                err = "解码出错: " + e;
+                err = T.t(ComicActivity.this, "解码出错: ") + e;
             }
         }
         return null;
@@ -274,9 +280,9 @@ public class ComicActivity extends Activity {
             crops.put(b, new Rect(0, 0, b.getWidth(), b.getHeight()));
             return b;
         } catch (OutOfMemoryError e) {
-            err = "内存不够";
+            err = T.t(ComicActivity.this, "内存不够");
         } catch (Throwable t) {
-            err = "解码出错: " + t;
+            err = T.t(ComicActivity.this, "解码出错: ") + t;
         }
         return null;
     }
@@ -312,14 +318,15 @@ public class ComicActivity extends Activity {
         for (int i = 0; i < 4; i++) px[i] = Ui.dp(this, margin[i]);
         final float source = vw * 2 * ZOOMS[zoom];   // 按屏宽算, 改页边距不改变字号
         final int[] crop = st.crop.clone();
+        final boolean skipNotes = noNotes;
         final ReflowPager[] made = new ReflowPager[1];
         made[0] = new ReflowPager(new ReflowPager.Loader() {
             @Override public ReflowPager.Strip load(int p) throws IOException {
                 try {
-                    return pdf.reflow(p, made[0].width(), made[0].height(), source, crop);
+                    return pdf.reflow(p, made[0].width(), made[0].height(), source, crop, skipNotes);
                 } catch (OutOfMemoryError e) {
                     made[0].trim();
-                    return pdf.reflow(p, made[0].width(), made[0].height(), source, crop);
+                    return pdf.reflow(p, made[0].width(), made[0].height(), source, crop, skipNotes);
                 }
             }
         }, pdf.count(), vw, vh, px);
@@ -340,9 +347,9 @@ public class ComicActivity extends Activity {
                     r = how == AT ? pg.at(p, v) : how == NEXT ? pg.forward(p, v) : pg.backward(p, v);
                 } catch (OutOfMemoryError e) {
                     pg.trim();
-                    err = "内存不够";
+                    err = T.t(ComicActivity.this, "内存不够");
                 } catch (Throwable t) {
-                    err = "解码出错: " + t;
+                    err = T.t(ComicActivity.this, "解码出错: ") + t;
                 }
                 final ReflowPager.Screen done = r;
                 runOnUiThread(new Runnable() {
@@ -360,7 +367,7 @@ public class ComicActivity extends Activity {
         if (r == null) {
             flow = null;   // 记下出错的原页, 再翻页可以跳过它
             page = Math.max(0, Math.min(asked, src.count() - 1));
-            cv.setMessage("这一页打不开: " + err);
+            cv.setMessage(T.t(ComicActivity.this, "这一页打不开: ") + err);
             cv.setPage(null, null, false, rtl, false);
             return;
         }
@@ -534,7 +541,7 @@ public class ComicActivity extends Activity {
     }
 
     private void apply(Bitmap b, int unit) {
-        if (b == null) cv.setMessage("这一页打不开: " + err);
+        if (b == null) cv.setMessage(T.t(ComicActivity.this, "这一页打不开: ") + err);
         cv.setInset(inset());
         cv.setCover(cropped(page));
         cv.setPage(b, b == null ? null : crops.get(b), split && b != null && b.getWidth() > b.getHeight() * 1.1 && !singles.containsKey(b), rtl, fitWidth);
@@ -585,7 +592,7 @@ public class ComicActivity extends Activity {
 
     private void bars() {
         if (src == null) return;
-        String s = "第 " + (page + 1) + " / " + src.count() + " 页";
+        String s = String.format(T.t(this, "第 %d / %d 页"), page + 1, src.count());
         if (!flowing() && cv.units() > 1) s += "  (" + (cv.unit() + 1) + " / " + cv.units() + ")";
         menu.setInfo(s);
     }
@@ -666,6 +673,17 @@ public class ComicActivity extends Activity {
         toc.onOpen(new Runnable() {
             @Override public void run() { showToc(m, toc); }
         });
+        bookToc = new BookToc(this, m, toc, st, new BookToc.Host() {
+            @Override public String at(int chunk, int off) { return String.valueOf(chunk + 1); }
+            @Override public boolean reached(int chunk, int off) { return chunk <= page; }
+            @Override public int[] here() { return new int[] { page, offset() }; }
+            @Override public String defaultName() { return String.format(T.t(ComicActivity.this, "第 %d 页"), page + 1); }
+            @Override public void go(int chunk, int off) {
+                show(Math.max(0, Math.min(chunk, src.count() - 1)), off);
+                Ctl.put("turn", System.currentTimeMillis() + " N");
+                hideMenu();
+            }
+        });
         final ReadMenu.Panel jump = m.addPanel(Icons.JUMP, "跳页");
         jump.onOpen(new Runnable() {
             @Override public void run() { showJump(jump); }
@@ -704,15 +722,14 @@ public class ComicActivity extends Activity {
                 @Override public void onClick(View v) { resize(1); }
             });
             zoomValue.setText(String.valueOf(ZOOMS[zoom]));
+            p.addSwitch("重排时隐藏脚注", noNotes, new Ui.OnToggle() {
+                @Override public void toggled(boolean on) {
+                    noNotes = on;
+                    saveStyle();
+                    if (flowing()) relayout();
+                }
+            });
         }
-        dirRow = p.addNav("翻页方向", new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                rtl = !rtl;
-                saveStyle();
-                labels();
-                reload();
-            }
-        });
         fitRow = p.addNav("适应", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 fitWidth = !fitWidth;
@@ -727,6 +744,14 @@ public class ComicActivity extends Activity {
                 split = on;
                 saveStyle();
                 cache.evictAll();
+                reload();
+            }
+        });
+        dirRow = p.addNav("翻页方向", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                rtl = !rtl;
+                saveStyle();
+                labels();
                 reload();
             }
         });
@@ -762,7 +787,13 @@ public class ComicActivity extends Activity {
                 @Override public int get() { return margins()[side]; }
                 @Override public void set(int v) { setMargin(side, v); }
             });
+            if (side == 1) {   // 上下两行之后
+                addLinkSwitch(p, "上下边距相等", ReadState.LINK_CROP_V, 0, true);
+                addLinkSwitch(pagePanel, "上下边距相等", ReadState.LINK_PAGE_V, 0, false);
+            }
         }
+        addLinkSwitch(p, "左右边距相等", ReadState.LINK_CROP_H, 2, true);
+        addLinkSwitch(pagePanel, "左右边距相等", ReadState.LINK_PAGE_H, 2, false);
         p.addAction("重置裁边", new View.OnClickListener() {
             @Override public void onClick(View v) { resetCrop(); }
         });
@@ -775,6 +806,21 @@ public class ComicActivity extends Activity {
         pagePanel.onOpen(new Runnable() {
             @Override public void run() { refreshMargin(); }
         });
+    }
+
+    private void addLinkSwitch(ReadMenu.Panel p, String label, final int bit, final int side, final boolean crop) {
+        p.addSwitch(label, (st.link & bit) != 0, new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { link(bit, on, side, crop); }
+        });
+    }
+
+    /** 打开时右边立即取左边的值 (下取上), 之后改任一个另一个跟着变. side: 0 上, 2 左. */
+    private void link(int bit, boolean on, int side, boolean crop) {
+        st.link = on ? st.link | bit : st.link & ~bit;
+        st.save();
+        if (!on) return;
+        if (crop) setCrop(side, st.crop[(page & 1) * 4 + side]);
+        else setMargin(side, margins()[side]);
     }
 
     private void addMarginTabs(final ReadMenu m, ReadMenu.Panel p, int selected) {
@@ -812,8 +858,11 @@ public class ComicActivity extends Activity {
     }
 
     private void setMargin(int i, int v) {
-        if (v == margins()[i]) return;
-        margins()[i] = v;
+        boolean linked = (st.link & (i < 2 ? ReadState.LINK_PAGE_V : ReadState.LINK_PAGE_H)) != 0;
+        int[] m = margins();
+        if (v == m[i] && (!linked || v == m[i ^ 1])) return;
+        m[i] = v;
+        if (linked) m[i ^ 1] = v;   // 0 和 1 是上下, 2 和 3 是左右
         marginChanged();
     }
 
@@ -855,8 +904,10 @@ public class ComicActivity extends Activity {
 
     private void setCrop(int side, int c) {
         int k = (page & 1) * 4 + side;
-        if (c == st.crop[k]) return;
+        boolean linked = (st.link & (side < 2 ? ReadState.LINK_CROP_V : ReadState.LINK_CROP_H)) != 0;
+        if (c == st.crop[k] && (!linked || c == st.crop[k ^ 1])) return;
         st.crop[k] = c;
+        if (linked) st.crop[k ^ 1] = c;
         saveStyle();
         refreshCrop();
         relayout();
@@ -891,7 +942,7 @@ public class ComicActivity extends Activity {
 
     private void showJump(ReadMenu.Panel p) {
         if (src == null) return;
-        p.keypad("", p.text("当前") + " " + (page + 1) + " / " + src.count(), 1, src.count(), "跳转", "页码不对", new ReadMenu.Entry() {
+        p.keypad("", p.text("当前") + " " + (page + 1) + " / " + src.count(), 1, src.count(), "页码不对", new ReadMenu.Entry() {
             @Override public void enter(int n) {
                 show(n - 1, 0);
                 Ctl.put("turn", System.currentTimeMillis() + " N");
@@ -907,7 +958,7 @@ public class ComicActivity extends Activity {
         saveState();
         final int c = Math.max(0, Math.min(st.farChunk, src.count() - 1)), off = st.farOff;
         if (c > page) {
-            p.addAction(p.text("跳到最远位置") + " (" + (c + 1) + ")", new View.OnClickListener() {
+            p.addAction("跳到最远位置", String.valueOf(c + 1), new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     show(c, off);
                     Ctl.put("turn", System.currentTimeMillis() + " N");
@@ -925,11 +976,11 @@ public class ComicActivity extends Activity {
         });
     }
 
-    /** The table of contents of a mobi comic: read in a worker thread (the book text is unpacked), then shown as a list. */
+    /** The table of contents of a mobi comic or a pdf: read once in a worker thread (the book text is unpacked), then shown as a list. */
     private void showToc(final ReadMenu m, final ReadMenu.Panel p) {
         if (src == null) return;
-        if (!(src instanceof ComicToc)) {
-            p.message("这本书没有目录");
+        if (tocRead != null || !(src instanceof ComicToc)) {
+            listToc();
             return;
         }
         final ComicToc t = (ComicToc) src;
@@ -940,34 +991,26 @@ public class ComicActivity extends Activity {
                 try {
                     r = t.toc();
                 } catch (Throwable e) {
-                    r = new ArrayList<Object[]>();
+                    r = null;   // 读失败不记下, 下次再试
                 }
                 final List<Object[]> list = r;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        if (isFinishing() || src == null || !m.isOpen(p)) return;
-                        if (list.isEmpty()) {
-                            p.message("这本书没有目录");
-                            return;
-                        }
-                        List<String> items = new ArrayList<String>();
-                        int current = -1;
-                        for (int i = 0; i < list.size(); i++) {
-                            int at = (Integer) list.get(i)[1];
-                            if (at <= page) current = i;
-                            items.add(list.get(i)[0] + "  (" + (at + 1) + ")");
-                        }
-                        p.list(items, current, new ReadMenu.Pick() {
-                            @Override public void pick(int which) {
-                                show((Integer) list.get(which)[1], 0);
-                                Ctl.put("turn", System.currentTimeMillis() + " N");
-                                hideMenu();
-                            }
-                        });
+                        if (isFinishing() || src == null) return;
+                        tocRead = list;
+                        if (m.isOpen(p)) listToc();
                     }
                 });
             }
         }).start();
+    }
+
+    private void listToc() {
+        List<BookToc.Item> items = new ArrayList<BookToc.Item>();
+        for (int i = 0; tocRead != null && i < tocRead.size(); i++) {
+            items.add(new BookToc.Item((Integer) tocRead.get(i)[1], 0, "", String.valueOf(tocRead.get(i)[0]), i));
+        }
+        bookToc.show(items);
     }
 
     private ReadState.Mark markHere() {
@@ -983,7 +1026,7 @@ public class ComicActivity extends Activity {
             st.removeMark(m);
             Ui.toast(this, "已取消这页的书签", false);
         } else {
-            st.addMark(new ReadState.Mark(page, offset(), "第 " + (page + 1) + " 页"));
+            st.addMark(new ReadState.Mark(page, offset(), String.format(T.t(this, "第 %d 页"), page + 1)));
             Ui.toast(this, "已加书签", false);
         }
     }

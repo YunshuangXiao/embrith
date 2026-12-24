@@ -93,14 +93,8 @@ final class ReadProfile {
         final ReadMenu.Panel one = m.addSubPanel("自定义偏好", list);
         final String[] sel = { "" };
         main.setTitle(main.text("偏好") + " - " + (format.equals("comic") ? main.text("漫画") : format.toUpperCase(Locale.US)));
-        main.addAction("保存为默认偏好", new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                Map<String, String> all = load(a, format);
-                all.put("", host.spec());
-                store(a, format, all);
-                host.followDefault();
-                Ui.toast(a, "已保存为默认偏好", false);
-            }
+        main.addNav("自定义偏好", new View.OnClickListener() {
+            @Override public void onClick(View v) { m.open(list); }
         });
         main.addAction("保存为自定义", new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -118,8 +112,14 @@ final class ReadProfile {
                 });
             }
         });
-        main.addNav("自定义偏好", new View.OnClickListener() {
-            @Override public void onClick(View v) { m.open(list); }
+        main.addAction("保存为默认偏好", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Map<String, String> all = load(a, format);
+                all.put("", host.spec());
+                store(a, format, all);
+                host.followDefault();
+                Ui.toast(a, "已保存为默认偏好", false);
+            }
         });
         list.onOpen(new Runnable() {
             @Override public void run() {
@@ -189,11 +189,16 @@ final class ReadProfile {
         return main;
     }
 
-    private interface Named {
+    interface Named {
         void named(String name);
     }
 
-    private static void ask(final Activity a, String title, String old, final Named cb) {
+    private static void ask(Activity a, String title, String old, Named cb) {
+        ask(a, title, old, "好", NAME_MAX, cb);
+    }
+
+    /** 输入一个名称: ok 是确认键的文字, max 是最多保留的字数. */
+    static void ask(final Activity a, String title, String old, String ok, final int max, final Named cb) {
         final EditText input = new EditText(a);
         input.setSingleLine(true);
         input.setHint("名称");
@@ -202,10 +207,10 @@ final class ReadProfile {
         new Ui.Builder(a)
             .setTitle(title)
             .setView(input)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
+            .setPositiveButton(ok, new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int which) {
                     String s = input.getText().toString().replace('\t', ' ').replace('\n', ' ').trim();
-                    if (s.length() > NAME_MAX) s = s.substring(0, NAME_MAX);
+                    if (s.length() > max) s = s.substring(0, max);
                     if (s.length() == 0) Ui.toast(a, "请输入名称", true);
                     else cb.named(s);
                 }

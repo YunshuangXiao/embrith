@@ -7,6 +7,7 @@ package com.embrith.library;
 
 import com.embrith.home.Frames;
 import com.embrith.home.IconButton;
+import com.embrith.home.Keypad;
 import com.embrith.home.Icons;
 import com.embrith.home.Ui;
 import com.embrith.language.T;
@@ -84,15 +85,21 @@ final class ReadMenu {
         row.setMinimumHeight(dp(56));
         row.setPadding(dp(4), 0, dp(8), 0);
         LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        IconButton back = new IconButton(a, Icons.CHEVRON_LEFT, "", false, 24, 16);
-        back.setOnClickListener(new View.OnClickListener() {
+        LinearLayout leave = new LinearLayout(a);   // "<" 和书名合成一个返回区域
+        leave.setOrientation(LinearLayout.HORIZONTAL);
+        leave.setGravity(Gravity.CENTER_VERTICAL);
+        leave.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.back(); }
         });
-        row.addView(back, w);
+        pressable(leave);
+        IconButton back = new IconButton(a, Icons.CHEVRON_LEFT, "", false, 24, 16);
+        back.setClickable(false);
+        leave.addView(back, w);
         TextView name = Ui.text(a, title, 18, true);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        leave.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(leave, new LinearLayout.LayoutParams(0, dp(56), 1f));
         markBtn = new IconButton(a, Icons.BOOKMARK_PLUS, "添加书签", false, 24, 16);
         markBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.toggleMark(); }
@@ -139,7 +146,7 @@ final class ReadMenu {
 
     /** 底部的一个按钮和它打开的面板; 再点一次收起. 面板小标题默认和按钮文字相同. */
     Panel addPanel(int icon, String text) {
-        final Panel p = new Panel(text, dockButton(icon, text));
+        final Panel p = new Panel(text, dockButton(icon, text), null);
         panels.add(p);
         bottom.addView(p.box);
         p.button.setOnClickListener(new View.OnClickListener() {
@@ -148,9 +155,9 @@ final class ReadMenu {
         return p;
     }
 
-    /** 没有自己底部按钮的面板 (书签, 字体, 数字键盘); parent 不为 null 时它的按钮保持选中, 点它回到 parent. */
+    /** 没有自己底部按钮的面板 (书签, 字体, 数字键盘); parent 不为 null 时它的按钮保持选中, 点它或小标题回到 parent. */
     Panel addSubPanel(String title, Panel parent) {
-        Panel p = new Panel(title, parent == null ? null : parent.button);
+        Panel p = new Panel(title, parent == null ? null : parent.button, parent);
         panels.add(p);
         bottom.addView(p.box);
         return p;
@@ -158,7 +165,7 @@ final class ReadMenu {
 
     /** 和 of 共用一个底部按钮的另一页面板. */
     Panel addTwin(String title, Panel of) {
-        Panel p = new Panel(title, of.button);
+        Panel p = new Panel(title, of.button, null);
         panels.add(p);
         bottom.addView(p.box);
         return p;
@@ -187,7 +194,7 @@ final class ReadMenu {
             row.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         bottom.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        bottom.setPadding(0, 0, 0, dp(Frames.barBottomDp(a)));
+        bottom.setPadding(0, 0, 0, dp(Frames.barDp(a)));
         root.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         root.addView(bottom, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
     }
@@ -263,7 +270,7 @@ final class ReadMenu {
         value.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 pad.sign = sign;
-                pad.keypad(" " + unit, (n.get() == 0 ? "" : sign) + n.get() + " " + unit, 0, max, "好", "超出范围", new Entry() {
+                pad.keypad(" " + unit, (n.get() == 0 ? "" : sign) + n.get() + " " + unit, 0, max, "超出范围", new Entry() {
                     @Override public void enter(int x) {
                         n.set(x);
                         showPanel(owner);
@@ -277,6 +284,23 @@ final class ReadMenu {
     /** 按页滑动的列表: 高度最多半屏多一点, 放不下时右边常驻一条滑动条 (系统自带的在墨水屏上太淡). */
     private static final class MenuList extends ListView {
         private final Paint paint = new Paint();
+        int reserved;   // 像素: 列表下方固定行占的高度
+        boolean drag;   // 长按右侧滑动条后可拖动
+        private boolean dragging;
+        private float downX, downY;
+        private int at = -1;   // 拖动时列表停在第几项
+        private final Runnable grab = new Runnable() {
+            @Override public void run() {
+                dragging = true;
+                at = -1;
+                MotionEvent x = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, downX, downY, 0);
+                MenuList.super.dispatchTouchEvent(x);   // 按下的行不再点击或长按
+                x.recycle();
+                getParent().requestDisallowInterceptTouchEvent(true);
+                follow(downY);
+                invalidate();
+            }
+        };
 
         MenuList(Context c) {
             super(c);
@@ -288,9 +312,57 @@ final class ReadMenu {
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
-            int cap = getResources().getDisplayMetrics().heightPixels * 55 / 100;
+            int cap = getResources().getDisplayMetrics().heightPixels * 55 / 100 - reserved;
             if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) cap = Math.min(cap, MeasureSpec.getSize(heightSpec));
             super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST));
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent e) {
+            Context c = getContext();
+            int act = e.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) {
+                release();
+                downX = e.getX();
+                downY = e.getY();
+                if (drag && downX >= getWidth() - Ui.dp(c, 32) && computeVerticalScrollRange() > computeVerticalScrollExtent()) {
+                    postDelayed(grab, 300);   // 比列表项的长按短
+                }
+            } else if (dragging) {
+                if (act == MotionEvent.ACTION_MOVE) follow(e.getY());
+                else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) release();
+                return true;
+            } else {
+                int slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+                if (act != MotionEvent.ACTION_MOVE || Math.abs(e.getX() - downX) > slop || Math.abs(e.getY() - downY) > slop) removeCallbacks(grab);
+            }
+            return super.dispatchTouchEvent(e);
+        }
+
+        private void release() {
+            removeCallbacks(grab);
+            if (dragging) invalidate();
+            dragging = false;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            release();
+            super.onDetachedFromWindow();
+        }
+
+        /** 滑块跟手指走; 整项滚动, 换项时才刷新屏幕. */
+        private void follow(float fy) {
+            int range = computeVerticalScrollRange(), extent = computeVerticalScrollExtent(), count = getCount();
+            if (range <= extent) return;
+            float inset = Ui.dp(getContext(), 6), track = getHeight() - 2 * inset;
+            float h = Math.max(Ui.dp(getContext(), 24), track * extent / range);
+            float frac = Math.max(0, Math.min(1, (fy - inset - h / 2) / (track - h)));
+            int i = frac >= 1 ? count - 1 : (int) (frac * (count - (float) count * extent / range));
+            if (i != at) {
+                at = i;
+                setSelection(i);
+            }
         }
 
         @Override
@@ -306,7 +378,8 @@ final class ReadMenu {
             paint.setColor(Color.rgb(0xCC, 0xCC, 0xCC));
             canvas.drawRect(x + w / 2 - 0.5f, inset, x + w / 2 + 0.5f, inset + track, paint);
             paint.setColor(Color.BLACK);
-            canvas.drawRect(x, y, x + w, y + h, paint);
+            float wide = dragging ? w / 2 : 0;   // 拖动中滑块加宽
+            canvas.drawRect(x - wide, y, x + w + wide, y + h, paint);
         }
     }
 
@@ -330,8 +403,8 @@ final class ReadMenu {
         };
     }
 
-    /** 列表的一行; 当前项加粗并带圆点. 书里的文字不经过语言表, 所以用 SpannedString. */
-    private View listRow(String text, boolean current) {
+    /** 列表的一行; 当前项加粗, 右侧是 value, 没有 value 时带圆点. 书里的文字不经过语言表, 所以用 SpannedString. */
+    private View listRow(String text, String value, boolean current) {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -342,7 +415,12 @@ final class ReadMenu {
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (current) {
+        if (value != null) {
+            TextView v = Ui.text(a, "", 16, current);
+            v.setText(new SpannedString(value));
+            v.setPadding(dp(12), 0, 0, 0);
+            row.addView(v);
+        } else if (current) {
             View dot = new View(a);
             GradientDrawable d = new GradientDrawable();
             d.setShape(GradientDrawable.OVAL);
@@ -353,20 +431,14 @@ final class ReadMenu {
         return row;
     }
 
-    /** 键盘里的一格. */
-    private TextView key(String label, int sp, View.OnClickListener l) {
-        TextView t = Ui.text(a, label, sp, false);
-        t.setGravity(Gravity.CENTER);
-        pressable(t);
-        t.setOnClickListener(l);
-        return t;
-    }
-
-    private View keyLine(int w, int h) {
-        View v = new View(a);
-        v.setBackgroundColor(Color.rgb(0xCC, 0xCC, 0xCC));
-        v.setLayoutParams(new LinearLayout.LayoutParams(w, h));
-        return v;
+    /** 和设置页 "桌面壁纸 / 锁屏图片" 一样的按钮: 文字居中, 选中时加粗并在底部画黑点. */
+    private View chosen(String label, boolean on, View.OnClickListener l) {
+        Ui.FlatButton b = Ui.button(a, label).noFrame();
+        b.setTextSize(17);
+        b.setPadding(0, 0, 0, 0);
+        b.setInverted(on);
+        b.setOnClickListener(l);
+        return b;
     }
 
     /** 面板顶部的切换项连同它下面的分隔线. */
@@ -386,42 +458,45 @@ final class ReadMenu {
         }
     }
 
-    /** 一个面板: 小标题和设置页那样的圆角分组. */
+    /** 一个面板: 设置页顶栏那样的小标题行 (点它返回) 和圆角分组. */
     final class Panel {
         private final LinearLayout box, group;
+        private final LinearLayout head;
         private final TextView title;
         private final IconButton button;
         private Runnable onOpen;
         private String sign = "";   // 数字键盘里数值前面的符号
 
-        private Panel(String text, IconButton b) {
+        /** parent: 点小标题行回到的面板, null = 收起面板. */
+        private Panel(String text, IconButton b, final Panel parent) {
             button = b;
             box = new LinearLayout(a);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(0, 0, 0, dp(2 * GAP - 6));
-            title = Ui.text(a, text, 15, false);
-            title.setIncludeFontPadding(false);
-            title.setPadding(dp(34), dp(GAP), dp(34), 0);
-            box.addView(title);
-            group = Ui.addGroup(box);
-            ((LinearLayout.LayoutParams) group.getLayoutParams()).setMargins(dp(16), dp(GAP), dp(16), 0);
-            box.setVisibility(View.GONE);
-        }
-
-        /** 子面板: 小标题换成带返回箭头的按钮. */
-        private Panel(String text, final Panel parent) {
-            this(text, parent.button);
-            box.removeView(title);
-            IconButton head = new IconButton(a, Icons.CHEVRON_LEFT, text, false, 16, 15);
-            head.setPadding(dp(34), dp(GAP), dp(34), dp(GAP));
+            head = new LinearLayout(a);
+            head.setOrientation(LinearLayout.HORIZONTAL);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.setPadding(dp(11), 0, dp(16), 0);   // 左边少 5dp: 图标自带空白, 箭头线条才能对齐边框
+            IconButton arrow = new IconButton(a, Icons.CHEVRON_LEFT, "", false, 16, 15);
+            arrow.setPadding(0, 0, 0, 0);
+            arrow.setClickable(false);
+            head.addView(arrow);
+            title = Ui.text(a, text, 18, true);
+            title.setSingleLine(true);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setPadding(dp(6), 0, dp(8), 0);
+            head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             head.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { showPanel(parent); }
             });
-            box.addView(head, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            ((LinearLayout.LayoutParams) group.getLayoutParams()).topMargin = 0;
+            pressable(head);
+            box.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+            group = Ui.addGroup(box);
+            ((LinearLayout.LayoutParams) group.getLayoutParams()).setMargins(dp(16), 0, dp(16), 0);
+            box.setVisibility(View.GONE);
         }
 
-        void setTitle(String s) {
+        void setTitle(CharSequence s) {
             title.setText(s);
         }
 
@@ -450,80 +525,58 @@ final class ReadMenu {
         }
 
         /** 整个面板换成一个列表, 打开时停在 current (没有当前项传 -1). */
-        void list(final List<String> items, final int current, final Pick cb) {
+        void list(List<String> items, int current, Pick cb) {
+            list(items, null, current, cb, null, 0);
+        }
+
+        /** values: 每项右侧的值, 可为 null; hold: 长按某项, 可为 null; footer: 随后要在列表下面加的行数. */
+        void list(final List<String> items, final List<String> values, final int current, final Pick cb, final Pick hold, int footer) {
             group.removeAllViews();
-            ListView list = new MenuList(a);
+            MenuList list = new MenuList(a);
+            list.reserved = footer * dp(57);
+            list.drag = hold != null;   // 目录
             list.setDivider(new InsetDrawable(new ColorDrawable(Color.rgb(0xEC, 0xEC, 0xEC)), dp(16), 0, dp(16), 0));
             list.setDividerHeight(Math.max(1, dp(1)));
             list.setAdapter(new BaseAdapter() {
                 @Override public int getCount() { return items.size(); }
                 @Override public Object getItem(int i) { return items.get(i); }
                 @Override public long getItemId(int i) { return i; }
-                @Override public View getView(int i, View old, ViewGroup parent) { return listRow(items.get(i), i == current); }
+                @Override public View getView(int i, View old, ViewGroup parent) {
+                    return listRow(items.get(i), values == null ? null : values.get(i), i == current);
+                }
             });
             list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override public void onItemClick(AdapterView<?> parent, View v, int i, long id) { cb.pick(i); }
             });
+            if (hold != null) {
+                list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+                    @Override public boolean onItemLongClick(AdapterView<?> parent, View v, int i, long id) {
+                        hold.pick(i);
+                        return true;
+                    }
+                });
+            }
             if (current > 0) list.setSelectionFromTop(current, dp(52));
-            list.setOnTouchListener(new Ui.PageSwipe(list, fadeRows(list)));   // 和弹窗里的列表一样: 上下滑一次翻一页
+            list.setOnTouchListener(new Ui.PageSwipe(list, hold == null ? fadeRows(list) : null));   // 和弹窗里的列表一样: 上下滑一次翻一页; 可长按的列表按下不变灰
             group.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         /** 整个面板换成数字键盘, 输入 min 到 max 的整数. */
-        void keypad(final String suffix, String hint, final int min, final int max, String ok, final String error, final Entry entry) {
+        void keypad(final String suffix, String hint, final int min, final int max, final String error, final Entry entry) {
             group.removeAllViews();
-            final StringBuilder digits = new StringBuilder();
-            LinearLayout head = new LinearLayout(a);
-            head.setOrientation(LinearLayout.HORIZONTAL);
-            head.setGravity(Gravity.CENTER_VERTICAL);
-            head.setMinimumHeight(dp(56));
-            head.setPadding(dp(18), 0, dp(18), 0);
-            final TextView value = Ui.text(a, sign + "_" + suffix, 24, true);
-            head.addView(value, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView note = Ui.text(a, "", 15, false);
-            note.setText(hint);
-            head.addView(note);
-            group.addView(head);
-            String[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "删除", "0", ok };
-            LinearLayout row = null;
-            for (int i = 0; i < keys.length; i++) {
-                if (i % 3 == 0) {
-                    group.addView(keyLine(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
-                    row = new LinearLayout(a);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    group.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
-                } else {
-                    row.addView(keyLine(Math.max(1, dp(1)), ViewGroup.LayoutParams.MATCH_PARENT));
-                }
-                final int k = i;
-                final String label = keys[i];
-                TextView t = key(label, k == 9 || k == 11 ? 17 : 20, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        if (k == 11) {
-                            int n = digits.length() == 0 ? -1 : Integer.parseInt(digits.toString());
-                            if (n < min || n > max) Ui.toast(a, error, true);
-                            else entry.enter(n);
-                            return;
-                        }
-                        if (k == 9) {
-                            if (digits.length() > 0) digits.setLength(digits.length() - 1);
-                        } else if (digits.length() < String.valueOf(max).length()) {
-                            digits.append(label);
-                        }
-                        value.setText(sign + (digits.length() == 0 ? "_" : digits.toString()) + suffix);
+            Keypad.fill(a, group, hint, String.valueOf(max).length(), new Keypad.Show() {
+                @Override public String of(String digits) { return sign + (digits.length() == 0 ? "_" : digits) + suffix; }
+            }, new Keypad.Done() {
+                @Override public boolean done(String digits) {
+                    int n = digits.length() == 0 ? -1 : Integer.parseInt(digits);
+                    if (n < min || n > max) {
+                        Ui.toast(a, error, true);
+                        return false;
                     }
-                });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                if (k == 11) {
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setColor(Color.BLACK);
-                    bg.setCornerRadius(dp(8));
-                    t.setBackground(bg);
-                    t.setTextColor(Color.WHITE);
-                    lp.setMargins(dp(6), dp(6), dp(6), dp(6));
+                    entry.enter(n);
+                    return true;
                 }
-                row.addView(t, lp);
-            }
+            });
         }
 
         /** 当前语言的文字, 用于拼接出的提示. */
@@ -538,73 +591,54 @@ final class ReadMenu {
             return r;
         }
 
-        /** 名称, 圆形减号, 数值, 圆形加号; 返回数值的文字框. */
+        /** 名称, 减号, 数值, 加号; 返回数值的文字框. */
         TextView addStep(String label, View.OnClickListener minus, View.OnClickListener plus) {
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(18), 0, dp(4), 0);
+            row.setPadding(dp(18), 0, dp(6), 0);
             row.addView(Ui.text(a, label, 18, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView value = Ui.text(a, "", 18, false);
             value.setGravity(Gravity.CENTER);
-            row.addView(roundButton(Icons.MINUS, minus), new LinearLayout.LayoutParams(dp(52), dp(52)));
+            row.addView(stepButton(Icons.MINUS, minus), new LinearLayout.LayoutParams(dp(56), dp(52)));
             row.addView(value, new LinearLayout.LayoutParams(dp(68), ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(roundButton(Icons.PLUS, plus), new LinearLayout.LayoutParams(dp(52), dp(52)));
+            row.addView(stepButton(Icons.PLUS, plus), new LinearLayout.LayoutParams(dp(56), dp(52)));
             add(row);
             return value;
         }
 
         /** 小标题右边的一行小字. */
         void note(String s) {
-            int at = box.indexOfChild(title);
-            box.removeView(title);
-            LinearLayout head = new LinearLayout(a);
-            head.setOrientation(LinearLayout.HORIZONTAL);
-            head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView n = Ui.text(a, s, 12, false);
-            n.setPadding(0, dp(GAP), dp(34), 0);
-            head.addView(n);
-            box.addView(head, at);
+            head.addView(Ui.text(a, s, 12, false));
         }
 
-        /** 分组顶部的一排切换项, 选中的是黑底白字. 返回值用来显示或隐藏这一排. */
+        /** 分组顶部的一排切换项, 选中的加粗并带底部黑点. 返回值用来显示或隐藏这一排. */
         TabBar addTabs(String[] labels, int selected, final Pick cb) {
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int i = 0; i < labels.length; i++) {
                 final int k = i;
-                TextView t = key(labels[i], 17, new View.OnClickListener() {
+                View t = chosen(labels[i], i == selected, new View.OnClickListener() {
                     @Override public void onClick(View v) { cb.pick(k); }
                 });
-                if (i == selected) {
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setColor(Color.BLACK);
-                    bg.setCornerRadius(dp(8));
-                    t.setBackground(bg);
-                    t.setTextColor(Color.WHITE);
-                }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-                lp.setMargins(dp(8), dp(6), dp(8), dp(6));
-                row.addView(t, lp);
+                row.addView(t, new LinearLayout.LayoutParams(0, dp(56), 1f));
             }
             add(row);
             return new TabBar(group, row);
         }
 
-        /** 单独一行的动作, 如重置. */
+        /** 单独一行的动作, 如重置; 右侧带 >. */
         void addAction(String label, View.OnClickListener l) {
-            add(Ui.row(a, label, "", l));
+            addAction(label, "", l);
         }
 
-        /** 直径 36dp 的圆框按钮, 可点区域 52dp. */
-        private IconButton roundButton(int icon, View.OnClickListener l) {
-            IconButton b = new IconButton(a, icon, "", false, 20, 12);
-            GradientDrawable ring = new GradientDrawable();
-            ring.setShape(GradientDrawable.OVAL);
-            ring.setColor(Color.TRANSPARENT);
-            ring.setStroke(dp(1.5f), Ui.LINE);
-            b.setBackground(new InsetDrawable(ring, dp(8)));
-            b.setPadding(0, 0, 0, 0);
+        void addAction(String label, String value, View.OnClickListener l) {
+            add(Ui.nav(a, label, value, l));
+        }
+
+        /** 和设置页的 "对比度" 一样的减号, 加号. */
+        private IconButton stepButton(int icon, View.OnClickListener l) {
+            IconButton b = new IconButton(a, icon, "", false, 24, 12);
             b.setGravity(Gravity.CENTER);
             b.setOnClickListener(l);
             return b;
