@@ -2404,6 +2404,18 @@ msgstr ""
 msgid "标签 (逗号分隔)"
 msgstr ""
 
+msgid "重置缓存"
+msgstr ""
+
+msgid "重置封面缓存"
+msgstr ""
+
+msgid "已重置缓存"
+msgstr ""
+
+msgid "已重置封面缓存"
+msgstr ""
+
 msgid "作者 - 书名"
 msgstr ""
 
@@ -3036,24 +3048,6 @@ msgstr ""
 msgid "目录"
 msgstr ""
 
-msgid "方向: 右到左"
-msgstr ""
-
-msgid "方向: 左到右"
-msgstr ""
-
-msgid "适应: 适宽"
-msgstr ""
-
-msgid "适应: 整页"
-msgstr ""
-
-msgid "拆分跨页: 开"
-msgstr ""
-
-msgid "拆分跨页: 关"
-msgstr ""
-
 msgid "页码不对"
 msgstr ""
 
@@ -3076,6 +3070,69 @@ msgid "不是漫画文件"
 msgstr ""
 
 msgid "RAR (cbr) 格式暂不支持, 请先转成 cbz"
+msgstr ""
+
+msgid "加密的 PDF 暂不支持"
+msgstr ""
+
+msgid "版式"
+msgstr ""
+
+msgid "重排"
+msgstr ""
+
+msgid "翻页方向"
+msgstr ""
+
+msgid "适应"
+msgstr ""
+
+msgid "左到右"
+msgstr ""
+
+msgid "右到左"
+msgstr ""
+
+msgid "适宽"
+msgstr ""
+
+msgid "整页"
+msgstr ""
+
+msgid "拆分跨页"
+msgstr ""
+
+msgid "重置页边距"
+msgstr ""
+
+msgid "跳转"
+msgstr ""
+
+msgid "超出范围"
+msgstr ""
+
+msgid "奇数页页边距"
+msgstr ""
+
+msgid "偶数页页边距"
+msgstr ""
+
+msgid "奇数页裁边"
+msgstr ""
+
+msgid "偶数页裁边"
+msgstr ""
+
+msgid "原页裁边"
+msgstr ""
+
+msgid "版面页边距"
+msgstr ""
+
+msgid "重置裁边"
+msgstr ""
+
+msgid "改动记在本书; 在偏好中可存为默认或自定义"
 msgstr ""
 
 msgid "7z (cb7) 格式暂不支持, 请先转成 cbz"
@@ -3205,6 +3262,72 @@ msgid "首行缩进"
 msgstr ""
 
 msgid "跳到"
+msgstr ""
+
+msgid "段落"
+msgstr ""
+
+msgid "版式 / 段落"
+msgstr ""
+
+msgid "删除原段间距"
+msgstr ""
+
+msgid "段间距"
+msgstr ""
+
+msgid "标题间距"
+msgstr ""
+
+msgid "行"
+msgstr ""
+
+msgid "偏好"
+msgstr ""
+
+msgid "保存为默认偏好"
+msgstr ""
+
+msgid "保存为自定义"
+msgstr ""
+
+msgid "自定义偏好"
+msgstr ""
+
+msgid "应用"
+msgstr ""
+
+msgid "用当前设置覆盖"
+msgstr ""
+
+msgid "重命名"
+msgstr ""
+
+msgid "删除这个偏好?"
+msgstr ""
+
+msgid "已保存为默认偏好"
+msgstr ""
+
+msgid "已保存"
+msgstr ""
+
+msgid "已覆盖"
+msgstr ""
+
+msgid "已应用"
+msgstr ""
+
+msgid "名称已存在"
+msgstr ""
+
+msgid "请输入名称"
+msgstr ""
+
+msgid "还没有自定义偏好"
+msgstr ""
+
+msgid "漫画"
 msgstr ""
 
 msgid "(空白)"
@@ -3499,4 +3622,132 @@ msgid "色彩方案"
 msgstr ""
 
 msgid "选中后立即生效; 只在开启彩色显示时有效"
+msgstr ""
+
+# ---- multi-device sync
+
+msgid "小组设备"
+msgstr ""
+
+msgid "可加入的设备"
+msgstr ""
+
+msgid "本机"
+msgstr ""
+
+msgid "在线"
+msgstr ""
+
+msgid "未发现"
+msgstr ""
+
+msgid "打开本页时查找一次组内设备. 对方也打开本页时显示为在线."
+msgstr ""
+
+msgid "多设备同步"
+msgstr ""
+
+msgid "组网"
+msgstr ""
+
+msgid "同一个 Wi-Fi 里的 Embrith 设备用 6 位配对码组网."
+msgstr ""
+
+msgid "组网设备"
+msgstr ""
+
+msgid "组网状态"
+msgstr ""
+
+msgid "已组网"
+msgstr ""
+
+msgid "未组网"
+msgstr ""
+
+msgid "显示配对码"
+msgstr ""
+
+msgid "扫描设备"
+msgstr ""
+
+msgid "扫描中..."
+msgstr ""
+
+msgid "退出组网"
+msgstr ""
+
+msgid "已在本组"
+msgstr ""
+
+msgid "组网方法"
+msgstr ""
+
+msgid "两台设备连同一个 Wi-Fi 并都打开本页. 一台点\"显示配对码\", 另一台点\"扫描设备\", 选中它后输入配对码. 配对码 2 分钟内有效, 只能用一次."
+msgstr ""
+
+msgid "安全说明"
+msgstr ""
+
+msgid "传输没有加密, 配对时同一网络里抓包的人可以算出配对码, 只在可信的网络里配对."
+msgstr ""
+
+msgid "未联网"
+msgstr ""
+
+msgid "没有找到设备"
+msgstr ""
+
+msgid "组网成功"
+msgstr ""
+
+msgid "配对码不正确"
+msgstr ""
+
+msgid "配对码已失效, 请在对方设备上重新显示"
+msgstr ""
+
+msgid "连接不上对方设备"
+msgstr ""
+
+msgid "操作失败"
+msgstr ""
+
+msgid "对方设备显示的 6 位配对码"
+msgstr ""
+
+msgid "配对码是 6 位数字"
+msgstr ""
+
+msgid "退出后本机不再与组内设备同步, 再次加入需要重新配对."
+msgstr ""
+
+msgid "同步"
+msgstr ""
+
+msgid "同步中..."
+msgstr ""
+
+msgid "在任一设备上点\"同步\", 与已打开本页或刚点过\"同步\"的组内设备双向合并阅读位置, 书签, 阅读时长, 最近阅读和书籍属性. 只处理两台都有的书, 不传书."
+msgstr ""
+
+msgid "同步完成"
+msgstr ""
+
+msgid "没有在线的组内设备, 对方需打开本页"
+msgstr ""
+
+msgid "两台设备时间相差超过 5 分钟, 未同步"
+msgstr ""
+
+msgid "同步失败"
+msgstr ""
+
+msgid "跳到最远位置"
+msgstr ""
+
+msgid "重置最远位置"
+msgstr ""
+
+msgid "已重置最远位置"
 msgstr ""

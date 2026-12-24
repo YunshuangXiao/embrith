@@ -34,6 +34,7 @@ import java.util.zip.ZipFile;
  * package file; mobi: the header record; txt: an author line near the start) and kept in meta.tsv beside recent.tsv, one line per book:
  * path, size, time, title, author, series, index, tags. A line is used only while the size and the modified time of the file still match.
  * What the reader edits by hand is kept apart in meta-user.tsv, by path only, and wins over what is read from the file.
+ * Its last column is the time of the edit for the data sync; a line with the index "x" records a reset.
  */
 final class Meta {
     private static final File CACHE = new File(LibStore.DIR, "meta.tsv");
@@ -44,7 +45,9 @@ final class Meta {
         "(?m)^[ \\t\u3000]*(?:\u4f5c\u8005|\u8457|Author)[:\uff1a \\t\u3000]+(\\S[^\\n]{0,29})$");
     private static final Map<String, Meta> MAP = new HashMap<String, Meta>();
     private static final Map<String, String[]> EDITS = new HashMap<String, String[]>();
+    private static final Map<String, String> RESETS = new HashMap<String, String>();   // path -> ms
     private static boolean loaded, dirty, userDirty;
+    private static long userStamp;   // meta-user.tsv 的时间和大小: 同步在外部改过时重读
 
     String title = "", author = "", series = "";
     float index = -1;                       // place in the series, -1 when unknown
@@ -108,8 +111,9 @@ final class Meta {
         StringBuilder tg = new StringBuilder();
         for (String s : t.tags) tg.append(tg.length() > 0 ? SEP : "").append(s);
         float ix = number(index);
-        String[] u = { clean(title), clean(author), clean(series), String.valueOf(ix), tg.toString() };
+        String[] u = { clean(title), clean(author), clean(series), String.valueOf(ix), tg.toString(), String.valueOf(System.currentTimeMillis()) };
         synchronized (Meta.class) {
+            RESETS.remove(f.getPath());
             EDITS.put(f.getPath(), u);
             apply(m, u);
             dirty = true;
@@ -122,6 +126,7 @@ final class Meta {
         synchronized (Meta.class) {
             load();
             EDITS.remove(f.getPath());
+            RESETS.put(f.getPath(), String.valueOf(System.currentTimeMillis()));
             MAP.remove(f.getPath());
             dirty = true;
             userDirty = true;
@@ -129,9 +134,20 @@ final class Meta {
         get(f);
     }
 
+    /** Reads the file again; properties typed by hand stay (unlike reset). Not on the UI thread. */
+    static void refresh(File f) {
+        synchronized (Meta.class) {
+            load();
+            MAP.remove(f.getPath());
+            dirty = true;
+        }
+        get(f);
+    }
+
     /** Writes the cache file when something was added. */
     static synchronized void flush() {
         if (!dirty) return;
+        load();
         try {
             LibStore.DIR.mkdirs();
             Writer w = new OutputStreamWriter(new FileOutputStream(CACHE), "UTF-8");
@@ -151,21 +167,40 @@ final class Meta {
                 try {
                     for (Map.Entry<String, String[]> e : EDITS.entrySet()) {
                         String[] u = e.getValue();
-                        uw.write(clean(e.getKey()) + "\t" + u[0] + "\t" + u[1] + "\t" + u[2] + "\t" + u[3] + "\t" + u[4] + "\n");
+                        uw.write(clean(e.getKey()) + "\t" + u[0] + "\t" + u[1] + "\t" + u[2] + "\t" + u[3] + "\t" + u[4] + "\t" + u[5] + "\n");
                     }
+                    for (Map.Entry<String, String> e : RESETS.entrySet()) uw.write(clean(e.getKey()) + "\t\t\t\tx\t\t" + e.getValue() + "\n");
                 } finally {
                     uw.close();
                 }
                 userDirty = false;
+                userStamp = stamp();
             }
         } catch (Exception e) {
             // the cache is only a convenience
         }
     }
 
+    private static long stamp() {
+        return USER.lastModified() * 31 + USER.length();
+    }
+
     private static void load() {
-        if (loaded) return;
+        if (loaded) {
+            long s = stamp();
+            if (s == userStamp || userDirty) return;
+            Map<String, String[]> old = new HashMap<String, String[]>(EDITS);
+            EDITS.clear();
+            RESETS.clear();
+            loadEdits();
+            userStamp = s;
+            java.util.Set<String> paths = new java.util.HashSet<String>(old.keySet());
+            paths.addAll(EDITS.keySet());
+            for (String p : paths) if (!java.util.Arrays.equals(old.get(p), EDITS.get(p))) MAP.remove(p);
+            return;
+        }
         loaded = true;
+        userStamp = stamp();
         loadEdits();
         if (!CACHE.isFile()) return;
         try {
@@ -201,7 +236,10 @@ final class Meta {
                 String line;
                 while ((line = r.readLine()) != null) {
                     String[] p = line.split("\t", -1);
-                    if (p.length >= 6) EDITS.put(p[0], new String[] { p[1], p[2], p[3], p[4], p[5] });
+                    if (p.length < 6) continue;
+                    String at = p.length > 6 && p[6].length() > 0 ? p[6] : "0";
+                    if (p[4].equals("x")) RESETS.put(p[0], at);
+                    else EDITS.put(p[0], new String[] { p[1], p[2], p[3], p[4], p[5], at });
                 }
             } finally {
                 r.close();

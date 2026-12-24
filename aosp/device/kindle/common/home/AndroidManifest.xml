@@ -77,6 +77,7 @@
         <activity android:name=".InfoActivity" android:label="说明" android:screenOrientation="portrait" />
         <activity android:name=".GuideActivity" android:label="使用说明" android:screenOrientation="portrait" />
         <activity android:name=".ShareActivity" android:label="扫码访问" android:screenOrientation="portrait" />
+        <activity android:name=".SyncActivity" android:label="多设备同步" android:screenOrientation="portrait" android:windowSoftInputMode="adjustNothing" />
         <activity android:name=".AmberScheduleActivity" android:label="色温时间设置" android:screenOrientation="portrait" android:windowSoftInputMode="adjustNothing" />
         <activity android:name=".NetPickActivity" android:label="选择网络或设备" android:theme="@style/PlainDialog"
             android:screenOrientation="portrait" android:excludeFromRecents="true" />

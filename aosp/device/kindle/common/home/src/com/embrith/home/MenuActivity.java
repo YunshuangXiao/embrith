@@ -49,7 +49,7 @@ public class MenuActivity extends Activity {
     // 入口卡片的子项名: 取各页现有的分组标题
     private static final String[][] TAB_SUBS = {
         { "电源状态", "休眠", "系统操作" },
-        { "无线连接", "网络服务", "Embrith共享"},
+        { "无线连接", "网络服务", "Embrith共享", "多设备同步" },
         { "显示布局", "字体", "屏幕效果", "屏幕刷新" },
         { "外观", "下拉面板", "组件设置", "桌面应用" },
         { "书库位置", "最近阅读", "阅读目标", "排序" },
@@ -407,6 +407,9 @@ public class MenuActivity extends Activity {
         });
         Ui.add(g, idleRow);
         Ui.add(g, Ui.nav(this, "扫码访问", "", open(ShareActivity.class)));
+
+        g = section("多设备同步", "组网\t同一个 Wi-Fi 里的 Embrith 设备用 6 位配对码组网.");
+        Ui.add(g, Ui.nav(this, "组网设备", "", open(SyncActivity.class)));
     }
 
     /** Turning the password switch on needs an explicit yes: the password travels as plain text through ctl/ for a moment. */
@@ -592,7 +595,7 @@ public class MenuActivity extends Activity {
                     .setMessage("下次显示网格时会重新生成封面, 第一次会慢一些.")
                     .setPositiveButton("清除", new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
-                            Ui.toast(MenuActivity.this, "已清除 " + LibTools.clearCovers() + " 个文件", false);
+                            Ui.toast(MenuActivity.this, "已清除 " + LibTools.clearCovers(MenuActivity.this) + " 个文件", false);
                         }
                     })
                     .setNegativeButton("取消", null).show();
@@ -604,7 +607,7 @@ public class MenuActivity extends Activity {
                     .setMessage("只让之前没有读到封面的书重试, 已生成的封面保留.")
                     .setPositiveButton("修复", new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
-                            Ui.toast(MenuActivity.this, "已重置 " + LibTools.fixCovers() + " 本书", false);
+                            Ui.toast(MenuActivity.this, "已重置 " + LibTools.fixCovers(MenuActivity.this) + " 本书", false);
                         }
                     })
                     .setNegativeButton("取消", null).show();

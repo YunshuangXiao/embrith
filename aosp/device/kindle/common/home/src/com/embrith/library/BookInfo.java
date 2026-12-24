@@ -221,6 +221,47 @@ final class BookInfo {
         }
     }
 
+    /** Drops the thumbnail of one book, or its mark of having no cover. */
+    static void forget(Context c, File f) {
+        try {
+            String[] a = new String[] { f.getPath() };
+            SQLiteDatabase d = db(c);
+            d.delete("bookinfo", "path=?", a);
+            d.delete("thumb", "path=?", a);
+        } catch (Exception e) {
+            // the cache is only a convenience
+        }
+    }
+
+    /** Drops the kept percent of one book. */
+    static void forgetProgress(Context c, File f) {
+        try {
+            db(c).delete("readprog", "path=?", new String[] { f.getPath() });
+        } catch (Exception e) {
+            // the cache is only a convenience
+        }
+    }
+
+    /** Drops every thumbnail. Returns how many books had a row. */
+    static int clear(Context c) {
+        try {
+            SQLiteDatabase d = db(c);
+            d.delete("thumb", null, null);
+            return d.delete("bookinfo", "1", null);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** Drops the marks of the books that had no cover, so that these are tried again. Returns how many. */
+    static int forgetNoCover(Context c) {
+        try {
+            return db(c).delete("bookinfo", "has_cover=0", null);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     /** The percent kept for a book when its state file still has this time and size, else null. */
     static Double progress(Context c, String path, long t, long n) {
         try {

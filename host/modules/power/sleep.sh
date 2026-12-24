@@ -177,6 +177,7 @@ sleep_enter() {
   fi
   plog "enter: frozen=$([ -f "$ST/frozen" ] && echo 1 || echo 0) bat=$(cat "$BATT_SYS/capacity" 2>/dev/null)% up=$(cut -d' ' -f1 /proc/uptime)"
   sh "$MOD/lib/share-toggle.sh" off </dev/null >/dev/null 2>&1   # LAN file sharing ends at sleep: after the wake the Wi-Fi can be another network
+  sh "$MOD/lib/sync-toggle.sh" close </dev/null >/dev/null 2>&1   # 多设备同步的监听在休眠时停止
   screensaver_show
   sleep 1.5 2>/dev/null || sleep 2                        # the picture reaches the panel (GC16)
   date +%s > "$ST/asleep"

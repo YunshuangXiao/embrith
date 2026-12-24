@@ -93,6 +93,7 @@ grepf() {            # grepf 文件 正则 最多行数
     # login mode and ports of the sources; SSH_HASH is left out on purpose (a password hash)
     grep -E '^SSH_(MODE|MODE_koreader|PORT_embrith|PORT_koreader)=' "${EMBRITH_SET:-$D/settings}/custom.conf" 2>/dev/null | tr '\n' ' '; echo
   fi
+  if have sync.log; then sec "多设备同步(sync.log 最后 8 行)"; tailf sync.log 8; fi
   if have share.log; then
     # no address, no password and no file name: the token is the /<8 to 32 letters or digits>/ part of an address, IPs and paths are cut too
     sec "文件共享(share.log 最后 6 行, 口令 IP 路径已去掉)"

@@ -45,6 +45,7 @@ cleanup_strays() {
   fi
   ssh_clean
   sh "$MOD/lib/share-toggle.sh" off </dev/null >/dev/null 2>&1   # the LAN file sharing ends with Embrith (its switch is in the Android settings)
+  sh "$MOD/lib/sync-toggle.sh" close </dev/null >/dev/null 2>&1   # 多设备同步的监听随 Embrith 退出
 }
 
 cmd_stop() {

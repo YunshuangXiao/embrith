@@ -142,6 +142,9 @@ ctl_requests() {
   if [ -f "$K_CTL/share_idle" ]; then v=$(head -n 1 "$K_CTL/share_idle" 2>/dev/null | tr -dc '0-9'); rm -f "$K_CTL/share_idle"   # seconds without a request until the sharing stops (0 = never)
     ( timeout 20 sh "$MOD/lib/share-toggle.sh" idle "$v" ) </dev/null >/dev/null 2>&1 &
     STAT_LAST=0; SDUE="$((${el:-0} + 3)) $((${el:-0} + 10))"; fi
+  [ -f "$K_CTL/sync_keep" ] && { rm -f "$K_CTL/sync_keep"; ( K_CTL="$K_CTL" timeout 20 sh "$MOD/lib/sync-toggle.sh" keep ) </dev/null >/dev/null 2>&1 & }   # 多设备同步: 同步页续期
+  if [ -f "$K_CTL/sync_req" ]; then v=$(head -n 1 "$K_CTL/sync_req" 2>/dev/null | tr -dc 'a-z0-9. '); rm -f "$K_CTL/sync_req"   # open | close | pin | scan | join IP PIN | leave
+    ( K_CTL="$K_CTL" timeout 30 sh "$MOD/lib/sync-toggle.sh" $v ) </dev/null >/dev/null 2>&1 & fi
   [ -f "$K_CTL/report_gen" ] && { rm -f "$K_CTL/report_gen"; ( report_gen; report_list ) </dev/null >/dev/null 2>&1 & }
   [ -f "$K_CTL/report_ls" ] && { rm -f "$K_CTL/report_ls"; report_list; }
   if [ -f "$K_CTL/report_del" ]; then v=$(head -n 1 "$K_CTL/report_del" 2>/dev/null | tr -d '\r\n'); rm -f "$K_CTL/report_del"; report_del "$v"; report_list; fi
