@@ -44,9 +44,14 @@ Embrith · 余烬 | Kindle 定制安卓系统
 - 底部栏可自选页面并排序: 统计 / 打卡 / 概览 / 主页 / 阅读 / 书库 / 设置.
 - 书库: 选择书籍文件夹后只显示这些文件夹, 支持封面网格或列表, 每行列数 / 每屏行数, 无封面时显示书名, 排序 (含倒序, 文件夹在前) 与分组, 清空最近记录, 清除封面缓存.
 - 阅读页: 显示正在阅读与最近阅读, 点击封面继续阅读.
-- 支持的格式: txt, epub, mobi, azw, azw3, kfx (不带 DRM); 漫画 cbz, cbt (含由图片页组成的 epub / mobi / azw3). cbr, cb7 会在书库中列出, 但暂不支持阅读, 需先转成 cbz. 不支持 pdf.
+- 书籍面板: 长按书籍查看封面与属性, 可编辑属性, 重置缓存, 重置封面; 从最近阅读进入时还可删除记录.
+- 支持的格式: txt, epub, mobi, azw, azw3, kfx (不带 DRM); 漫画 cbz, cbt (含由图片页组成的 epub / mobi / azw3). cbr, cb7 会在书库中列出, 但暂不支持阅读, 需先转成 cbz; pdf (不支持加密文件).
 - 章节目录: epub 按目录 (含同一文件内的锚点) 切分章节, 目录不足时按正文标题行识别; txt 自动识别章节标题 (中文章节词, 英文 chapter / part 等, 编号行, 版面), 也可在 设置 > 书库 中填写自定义正则.
 - 阅读: 段首的空格不再叠加, 统一按设置里的首行缩进显示.
+- 阅读菜单: 各格式使用同一套菜单 (目录, 进度跳转, 版式, 页边距, 书签). 版式按格式保存偏好 (默认与自定义), 改动记在本书.
+- 文字排版: 字体, 字号, 行距, 首行缩进, 页边距, 段间距, 标题间距, 可删除原段间距; txt 超长章节分段排版 (显示百分比), 目录支持两级.
+- PDF: 原页显示或重排, 奇偶页分别裁边, 重排版面页边距可调.
+- 最远位置: 与当前位置分开记录, 可跳转或重置.
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/home_slots.png" width="31%">
@@ -120,6 +125,7 @@ Embrith · 余烬 | Kindle 定制安卓系统
 - SSH (内置 dropbear, 密码与密钥登录) 和 SFTP (OpenSSH sftp-server), 带 Kindle 端 SSH 页与会话清理; Embrith 与 KOReader 两个来源可同时开启, 端口不同即可. 提供 Booklet 启动脚本, 可以在不启动 Embrith 的情况下启用 SSH 连接.
 - 局域网文件共享 (设置 > 网络 > Embrith 共享): 手机或电脑连同一个 Wi-Fi, 扫描 Kindle 上的二维码, 在浏览器里上传, 下载, 新建文件夹, 移动和删除 Kindle 存储里的文件 (system 文件夹除外). 地址里的口令可自定义, 默认 HTTP, 无加密, 只在可信的网络里使用; 一段时间没有访问, 休眠或退出 Embrith 时自动关闭. 网页分手机和电脑两种布局.
 - 支持 MTP 连接, 弹出连接即可恢复使用. MTP 连接期间, Embrith 读不到 Kindle 数据.
+- 多设备同步 (设置 > 网络 > 多设备同步): 同一 Wi-Fi 下的 Embrith 设备用 6 位配对码组网, 点 "同步" 后双向合并阅读位置, 书签, 阅读时长, 最近阅读和书籍属性. 只处理两台设备都有的书 (路径相同且在书库所选文件夹内), 不传书. 传输没有加密, 只在可信的网络里使用.
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/cn/settings_network.png" width="31%">
@@ -173,7 +179,7 @@ Embrith · 余烬 | Kindle 定制安卓系统
 
 ## 从源码编译
 
-- aosp/: AOSP 补丁, 设备树, 编译脚本 (Linux, Podman 编译容器; AOSP 源码本身和三方源码如 `android-ndk-r15c`, `swiftshader-2018` 不在本仓库.)
+- aosp/: AOSP 补丁, 设备树, 编译脚本 (Linux, Podman 编译容器; AOSP 源码本身和三方源码如 `android-ndk-r15c`, `swiftshader-2018`, `libk2pdfopt`, `mupdf` 不在本仓库; 后两者在 aosp/ 目录运行 `bash 12-k2pdfopt.sh` 和 `bash 14-mupdf.sh` 获取, 须在 05-apply.sh 之前.)
 - host/: Kindle 端 (shell 脚本, C 源码; 由 host/tools/build.sh 用 Zig 交叉编译)
 <!-- - docs/: 项目规则, 架构, 协议, 代码索引, 编译流程 (docs/WORKFLOW.md) -->
 
@@ -195,7 +201,7 @@ Embrith · 余烬 | Kindle 定制安卓系统
 
 ## 致谢
 
-思路与技术参考了 KOReader, RetyOS, VeraDroid. 第三方组件: AOSP, Chromium (WebView), fbink, dropbear, OpenSSH (sftp-server), slirp4netns, SwiftShader, openlipc (仅编译时使用其头文件). 图标: Lucide. 拼音词典: Android Pinyin IME (数据经 RetyOS 获得).
+思路与技术参考了 KOReader, RetyOS, VeraDroid. 第三方组件: AOSP, Chromium (WebView), fbink, dropbear, OpenSSH (sftp-server), slirp4netns, SwiftShader, MuPDF, k2pdfopt (libk2pdfopt), openlipc (仅编译时使用其头文件). 图标: Lucide. 拼音词典: Android Pinyin IME (数据经 RetyOS 获得).
 
 ## AI 辅助开发
 
@@ -208,6 +214,8 @@ Kindle 和 Amazon 是 Amazon.com, Inc. 或其关联公司的商标, Android 是 
 ## 许可证
 
 GPL-3.0-or-later, 见 LICENSE 文件. 引用项目和第三方组件的许可证见 third_party/README.md.
+
+系统镜像中的 PDF 组件 (MuPDF, k2pdfopt) 按 AGPL-3.0-or-later 授权, 分发含这些组件的镜像时须同时提供对应源码.
 
 ## 支持 Embrith · 余烬
 

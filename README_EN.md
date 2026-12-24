@@ -42,10 +42,15 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 - Bottom bar pages can be chosen and reordered: Stats / Check-in / Overview / Home / Reading / Library / Settings.
 - Library: only the folders you choose are shown; cover grid or list view, columns per row / rows per screen, book title shown when there is no cover, sorting (including reverse order and folders first) and grouping, clear recent history, clear cover cache.
 - Reading page: shows the book you are reading and recent books; tap a cover to continue reading.
+- Book panel: long-press a book to see its cover and properties, edit the properties, reset its cache or cover; from recent reading you can also remove the record.
 - Home and settings widgets are laid out in slots: several sizes (full screen, full-width strip, half-screen column, half-width and others), with the count of each size and their order adjustable; quick-button widgets are available.
-- Supported formats: txt, epub, mobi, azw, azw3, kfx (DRM-free only); comics in cbz and cbt (including epub / mobi / azw3 books made of image pages). cbr and cb7 files are listed in the library but cannot be opened yet; convert them to cbz first. PDF is not supported.
+- Supported formats: txt, epub, mobi, azw, azw3, kfx (DRM-free only); comics in cbz and cbt (including epub / mobi / azw3 books made of image pages). cbr and cb7 files are listed in the library but cannot be opened yet; convert them to cbz first; pdf (encrypted files are not supported).
 - Chapters: epub books are split by their table of contents (including anchors inside one file), falling back to heading lines in the text when the table is too short; txt chapter headings are detected automatically (Chinese chapter words, chapter / part, numbered lines, layout), or set your own regular expression in Settings > Library.
 - Reading: blanks at the start of a paragraph no longer add up; the indent set in the settings is used instead.
+- Reading menu: all formats share one menu (contents, jump to a position, layout, margins, bookmarks). Layout preferences are kept per format (a default and custom ones), and changes are saved to the book.
+- Text layout: font, size, line spacing, first-line indent, margins, paragraph and heading spacing, and an option to remove the original paragraph spacing; very long txt chapters are laid out in parts (a percentage is shown), and the table of contents has two levels.
+- PDF: original pages or reflow, separate cropping for odd and even pages, adjustable margins for reflowed text.
+- Furthest position: kept separately from the current one; you can jump to it or reset it.
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/home_slots.png" width="31%">
@@ -119,6 +124,7 @@ Runs a self-built Android 7.1.2 container on a jailbroken Kindle, turning the E 
 - SSH (built-in dropbear, password and public-key login) and SFTP (OpenSSH sftp-server), with a Kindle-side SSH page and session cleanup. The Embrith and KOReader sources can be enabled at the same time on different ports. A Booklet launch script lets you enable SSH without starting Embrith.
 - LAN file sharing (Settings > Network > Embrith sharing): connect a phone or computer to the same Wi-Fi, scan the QR code on the Kindle, and upload, download, create folders, move and delete files in the Kindle storage from a browser (the system folder is excluded). The password in the address can be set by the user. It uses plain HTTP without encryption, so use it only on a trusted network; it turns itself off after a while without requests, on sleep and when Embrith exits. The page has separate phone and computer layouts.
 - MTP connection; eject the connection to resume normal use. While MTP is connected, Embrith cannot read Kindle data.
+- Multi-device sync (Settings > Network > Multi-device sync): Embrith devices on the same Wi-Fi are paired with a 6-digit code; tapping Sync merges reading places, bookmarks, reading time, recent books and book properties both ways. Only books that both devices have (same path, inside a chosen library folder) are included, and no book files are sent. Transfers are not encrypted, so use it only on a trusted network.
 
 <p>
 <img src="https://raw.githubusercontent.com/yunshuangxiao/embrith/main/gh-pages/refs/shots/en/settings_network.png" width="31%">
@@ -164,7 +170,7 @@ Command line (SSH or shell): `embrith.sh start|stop|restart|status|log|report [m
 
 ## Building from Source
 
-- `aosp/`: AOSP patches, device tree, and build scripts (Linux, Podman build container; the AOSP source tree itself and third-party sources such as `android-ndk-r15c` and `swiftshader-2018` are not in this repository).
+- `aosp/`: AOSP patches, device tree, and build scripts (Linux, Podman build container; the AOSP source tree itself and third-party sources such as `android-ndk-r15c` and `swiftshader-2018`, `libk2pdfopt` and `mupdf` are not in this repository; get the last two by running `bash 12-k2pdfopt.sh` and `bash 14-mupdf.sh` in `aosp/`, before `05-apply.sh`).
 - `host/`: Kindle-side components (shell scripts and C source code; cross-compiled with Zig via `host/tools/build.sh`).
 
 > `aosp/` and `host/` are decoupled. Binary files are not committed to the repository.
@@ -187,7 +193,7 @@ If you find any remaining omissions in attribution, sources or licenses, please 
 
 Ideas and technical references were drawn from KOReader, RetyOS, and VeraDroid.
 
-Third-party components: AOSP, Chromium (WebView), fbink, dropbear, OpenSSH (sftp-server), slirp4netns, SwiftShader, and openlipc (headers only, used at build time). Icons: Lucide. Pinyin dictionary: Android Pinyin IME (data obtained through RetyOS).
+Third-party components: AOSP, Chromium (WebView), fbink, dropbear, OpenSSH (sftp-server), slirp4netns, SwiftShader, MuPDF, k2pdfopt (libk2pdfopt), and openlipc (headers only, used at build time). Icons: Lucide. Pinyin dictionary: Android Pinyin IME (data obtained through RetyOS).
 
 ## AI-Assisted Development
 
@@ -200,6 +206,8 @@ Kindle and Amazon are trademarks of Amazon.com, Inc. or its affiliates, and Andr
 ## License
 
 GPL-3.0-or-later; see the `LICENSE` file. Licenses of referenced projects and third-party components are listed in `third_party/README.md`.
+
+The PDF components in the system image (MuPDF, k2pdfopt) are licensed under AGPL-3.0-or-later. Anyone distributing an image that contains them must also provide the corresponding source.
 
 ## Support Embrith
 
