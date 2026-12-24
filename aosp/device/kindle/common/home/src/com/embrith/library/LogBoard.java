@@ -409,7 +409,7 @@ final class LogBoard {
             @Override public void onClick(View v) { act.open(f); }
         });
         box.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) { return act.details(f); }
+            @Override public boolean onLongClick(View v) { return act.details(f, true); }
         });
         return box;
     }

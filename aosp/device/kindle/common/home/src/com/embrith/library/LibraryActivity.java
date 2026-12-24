@@ -18,6 +18,7 @@ import com.embrith.home.Widgets;
 import com.embrith.language.T;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -33,6 +34,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.SpannedString;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -639,7 +641,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             @Override public void onClick(View v) { open(b); }
         });
         row.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) { return details(b); }
+            @Override public boolean onLongClick(View v) { return details(b, true); }
         });
         final FrameLayout box = CoverView.make(this, b, cw, ch, 20, 15);
         row.addView(box, new LinearLayout.LayoutParams(cw, ch));
@@ -682,57 +684,236 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         });
     }
 
+    /** What the details panel shows about a file; read off the UI thread. */
+    private static final class BookDetails {
+        final List<String[]> rows = new ArrayList<String[]>();   // label, value
+        String title = "", author = "", ext = "";
+        Bitmap cover;
+    }
+
     /** The details of a folder or a book in a dialog (long press); false for a virtual group, which has none. */
-    boolean details(final File f) {
+    boolean details(final File f, final boolean recent) {
         if (f instanceof Group) return false;
         new Thread(new Runnable() {
             @Override public void run() {
-                StringBuilder sb = new StringBuilder();
-                line(sb, "路径", LibStore.rel(f));
-                if (f.isDirectory()) {
-                    List<File> in = LibStore.list(LibraryActivity.this, f);
-                    int dirs = 0, books = 0;
-                    if (in != null) for (File x : in) { if (x.isDirectory()) dirs++; else books++; }
-                    line(sb, "包含", dirs + T.t(LibraryActivity.this, " 个文件夹") + ", " + books + T.t(LibraryActivity.this, " 本书"));
-                } else {
-                    line(sb, "格式", LibStore.ext(f.getName()).toUpperCase());
-                    line(sb, "大小", sizeOf(f));
-                    Meta m = Meta.get(f);
-                    Meta.flush();
-                    if (m.title.length() > 0) line(sb, "书名", m.title);
-                    if (m.author.length() > 0) line(sb, "作者", m.author);
-                    if (m.series.length() > 0) line(sb, "系列", m.series + (m.index >= 0 ? " " + (m.index == (int) m.index ? String.valueOf((int) m.index) : String.valueOf(m.index)) : ""));
-                    if (!m.tags.isEmpty()) {
-                        StringBuilder tg = new StringBuilder();
-                        for (String x : m.tags) tg.append(tg.length() > 0 ? ", " : "").append(x);
-                        line(sb, "标签", tg.toString());
-                    }
-                    long ms = ReadTime.get(f);
-                    if (ms > 0) line(sb, "已读", ReadTime.fmt(ms));
-                    double pct = ReadState.load(f).pct;
-                    if (pct >= 0) line(sb, "进度", Math.round(pct) + "%");
-                }
-                line(sb, "修改", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(f.lastModified())));
-                final String msg = sb.toString().trim();
+                final BookDetails p = readDetails(f);
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (isFinishing()) return;
-                        Ui.Builder d = new Ui.Builder(LibraryActivity.this);
-                        d.setTitle(f.getName()).setMessage(msg).setNegativeButton("关闭", null);
-                        if (!f.isDirectory()) {
-                            d.setPositiveButton("打开", new DialogInterface.OnClickListener() {
-                                @Override public void onClick(DialogInterface dlg, int w) { open(f); }
-                            });
-                            d.setNeutralButton("编辑属性", new DialogInterface.OnClickListener() {
-                                @Override public void onClick(DialogInterface dlg, int w) { editProps(f); }
-                            });
-                        }
-                        d.show();
+                        if (f.isDirectory()) showFolder(f, p);
+                        else showBook(f, p, recent);
                     }
                 });
             }
         }).start();
         return true;
+    }
+
+    private BookDetails readDetails(File f) {
+        BookDetails p = new BookDetails();
+        if (f.isDirectory()) {
+            row(p, "路径", LibStore.rel(f));
+            List<File> in = LibStore.list(this, f);
+            int dirs = 0, books = 0;
+            if (in != null) for (File x : in) { if (x.isDirectory()) dirs++; else books++; }
+            row(p, "包含", dirs + T.t(this, " 个文件夹") + ", " + books + T.t(this, " 本书"));
+            row(p, "修改", modified(f));
+            return p;
+        }
+        Meta m = Meta.get(f);
+        Meta.flush();
+        String name = f.getName();
+        int dot = name.lastIndexOf('.');
+        p.title = m.title.length() > 0 ? m.title : dot > 0 ? name.substring(0, dot) : name;
+        p.author = m.author;
+        p.ext = LibStore.ext(name).toUpperCase();
+        row(p, "格式", p.ext);
+        row(p, "大小", sizeOf(f));
+        if (m.series.length() > 0) row(p, "系列", m.series + (m.index >= 0 ? " " + (m.index == (int) m.index ? String.valueOf((int) m.index) : String.valueOf(m.index)) : ""));
+        if (!m.tags.isEmpty()) row(p, "标签", TextUtils.join(", ", m.tags));
+        double pct = ReadState.load(f).pct;
+        if (pct >= 0) row(p, "进度", Math.round(pct) + "%");
+        long ms = ReadTime.get(f);
+        if (ms > 0) row(p, "已读", ReadTime.fmt(ms));
+        row(p, "修改", modified(f));
+        row(p, "路径", LibStore.rel(f));
+        BookInfo.Row kept = BookInfo.get(this, f, 1);   // any thumbnail already made will do here
+        p.cover = kept != null ? kept.bmp : Covers.load(f, BookInfo.MIN_W, BookInfo.MIN_W * 4 / 3);
+        return p;
+    }
+
+    private static void row(BookDetails p, String label, String value) {
+        p.rows.add(new String[] { label, value });
+    }
+
+    private static String modified(File f) {
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(f.lastModified()));
+    }
+
+    private void showFolder(File f, BookDetails p) {
+        StringBuilder sb = new StringBuilder();
+        for (String[] r : p.rows) sb.append(T.t(this, r[0])).append(": ").append(r[1]).append('\n');
+        new Ui.Builder(this).setTitle(f.getName()).setMessage(sb.toString().trim()).setNegativeButton("关闭", null).show();
+    }
+
+    /**
+     * The panel of a book: cover and properties (turns pages when long), the actions below (from the recent list also removing it from
+     * there), then open and close under the first and the last action.
+     */
+    private void showBook(final File f, BookDetails p, final boolean recent) {
+        final LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        fillDetails(info, p);
+        android.widget.ScrollView sv = new Ui.LockScroll(this);
+        sv.addView(info);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 8));
+        col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        final AlertDialog[] dlg = new AlertDialog[1];
+        View edit = action(Icons.PENCIL, "编辑属性", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dlg[0].dismiss();
+                editProps(f, recent);
+            }
+        });
+        View cache = action(Icons.REFRESH, "重置缓存", new View.OnClickListener() {
+            @Override public void onClick(View v) { resetBook(f, false, info, dlg[0]); }
+        });
+        View cover = action(Icons.IMAGE, "重置封面", new View.OnClickListener() {
+            @Override public void onClick(View v) { resetBook(f, true, info, dlg[0]); }
+        });
+        View open = action(Icons.READING, "打开", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dlg[0].dismiss();
+                open(f);
+            }
+        });
+        View close = action(Icons.CLOSE, "关闭", new View.OnClickListener() {
+            @Override public void onClick(View v) { dlg[0].dismiss(); }
+        });
+        if (recent) {
+            View remove = action(Icons.BROOM, "删除记录", new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    dlg[0].dismiss();
+                    LibStore.removeRecent(f);
+                    show();
+                }
+            });
+            col.addView(buttons(edit, cache, cover, remove));
+            col.addView(buttons(open, null, null, close));
+        } else {
+            col.addView(buttons(edit, cache, cover));
+            col.addView(buttons(open, null, close));
+        }
+        Ui.Builder d = new Ui.Builder(this);
+        d.setView(col);
+        dlg[0] = d.show();
+    }
+
+    /** A button of the panel, the same as those of the bottom bar. */
+    private View action(int icon, String text, View.OnClickListener l) {
+        IconButton b = new IconButton(this, icon, text, true, 28, 12);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    /** One row of buttons in equal columns, so that two rows line up; a null button leaves its column empty. */
+    private LinearLayout buttons(View... cells) {
+        LinearLayout r = new LinearLayout(this);
+        r.setBaselineAligned(false);
+        for (View v : cells) {
+            int h = v != null ? ViewGroup.LayoutParams.WRAP_CONTENT : 1;   // a plain view would take all the height
+            r.addView(v != null ? v : new View(this), new LinearLayout.LayoutParams(0, h, 1f));
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(this, 6);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
+    private void fillDetails(LinearLayout box, BookDetails p) {
+        box.removeAllViews();
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(Ui.outline(this));
+        int in = Ui.dp(this, 2);
+        frame.setPadding(in, in, in, in);
+        if (p.cover != null) {
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setImageBitmap(p.cover);
+            frame.addView(iv);
+        } else {
+            TextView kind = raw(p.ext, 14, true);
+            kind.setGravity(Gravity.CENTER);
+            frame.addView(kind, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        head.addView(frame, new LinearLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 80)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        names.addView(raw(p.title, 18, true));
+        if (p.author.length() > 0) names.addView(raw(p.author, 16, false));
+        head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(head);
+        LinearLayout g = new LinearLayout(this);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setBackground(Ui.outline(this));
+        g.setTag("group");   // Ui.add draws the light line of the settings page between two rows
+        int edge = Ui.dp(this, 1.5f);
+        g.setPadding(edge, edge, edge, edge);
+        for (String[] r : p.rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6));
+            line.addView(Ui.text(this, r[0], 15, false));
+            TextView value = raw(r[1], 15, false);
+            value.setGravity(Gravity.RIGHT);
+            LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            vp.leftMargin = Ui.dp(this, 12);
+            line.addView(value, vp);
+            Ui.add(g, line);
+        }
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gp.topMargin = Ui.dp(this, 10);
+        gp.bottomMargin = Ui.dp(this, 4);
+        box.addView(g, gp);
+    }
+
+    /** A text from the book itself: a SpannedString is not sent through the language table. */
+    private TextView raw(String s, int sp, boolean bold) {
+        TextView t = Ui.text(this, "", sp, bold);
+        t.setText(new SpannedString(s));
+        return t;
+    }
+
+    /**
+     * cover: drops the thumbnail and the cover files of this book. Otherwise: reads its properties again and drops the kept percent.
+     * Properties typed by hand, reading places, bookmarks and reading time stay.
+     */
+    private void resetBook(final File f, final boolean cover, final LinearLayout info, final AlertDialog d) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                if (cover) {
+                    BookInfo.forget(LibraryActivity.this, f);
+                    Covers.forget(f);
+                } else {
+                    BookInfo.forgetProgress(LibraryActivity.this, f);
+                    Meta.refresh(f);
+                    Meta.flush();
+                }
+                final BookDetails p = readDetails(f);   // makes the cover again before the page asks for it
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing()) return;
+                        if (d.isShowing()) fillDetails(info, p);
+                        Ui.toast(LibraryActivity.this, cover ? "已重置封面缓存" : "已重置缓存", false);
+                        show();
+                    }
+                });
+            }
+        }).start();
     }
 
     private EditText field(LinearLayout col, String label, String value, boolean number) {
@@ -748,7 +929,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     }
 
     /** Edits the properties of a book by hand: title, author, series, place in the series and tags (long press, then Edit). */
-    private void editProps(final File f) {
+    private void editProps(final File f, final boolean recent) {
         Meta m = Meta.peek(f);
         String t = m != null ? m.title : "", a = m != null ? m.author : "", s = m != null ? m.series : "";
         String ix = m == null || m.index < 0 ? "" : m.index == (int) m.index ? String.valueOf((int) m.index) : String.valueOf(m.index);
@@ -765,7 +946,9 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         android.widget.ScrollView sv = new Ui.LockScroll(this);
         sv.addView(col);
         Ui.Builder d = new Ui.Builder(this);
-        d.setTitle("编辑属性").setView(sv).setNegativeButton("取消", null);
+        d.setTitle("编辑属性").setView(sv).setNegativeButton("取消", new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface dlg, int w) { details(f, recent); }   // back to the panel
+        });
         d.setPositiveButton("保存", new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface dlg, int w) {
                 final String v1 = et.getText().toString(), v2 = ea.getText().toString(), v3 = es.getText().toString();
@@ -775,6 +958,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
                         Meta.edit(f, v1, v2, v3, v4, v5);
                         Meta.flush();
                         redraw();
+                        details(f, recent);
                     }
                 }).start();
             }
@@ -786,6 +970,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
                         Meta.reset(f);
                         Meta.flush();
                         redraw();
+                        details(f, recent);
                     }
                 }).start();
             }
@@ -797,10 +982,6 @@ public class LibraryActivity extends Activity implements Dock.Pages {
         runOnUiThread(new Runnable() {
             @Override public void run() { if (!isFinishing()) show(); }
         });
-    }
-
-    private void line(StringBuilder sb, String label, String value) {
-        sb.append(T.t(this, label)).append(": ").append(value).append('\n');
     }
 
     private String libTitle() {
@@ -948,6 +1129,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
     }
 
     private void showList(List<File> items) {
+        final boolean recent = recentMode;   // the flag changes with the next board drawn
         LinearLayout g = Frames.group(body, PAD);
         for (final File f : items) {
             View.OnClickListener l = new View.OnClickListener() {
@@ -955,7 +1137,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             };
             View r = f.isDirectory() ? Ui.nav(this, label(f), "", l) : Ui.row(this, label(f), listValue(f), l);
             r.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override public boolean onLongClick(View v) { return details(f); }
+                @Override public boolean onLongClick(View v) { return details(f, recent); }
             });
             Ui.add(g, r);
         }
@@ -1021,6 +1203,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
 
     /** A grid cell: the cover (or the kind, folder or format, in a frame) and the name under it. */
     private View cell(final File f, final int cw, final int ch) {
+        final boolean recent = recentMode;
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1041,7 +1224,7 @@ public class LibraryActivity extends Activity implements Dock.Pages {
             @Override public void onClick(View v) { open(f); }
         });
         c.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View v) { return details(f); }
+            @Override public boolean onLongClick(View v) { return details(f, recent); }
         });
         return c;
     }
