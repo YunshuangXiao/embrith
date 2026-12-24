@@ -21,9 +21,11 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.embrith.language.T;
+import com.embrith.library.BarsView;
 import com.embrith.library.FolderPickActivity;
 import com.embrith.library.LibTools;
 import com.embrith.library.Screens;
@@ -39,21 +41,21 @@ import java.util.Map;
 
 /**
  * "设置"菜单. 首页(tab = -1, 底部栏的"设置"打开它): 状态栏首行(设备名, 日期时间, 电量), 设置主页自定义区域(组件, 见 Slots, 在 个性化 > 设置组件 里选择),
- * 然后是并列的一级入口卡片(电源 网络 显示 个性化 书库 系统), 底部是和桌面相同的底部栏. 下拉手势打开的是下拉面板(tab = -2): 状态栏首行, 控制区(ControlPanel: 方框, 亮度和色温, 自定义按钮), 底部整条 ^ 关闭. 
+ * 然后是并列的一级入口卡片(网络 显示 个性化 书库 电源 系统), 底部是和桌面相同的底部栏. 下拉手势打开的是下拉面板(tab = -2): 状态栏首行, 控制区(ControlPanel: 方框, 亮度和色温, 自定义按钮), 底部整条 ^ 关闭. 
  * 点入口进入该项的二级页(同一个 Activity, 带 tab 参数), 按分组各套一个圆角框, 分组标题栏右侧的信息标识点击后弹出说明窗口. 
  * 开关项用开关按钮, 只改该行; 多选一项进入三级页 ChoiceActivity. 
  */
 public class MenuActivity extends Activity {
-    private static final String[] TABS = { "电源", "网络", "显示", "个性化", "书库", "系统" };
-    private static final int[] TAB_ICONS = { Icons.BATTERY, Icons.WIFI, Icons.MONITOR, Icons.PALETTE, Icons.LIBRARY, Icons.SETTINGS };
+    private static final String[] TABS = { "网络", "显示", "个性化", "书库", "电源", "系统" };
+    private static final int[] TAB_ICONS = { Icons.WIFI, Icons.MONITOR, Icons.PALETTE, Icons.LIBRARY, Icons.BATTERY, Icons.SETTINGS };
     // 入口卡片的子项名: 取各页现有的分组标题
     private static final String[][] TAB_SUBS = {
-        { "电源状态", "休眠", "系统操作" },
-        { "无线连接", "网络服务", "Embrith共享", "多设备同步" },
-        { "显示布局", "字体", "屏幕效果", "屏幕刷新" },
-        { "外观", "下拉面板", "组件设置", "桌面应用" },
-        { "书库位置", "最近阅读", "阅读目标", "排序" },
-        { "设备信息", "地区与语言", "应用管理", "系统维护", "高级与兼容性" } };
+        { "Wi-Fi", "蓝牙", "地址与远程", "Embrith 共享", "多设备同步" },
+        { "亮度与夜间", "文字与大小", "画面增强", "屏幕刷新", "翻页动画" },
+        { "壁纸", "桌面", "底部栏", "页边距", "手势与悬浮按钮", "下拉面板" },
+        { "书库", "页面布局", "名称与封面", "排序与分组", "最近阅读与目标", "维护" },
+        { "电量", "电池用量", "休眠", "重启与退出" },
+        { "关于本机", "在线更新", "本地更新", "语言与地区", "应用", "存储与维护", "高级与兼容性" } };
 
     // 显示: 刷新(ctl/conf, kdispd)
     private static final String[] FLASH = { "1", "3", "6", "10", "0" };
@@ -109,7 +111,7 @@ public class MenuActivity extends Activity {
     private Ui.Row battRow, sshRow, ipRow, nameRow, memRow, animRow, verRow, pwRow, portRow, idleRow;
     private ScrollView scroller;
     private android.widget.TextView contrastValue;
-    private Ui.SwitchRow wifiRow, btRow, pskRow, devRow, shareRow;
+    private Ui.SwitchRow wifiRow, btRow, pskRow, shareRow;
     private String lang;
     private int margin;
 
@@ -152,7 +154,7 @@ public class MenuActivity extends Activity {
         homeRoot = root;
         root.setOrientation(LinearLayout.VERTICAL);
         applyWall();
-        root.addView(TopBar.build(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 68)));   // the bar of the desktop
+        root.addView(TopBar.build(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));   // the bar of the desktop
 
         homeBox = buildHomeBox(this);   // the entries and the widget area; the desktop shows the same box as its settings page
         root.addView(homeBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -238,13 +240,13 @@ public class MenuActivity extends Activity {
         if (tab < 0) { update(); return; }
         list.removeAllViews();
         battRow = sshRow = ipRow = nameRow = memRow = verRow = pwRow = portRow = idleRow = null;
-        wifiRow = btRow = pskRow = devRow = shareRow = null;
+        wifiRow = btRow = pskRow = shareRow = null;
         switch (tab) {
-            case 0: power(); break;
-            case 1: network(); break;
-            case 2: display(); break;
-            case 3: personal(); break;
-            case 4: library(); break;
+            case 0: network(); break;
+            case 1: display(); break;
+            case 2: personal(); break;
+            case 3: library(); break;
+            case 4: power(); break;
             default: system(); break;
         }
         update();
@@ -312,18 +314,35 @@ public class MenuActivity extends Activity {
 
     // ------------------------------------------------------------------ 电源
     private void power() {
-        LinearLayout g = section("电源状态");
+        LinearLayout g = section("电量",
+            "电量\t当前电量百分比和充电状态.");
         battRow = Ui.row(this, "电量", "", null);
         Ui.add(g, battRow);
 
-        g = section("休眠", "休眠与唤醒\t休眠同 Kindle:按电源键或合上磁吸保护套即休眠,显示锁屏图片并暂停安卓,再按电源键或打开保护套唤醒.睡眠定时器在本页设置.");
+        g = section("电池用量", "每日用量是当天电量下降之和, 不含充电.");
+        LinearLayout sum = new LinearLayout(this);
+        sum.setOrientation(LinearLayout.VERTICAL);
+        sum.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 2));
+        TextView avg = Ui.text(this, "", 16, false);
+        avg.setPadding(0, 0, 0, Ui.dp(this, 8));
+        sum.addView(avg);
+        BarsView week = new BarsView(this, 80);
+        sum.addView(week, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        sum.setOnClickListener(open(BatteryActivity.class));
+        Ui.add(g, sum);
+        Ui.add(g, Ui.nav(this, "查看所有电池用量", "", open(BatteryActivity.class)));
+        BatteryActivity.fillSummary(this, avg, week);
+
+        g = section("休眠", "休眠与唤醒\t休眠同 Kindle:按电源键或合上磁吸保护套即休眠,显示锁屏图片并暂停安卓,再按电源键或打开保护套唤醒.睡眠定时器在本页设置.",
+            "睡眠定时器\t这么久没有触摸就自动休眠, 效果同按电源键.",
+            "立即休眠\t现在就休眠.");
+        Ui.add(g, choiceRow("睡眠定时器", SLEEP, SLEEP_TEXT, null, "ctl", "SLEEP_MIN", "10",
+            "没有触摸就自动休眠(同按电源键)的时限", Ctl.get("SLEEP_MIN", "10")));
         Ui.add(g, Ui.row(this, "立即休眠", "", new View.OnClickListener() {
             @Override public void onClick(View v) { Ctl.request("sleep"); }
         }));
-        Ui.add(g, choiceRow("睡眠定时器", SLEEP, SLEEP_TEXT, null, "ctl", "SLEEP_MIN", "10",
-            "没有触摸就自动休眠(同按电源键)的时限", Ctl.get("SLEEP_MIN", "10")));
 
-        g = section("系统操作", "重启 Embrith\t重启只重启安卓容器, 不会回到 Kindle, 约一分钟后回到桌面.",
+        g = section("重启与退出", "重启 Embrith\t重启只重启安卓容器, 不会回到 Kindle, 约一分钟后回到桌面.",
             "退出 Embrith\t退出后回到 Kindle 原来的界面. 任何时候单指按住屏幕左上角 3 秒会弹出菜单: 重启 Embrith, 退出 Embrith, 重启 Kindle.");
         Ui.add(g, Ui.row(this, "重启 Embrith", "", new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -338,7 +357,6 @@ public class MenuActivity extends Activity {
                     .setNegativeButton("取消", null).show();
             }
         }));
-        Ui.add(g, Ui.nav(this, "重启并更新", "", open(UpdateActivity.class)));
         Ui.add(g, Ui.row(this, "退出 Embrith", "回到 Kindle", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new Ui.Builder(MenuActivity.this).setTitle("退出 Embrith")
@@ -356,8 +374,8 @@ public class MenuActivity extends Activity {
 
     // ------------------------------------------------------------------ 网络
     private void network() {
-        LinearLayout g = section("无线连接",
-            "Wi-Fi 和蓝牙\tWi-Fi 和蓝牙属于 Kindle. 这里可以开关, 也可以在已保存的网络和已配对的蓝牙设备之间切换; 新蓝牙设备请先用 Kindle 自己的设置配对一次.",
+        LinearLayout g = section("Wi-Fi",
+            "Wi-Fi\tWi-Fi 属于 Kindle. 这里可以开关, 也可以在已保存的网络之间切换.",
             "允许输入 Wi-Fi 密码\t默认只能连接 Kindle 里已经保存的 Wi-Fi 网络. 打开后, 在网络页的选择 Wi-Fi 网络里可以直接输入新网络的密码并加入. "
             + "注意: 密码会以明文写入控制目录的一个临时文件(仅文件所有者可读, Kindle 侧读取后立即删除), 再交给 Kindle 的 wifid 保存; "
             + "Kindle 保存的网络信息里同样含明文密码, 发送日志或截图前请先去掉. 关闭后只能连接已保存的网络, 已保存的网络不受影响. 打开时会先弹出安全说明, 确认后才生效.");
@@ -371,29 +389,34 @@ public class MenuActivity extends Activity {
         Ui.add(g, Ui.nav(this, "选择 Wi-Fi 网络", "", new android.view.View.OnClickListener() {
             @Override public void onClick(android.view.View v) { NetPickActivity.open(MenuActivity.this, "wifi"); }
         }));
-        Ui.add(g, btRow);
-        Ui.add(g, Ui.nav(this, "选择蓝牙设备", "", new android.view.View.OnClickListener() {
-            @Override public void onClick(android.view.View v) { NetPickActivity.open(MenuActivity.this, "bt"); }
-        }));
         pskRow = Ui.switchRow(this, "允许输入 Wi-Fi 密码", "1".equals(Ctl.get("WIFI_PSK_INPUT", "0")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { if (on) askPskRisk(); else Ctl.set("WIFI_PSK_INPUT", "0"); }
         });
         Ui.add(g, pskRow);
 
-        g = section("网络服务", "SSH 远程登录\tSSH 端口 2222,用户 root,可以用密钥文件,密码或免密登录.",
+        g = section("蓝牙", "蓝牙\t蓝牙属于 Kindle. 这里可以开关, 也可以在已配对的蓝牙设备之间切换; 新蓝牙设备请先用 Kindle 自己的设置配对一次.");
+        Ui.add(g, btRow);
+        Ui.add(g, Ui.nav(this, "选择蓝牙设备", "", new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) { NetPickActivity.open(MenuActivity.this, "bt"); }
+        }));
+
+        g = section("地址与远程", "SSH 远程登录\tSSH 端口 2222,用户 root,可以用密钥文件,密码或免密登录.",
             "来源优先级\tEmbrith 内置 dropbear → KOReader → Kindle 自带; 自定义密码和免密只对内置 dropbear 有效.",
-            "主机密钥已变化\t电脑提示主机密钥已变化(REMOTE HOST IDENTIFICATION HAS CHANGED)时,在电脑上执行 ssh-keygen -R \"[IP]:2222\".");
-        sshRow = Ui.nav(this, "SSH 远程登录", "", open(SshActivity.class));
-        Ui.add(g, sshRow);
-        Ui.add(g, Ui.nav(this, "本机网络", ethState(), open(NetworkActivity.class)));   // 安卓容器的 eth0 (由 Kindle 的 Wi-Fi 转发), 页内有 DNS 设置
+            "主机密钥已变化\t电脑提示主机密钥已变化(REMOTE HOST IDENTIFICATION HAS CHANGED)时,在电脑上执行 ssh-keygen -R \"[IP]:2222\".",
+            "Kindle 的 IP 地址\t电脑连接 Kindle (SSH, 局域网) 时用这个地址.",
+            "本机网络\t安卓容器的网卡状态, 页内可以设置 DNS.");
         ipRow = Ui.row(this, "Kindle 的 IP 地址", "", null);
         Ui.add(g, ipRow);
+        Ui.add(g, Ui.nav(this, "本机网络", ethState(), open(NetworkActivity.class)));   // 安卓容器的 eth0 (由 Kindle 的 Wi-Fi 转发), 页内有 DNS 设置
+        sshRow = Ui.nav(this, "SSH 远程登录", "", open(SshActivity.class));
+        Ui.add(g, sshRow);
 
         g = section("Embrith 共享", "局域网文件共享\t手机或电脑连同一个 Wi-Fi, 扫描二维码就能在浏览器里上传, 下载和管理 Kindle 存储里的文件 (system 文件夹除外). 地址里的随机码就是口令, 不要发给别人. 传输没有加密, 只在可信的网络里使用. 一段时间没有访问, 休眠或退出 Embrith 时会自动关闭.");
         shareRow = Ui.switchRow(this, "局域网文件共享", "1".equals(Ctl.status().get("SHARE")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Ctl.put("share_set", on ? "1" : "0"); later(); }
         });
         Ui.add(g, shareRow);
+        Ui.add(g, Ui.nav(this, "扫码访问", "", open(ShareActivity.class)));
         pwRow = Ui.nav(this, "口令", "1".equals(Ctl.status().get("SHARE_PW")) ? "自定义" : "随机", new View.OnClickListener() {
             @Override public void onClick(View v) { editSharePw(); }
         });
@@ -406,9 +429,9 @@ public class MenuActivity extends Activity {
             @Override public void onClick(View v) { editShareIdle(); }
         });
         Ui.add(g, idleRow);
-        Ui.add(g, Ui.nav(this, "扫码访问", "", open(ShareActivity.class)));
 
-        g = section("多设备同步", "组网\t同一个 Wi-Fi 里的 Embrith 设备用 6 位配对码组网.");
+        g = section("多设备同步", "组网\t同一个 Wi-Fi 里的 Embrith 设备用 6 位配对码组网.",
+            "同步\t配对后在组网设备页点同步, 合并阅读位置, 书签, 阅读时长和书籍属性, 不传书.");
         Ui.add(g, Ui.nav(this, "组网设备", "", open(SyncActivity.class)));
     }
 
@@ -447,32 +470,16 @@ public class MenuActivity extends Activity {
 
     // ------------------------------------------------------------------ 个性化
     private void personal() {
-        LinearLayout g = section("外观");
+        LinearLayout g = section("壁纸",
+            "壁纸与锁屏图片\t选择桌面壁纸和锁屏图片, 可以用单张图片或整个文件夹随机切换, 并调节褪色.");
         Ui.add(g, Ui.nav(this, "壁纸与锁屏图片", "", open(WallpaperActivity.class)));
-        Ui.add(g, Ui.nav(this, "手势", "", open(GestureActivity.class)));
-        Ui.add(g, Ui.nav(this, "悬浮按钮位置", "恢复默认", new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                FloatPos.reset(MenuActivity.this);
-                Ui.toast(MenuActivity.this, "悬浮按钮已恢复默认位置", false);
-            }
-        }));
 
-        g = section("下拉面板", "控制区\t下拉面板上方的控制区: 左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 中间是亮度和色温条; 最右边两个圆形按钮可以自定义.");
-        for (int k = 0; k < HB_DEF.length; k++) Ui.add(g, sbRow("hb" + (k + 1), "自定义按钮 " + (k + 1), HB_DEF[k]));
-
-        g = section("组件设置", "组件设置\t设置组件是设置首页上方的自定义区域, 桌面组件是桌面上方的自定义区域, 宽度都同页面框. 在组件页里按尺寸选择各放几个(受剩余空间限制), 设置每个组件的类型, 排列顺序, 并预览整个区域; 所有边缘按格对齐, 没有被组件覆盖的格子保持空白. 桌面组件最高占满除一行应用外的全部高度, 其余留给应用区. 回到设置首页或桌面后在组件上长按可以设置内容(图片, 文字, 时钟样式和时区, 按钮动作, 屏幕时间的应用). 屏幕时间需要给桌面授予使用情况访问权限.");
-        Ui.add(g, Ui.nav(this, "设置组件", "", open(SlotOrderActivity.class, "sh")));
-        Ui.add(g, Ui.nav(this, "桌面组件", "", open(SlotOrderActivity.class, "dh")));
-
-        g = section("桌面应用", "每行显示\t桌面上每行放几个应用图标, 可选 4, 5, 6 个. 图标之间的间距自动调整.");
+        g = section("桌面", "每行显示\t桌面上每行放几个应用图标, 可选 4, 5, 6 个. 图标之间的间距自动调整.",
+            "组件设置\t设置组件是设置首页上方的自定义区域, 桌面组件是桌面上方的自定义区域, 宽度都同页面框. 在组件页里按尺寸选择各放几个(受剩余空间限制), 设置每个组件的类型, 排列顺序, 并预览整个区域; 所有边缘按格对齐, 没有被组件覆盖的格子保持空白. 桌面组件最高占满除一行应用外的全部高度, 其余留给应用区. 回到设置首页或桌面后在组件上长按可以设置内容(图片, 文字, 时钟样式和时区, 按钮动作, 屏幕时间的应用). 屏幕时间需要给桌面授予使用情况访问权限.");
         Ui.add(g, choiceRow("每行显示", new String[] { "4", "5", "6" }, new String[] { "4 个(默认)", "5 个", "6 个" }, null, "pref", "home_cols", "4",
             "桌面每行放几个应用图标", Prefs.getStr(this, "home_cols", "4")));
-
-        g = section("系统页边距", "页边距\t所有页面的框到屏幕左右和底部边缘的距离, 设置后各页面自动重新排版. 默认 22 dp.",
-            "顶栏边距\t屏幕上沿到顶栏标题的距离. 默认 16 dp.", "底栏边距\t屏幕下沿到底栏图标文字下方小黑点的距离. 默认 8 dp.");
-        Ui.add(g, choiceRow("系统页边距", MARGIN, MARGIN_TEXT, null, "pref", Frames.KEY, String.valueOf(Frames.EDGE), null, String.valueOf(Frames.edgeDp(this))));
-        Ui.add(g, choiceRow("顶栏边距", BAR_MARGIN, BAR_TOP_TEXT, null, "pref", Frames.TOP_KEY, String.valueOf(Frames.BAR_TOP), null, String.valueOf(Frames.barTopDp(this))));
-        Ui.add(g, choiceRow("底栏边距", BAR_MARGIN, BAR_BOTTOM_TEXT, null, "pref", Frames.BOTTOM_KEY, String.valueOf(Frames.BAR_BOTTOM), null, String.valueOf(Frames.barBottomDp(this))));
+        Ui.add(g, Ui.nav(this, "桌面组件", "", open(SlotOrderActivity.class, "dh")));
+        Ui.add(g, Ui.nav(this, "设置组件", "", open(SlotOrderActivity.class, "sh")));
 
         g = section("底部栏", "底部栏页面\t勾选的页面显示在底部栏, 按勾选先后从左往右排列, 方框里的数字是位置; 在这些页面之间左右滑动切换, 两端相连. 至少保留一项.");
         final Ui.CheckRow[] drows = new Ui.CheckRow[Dock.IDS.length];
@@ -499,6 +506,23 @@ public class MenuActivity extends Activity {
             Ui.add(g, drows[i]);
         }
         dindex.run();
+
+        g = section("页边距", "页边距\t所有页面的框到屏幕左右边缘的距离, 设置后各页面自动重新排版. 默认 22 dp.",
+            "上下栏边距\t屏幕上沿到顶栏标题, 屏幕下沿到底栏小黑点的距离; 两个栏到页面框的距离相同并跟着变化. 默认 8 dp.");
+        Ui.add(g, choiceRow("系统页边距", MARGIN, MARGIN_TEXT, null, "pref", Frames.KEY, String.valueOf(Frames.EDGE), null, String.valueOf(Frames.edgeDp(this))));
+        Ui.add(g, choiceRow("上下栏边距", BAR_MARGIN, BAR_TEXT, null, "pref", Frames.BAR_KEY, String.valueOf(Frames.BAR), null, String.valueOf(Frames.barDp(this))));
+
+        g = section("手势与悬浮按钮", "手势\t单指和双指的点按, 滑动手势可以自定义.", "悬浮按钮位置\t把拖动过的悬浮按钮放回默认位置.");
+        Ui.add(g, Ui.nav(this, "手势", "", open(GestureActivity.class)));
+        Ui.add(g, Ui.nav(this, "悬浮按钮位置", "恢复默认", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                FloatPos.reset(MenuActivity.this);
+                Ui.toast(MenuActivity.this, "悬浮按钮已恢复默认位置", false);
+            }
+        }));
+
+        g = section("下拉面板", "控制区\t下拉面板上方的控制区: 左边方框固定为飞行模式,Wi-Fi,蓝牙,反色; 中间是亮度和色温条; 最右边两个圆形按钮可以自定义.");
+        for (int k = 0; k < HB_DEF.length; k++) Ui.add(g, sbRow("hb" + (k + 1), Ui.t(this, "自定义按钮") + " " + (k + 1), HB_DEF[k]));
     }
 
     // ------------------------------------------------------------------ 书库
@@ -521,61 +545,68 @@ public class MenuActivity extends Activity {
         "大小(大的在前)", "类型", "最近阅读(没读过的在后)" };
 
     private void library() {
-        LinearLayout g = section("书库位置", "书库文件夹\t选择放书的文件夹, 书库首页只显示它们.");
+        LinearLayout g = section("书库", "书库文件夹\t选择放书的文件夹, 书库首页只显示它们.",
+            "打开前询问\t点书后先弹框确认, 防止在墨水屏上误触.",
+            "章节正则\t自己写一个正则式, 书里的每一行(去掉行首行尾的空白)只要能匹配上就算章节标题; 对不上或少于两章时用自动检测. 改了以后重新打开书生效, 阅读位置可能偏移.",
+            "例子\t^\\s*第[0-9一二三四五六七八九十零〇百千两]+[章回节卷集部篇].{0,30}$");
         Ui.add(g, Ui.nav(this, "选择文件夹", FolderPickActivity.chosen() + Ui.t(this, " 个文件夹"), new View.OnClickListener() {
             @Override public void onClick(View v) { FolderPickActivity.open(MenuActivity.this); }
         }));
         Ui.add(g, Ui.switchRow(this, "打开前询问", "1".equals(Prefs.getStr(this, "lib_ask", "0")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_ask", on ? "1" : "0"); }
         }));
-
-        g = section("最近阅读");
-        Ui.add(g, choiceRow("最近阅读显示", new String[] { "1", "2" }, new String[] { "一行封面(默认)", "两行封面" }, null, "pref", "recent_rows", "1",
-            "书库的阅读页里, 最近阅读显示几行封面; 每行本数同 \"每行显示\"", Prefs.getStr(this, "recent_rows", "1")));
-
-        g = section("阅读目标", "日目标\t阅读记录的概览和打卡按这个目标计算, 屏幕时间也算阅读时间.");
-        Ui.add(g, choiceRow("日目标", new String[] { "0", "15", "30", "45", "60", "90", "120", "180" },
-            new String[] { "不设目标", "15 分钟", "30 分钟", "45 分钟", "1 小时", "1.5 小时", "2 小时", "3 小时" }, null, "pref", "goal_day",
-            Screens.goalDef(), null, Prefs.getStr(this, "goal_day", Screens.goalDef())));
-
-        g = section("页面布局", "网格模式\t只影响网格模式. 封面始终是 3:4, 设置每行显示和每屏行数后, 间距自动调整. 文件夹的封面显示文件夹名.",
-            "最近页显示所在文件夹\t只影响列表模式.",
-            "打开前询问\t点书后先弹框确认, 防止在墨水屏上误触.");
-        Ui.add(g, choiceRow("列表或网格", new String[] { "list", "grid" }, new String[] { "列表(默认)", "网格" }, null, "pref", "lib_view", "list",
-            "书库和最近阅读用列表还是网格显示", Prefs.getStr(this, "lib_view", "list")));
-        Ui.add(g, choiceRow("每行显示", LCOLS, LCOLS_TEXT, LCOLS_SHORT, "pref", "lib_cols", "3", "网格模式每行放几本书", Prefs.getStr(this, "lib_cols", "3")));
-        Ui.add(g, choiceRow("每屏行数", LROWS, LROWS_TEXT, LROWS_SHORT, "pref", "lib_rows", "0", "网格模式一屏放几行; 自动时封面按 3:4, 超过一屏上下滑动", Prefs.getStr(this, "lib_rows", "0")));
-        Ui.add(g, choiceRow("无封面时显示", LNOCOVER, LNOCOVER_TEXT, null, "pref", "lib_nocover", "ext", "网格模式里没有封面图片的书显示什么", Prefs.getStr(this, "lib_nocover", "ext")));
-        Ui.add(g, Ui.switchRow(this, "封面角标", !"off".equals(Prefs.getStr(this, "lib_badge", "on")), new Ui.OnToggle() {
-            @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_badge", on ? "on" : "off"); }
-        }));
-        Ui.add(g, choiceRow("书的名称", LLABEL, LLABEL_TEXT, null, "pref", "lib_label", "file", "书在列表和网格里显示什么名称; 书名和作者来自书里的信息, 第一次显示时会在后台读取, 没有的显示文件名", Prefs.getStr(this, "lib_label", "file")));
-        Ui.add(g, Ui.switchRow(this, "显示名称", !"0".equals(Prefs.getStr(this, "lib_name", "1")), new Ui.OnToggle() {
-            @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_name", on ? "1" : "0"); }
-        }));
-        Ui.add(g, choiceRow("列表里书名后显示", LINFO, LINFO_TEXT, null, "pref", "lib_info", "full", "列表模式下每本书右侧的小字", Prefs.getStr(this, "lib_info", "full")));
-        Ui.add(g, Ui.switchRow(this, "最近页显示所在文件夹", "1".equals(Prefs.getStr(this, "lib_parent", "0")), new Ui.OnToggle() {
-            @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_parent", on ? "1" : "0"); }
-        }));
-
-        g = section("TXT 章节", "章节正则\t自己写一个正则式, 书里的每一行(去掉行首行尾的空白)只要能匹配上就算章节标题; 对不上或少于两章时用自动检测. 改了以后重新打开书生效, 阅读位置可能偏移.\n\n"
-            + "例子\t^\\s*第[0-9一二三四五六七八九十零〇百千两]+[章回节卷集部篇].{0,30}$");
         txtRow = Ui.nav(this, "章节正则", txtRegexShown(), new View.OnClickListener() {
             @Override public void onClick(View v) { editTxtRegex(); }
         });
         Ui.add(g, txtRow);
 
-        g = section("排序");
+        g = section("页面布局",
+            "列表或网格\t书库和最近阅读用列表还是封面网格显示.", "网格模式\t只影响网格模式. 封面始终是 3:4, 设置每行显示和每屏行数后, 间距自动调整. 文件夹的封面显示文件夹名.",
+            "整行显示\t封面网格只显示完整的行, 翻页一次翻一屏. 阅读页的封面和这里一样大, 最近阅读放几行由屏幕高度决定.");
+        Ui.add(g, choiceRow("列表或网格", new String[] { "list", "grid" }, new String[] { "列表(默认)", "网格" }, null, "pref", "lib_view", "list",
+            "书库和最近阅读用列表还是网格显示", Prefs.getStr(this, "lib_view", "list")));
+        Ui.add(g, choiceRow("每行显示", LCOLS, LCOLS_TEXT, LCOLS_SHORT, "pref", "lib_cols", "3", "网格模式每行放几本书", Prefs.getStr(this, "lib_cols", "3")));
+        Ui.add(g, choiceRow("每屏行数", LROWS, LROWS_TEXT, LROWS_SHORT, "pref", "lib_rows", "0", "网格模式一屏放几行; 自动时封面按 3:4, 超过一屏上下滑动", Prefs.getStr(this, "lib_rows", "0")));
+
+        g = section("名称与封面", "显示名称\t网格模式里封面下方的名称可以关掉.", "列表里书名后显示\t只影响列表模式.",
+            "书的名称\t文件名, 书名或书名加作者; 书名和作者来自书里的信息, 没有时显示文件名.",
+            "封面角标\t封面右上角的斜角标: 没打开过的书标 new, 读过的书显示百分比.",
+            "无封面时显示\t网格里没有封面图片的书, 在封面框里显示什么.");
+        Ui.add(g, Ui.switchRow(this, "显示名称", !"0".equals(Prefs.getStr(this, "lib_name", "1")), new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_name", on ? "1" : "0"); }
+        }));
+        Ui.add(g, choiceRow("书的名称", LLABEL, LLABEL_TEXT, null, "pref", "lib_label", "file", "书在列表和网格里显示什么名称; 书名和作者来自书里的信息, 第一次显示时会在后台读取, 没有的显示文件名", Prefs.getStr(this, "lib_label", "file")));
+        Ui.add(g, choiceRow("列表里书名后显示", LINFO, LINFO_TEXT, null, "pref", "lib_info", "full", "列表模式下每本书右侧的小字", Prefs.getStr(this, "lib_info", "full")));
+        Ui.add(g, Ui.switchRow(this, "封面角标", !"off".equals(Prefs.getStr(this, "lib_badge", "on")), new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_badge", on ? "on" : "off"); }
+        }));
+        Ui.add(g, choiceRow("无封面时显示", LNOCOVER, LNOCOVER_TEXT, null, "pref", "lib_nocover", "ext", "网格模式里没有封面图片的书显示什么", Prefs.getStr(this, "lib_nocover", "ext")));
+
+        g = section("排序与分组",
+            "排序方式\t书库里书的排列顺序, 倒序把它反过来; 文件夹在前时文件夹总排在书的前面.",
+            "文件夹内分组\t把文件夹里的书按作者, 系列, 格式, 首字母或标签分成虚拟文件夹, 不移动文件.");
         Ui.add(g, choiceRow("排序方式", LSORT, LSORT_TEXT, null, "pref", "lib_sort", "name", null, Prefs.getStr(this, "lib_sort", "name")));
-        Ui.add(g, choiceRow("文件夹内分组", LGROUP, LGROUP_TEXT, null, "pref", "lib_group", "none", "把文件夹里的书按条件分成虚拟文件夹, 点进去才看到书. 作者, 系列, 标签来自书里的信息(系列只有 epub 有), 没有的归入未知作者, 无系列, 无标签", Prefs.getStr(this, "lib_group", "none")));
         Ui.add(g, Ui.switchRow(this, "倒序", "1".equals(Prefs.getStr(this, "lib_rev", "0")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_rev", on ? "1" : "0"); }
         }));
         Ui.add(g, Ui.switchRow(this, "文件夹在前", !"0".equals(Prefs.getStr(this, "lib_dirfirst", "1")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_dirfirst", on ? "1" : "0"); }
         }));
+        Ui.add(g, choiceRow("文件夹内分组", LGROUP, LGROUP_TEXT, null, "pref", "lib_group", "none", "把文件夹里的书按条件分成虚拟文件夹, 点进去才看到书. 作者, 系列, 标签来自书里的信息(系列只有 epub 有), 没有的归入未知作者, 无系列, 无标签", Prefs.getStr(this, "lib_group", "none")));
 
-        g = section("维护");
+        g = section("最近阅读与目标",
+            "最近页显示所在文件夹\t只影响列表模式.", "日目标\t阅读记录的概览和打卡按这个目标计算, 屏幕时间也算阅读时间.");
+        Ui.add(g, Ui.switchRow(this, "最近页显示所在文件夹", "1".equals(Prefs.getStr(this, "lib_parent", "0")), new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "lib_parent", on ? "1" : "0"); }
+        }));
+        Ui.add(g, choiceRow("日目标", new String[] { "0", "15", "30", "45", "60", "90", "120", "180" },
+            new String[] { "不设目标", "15 分钟", "30 分钟", "45 分钟", "1 小时", "1.5 小时", "2 小时", "3 小时" }, null, "pref", "goal_day",
+            Screens.goalDef(), null, Prefs.getStr(this, "goal_day", Screens.goalDef())));
+
+        g = section("维护",
+            "清空最近记录\t只清空最近阅读的列表, 阅读位置和书签不受影响.",
+            "修复封面缓存\t只让之前没有读到封面的书重试, 已生成的封面保留.",
+            "清除封面缓存\t删除全部封面缓存, 下次显示网格时重新生成.");
         Ui.add(g, Ui.row(this, "清空最近记录", "", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new Ui.Builder(MenuActivity.this).setTitle("清空最近记录")
@@ -589,25 +620,25 @@ public class MenuActivity extends Activity {
                     .setNegativeButton("取消", null).show();
             }
         }));
-        Ui.add(g, Ui.row(this, "清除封面缓存", "", new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                new Ui.Builder(MenuActivity.this).setTitle("清除封面缓存")
-                    .setMessage("下次显示网格时会重新生成封面, 第一次会慢一些.")
-                    .setPositiveButton("清除", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) {
-                            Ui.toast(MenuActivity.this, "已清除 " + LibTools.clearCovers(MenuActivity.this) + " 个文件", false);
-                        }
-                    })
-                    .setNegativeButton("取消", null).show();
-            }
-        }));
         Ui.add(g, Ui.row(this, "修复封面缓存", "", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new Ui.Builder(MenuActivity.this).setTitle("修复封面缓存")
                     .setMessage("只让之前没有读到封面的书重试, 已生成的封面保留.")
                     .setPositiveButton("修复", new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
-                            Ui.toast(MenuActivity.this, "已重置 " + LibTools.fixCovers(MenuActivity.this) + " 本书", false);
+                            Ui.toast(MenuActivity.this, String.format(Ui.t(MenuActivity.this, "已重置 %d 本书"), LibTools.fixCovers(MenuActivity.this)), false);
+                        }
+                    })
+                    .setNegativeButton("取消", null).show();
+            }
+        }));
+        Ui.add(g, Ui.row(this, "清除封面缓存", "", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                new Ui.Builder(MenuActivity.this).setTitle("清除封面缓存")
+                    .setMessage("下次显示网格时会重新生成封面, 第一次会慢一些.")
+                    .setPositiveButton("清除", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            Ui.toast(MenuActivity.this, String.format(Ui.t(MenuActivity.this, "已清除 %d 个文件"), LibTools.clearCovers(MenuActivity.this)), false);
                         }
                     })
                     .setNegativeButton("取消", null).show();
@@ -627,28 +658,28 @@ public class MenuActivity extends Activity {
     }
 
     private void display() {
-        LinearLayout g = section("显示布局", "显示大小\t显示大小同时缩放布局, 间隔和文字, 对所有应用生效, 切换后界面会重新排版一次. 字体大小在下面的\"字体\"里设置.");
+        LinearLayout g = section("亮度与夜间", "亮度与色温\t调节前光亮度和色温, 可以设置色温的定时启动.", "反色显示\t反色显示把整个屏幕黑白对调,适合夜间.");
+        Ui.add(g, Ui.nav(this, "亮度与色温", "", open(AmberScheduleActivity.class)));
+        Ui.add(g, Ui.switchRow(this, "反色显示", "1".equals(Ctl.get("INVERT", "0")), new Ui.OnToggle() {
+            @Override public void toggled(boolean on) { Ctl.set("INVERT", on ? "1" : "0"); }
+        }));
+
+        g = section("文字与大小", "显示大小\t显示大小同时缩放布局, 间隔和文字, 对所有应用生效, 切换后界面会重新排版一次.",
+            "字体文件\t把 ttf 或 otf 字体文件放进 Kindle 的 fonts 文件夹, 在这里选择. 系统字体重启 Embrith 后生效, 字体大小立即生效.");
         Ui.add(g, choiceRow("显示大小", DENSITY, DENSITY_TEXT, null, "preq", "display_size", "300",
             "所有界面的元素,间隔和字一起缩放", String.valueOf(getResources().getDisplayMetrics().densityDpi)));
-
-        g = section("字体", "字体文件\t把 ttf 或 otf 字体文件放进 Kindle 的 fonts 文件夹, 在这里选择. 系统字体重启 Embrith 后生效, 字体大小立即生效.");
-        Ui.add(g, fontFileRow());
         Ui.add(g, choiceRow("字体大小", FONT, FONT_TEXT, null, "preq", "font_scale", "1.0",
             "只改文字大小", fontScale()));
+        Ui.add(g, fontFileRow());
 
         int wn = WhiteBg.chosen(this).size();
-        g = section("屏幕效果",
-            "反色显示\t反色显示把整个屏幕黑白对调,适合夜间.",
+        g = section("画面增强",
             "对比度\tgamma 1.0 ~ 2.5:数字越大,文字越黑,浅灰越白.",
             "抖动\t灰度画面用 8×8 有序抖动,图片更细腻,文字不受影响.",
             "阅读背景过滤\t选中的应用(从桌面启动)里, 比阈值浅的背景一律显示为纯白, 文字和图片的深色部分不变, 让阅读页的灰色底色在墨水屏上更干净.",
             "过滤阈值\t灰度不小于这个数的颜色按纯白显示, 数字越小, 过滤的范围越大. "
             + "注意: 阈值太小时, 浅灰色的图片细节和浅色文字会一起被过滤成白色而看不见; 阈值对所有选中的应用共用, 没选中的应用不受影响. "
             + "建议先用默认值, 底色仍发灰就调小, 图片发白就调大.");
-        Ui.add(g, Ui.nav(this, "色温设置", "", open(AmberScheduleActivity.class)));
-        Ui.add(g, Ui.switchRow(this, "反色显示", "1".equals(Ctl.get("INVERT", "0")), new Ui.OnToggle() {
-            @Override public void toggled(boolean on) { Ctl.set("INVERT", on ? "1" : "0"); }
-        }));
         Ui.add(g, contrastRow());
         Ui.add(g, Ui.switchRow(this, "抖动", "1".equals(Ctl.get("DITHER", "1")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Ctl.set("DITHER", on ? "1" : "0"); }
@@ -664,8 +695,6 @@ public class MenuActivity extends Activity {
             + "有残影时双指轻点(默认手势)或状态栏\"刷新屏幕\"可以手动整屏刷新.",
             "整屏重绘\t打开(默认)后, 应用每次刷新都重画整个屏幕, 可以避免书籍封面等区域出现黑框; 关闭则只重画变化的部分, 更流畅更省电, 但黑框可能再次出现. "
             + "注意: 切换后需要重新打开应用才生效, 已经打开的应用请先退出; 打开时刷新稍慢, 耗电略多.");
-        int na = WhiteBg.noAnim(this).size();
-        Ui.add(g, Ui.nav(this, "翻页动画", na == 0 ? "全部开启" : na + Ui.t(this, " 个应用关闭"), open(AnimAppsActivity.class)));
         Ui.add(g, Ui.switchRow(this, "局部刷新", "0".equals(Ctl.get("FLASH_ONLY", "0")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Ctl.set("FLASH_ONLY", on ? "0" : "1"); }
         }));
@@ -674,6 +703,10 @@ public class MenuActivity extends Activity {
         Ui.add(g, Ui.switchRow(this, "整屏重绘", !"0".equals(Ctl.get("FULLDIRTY", "1")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { setFullDirty(on); }
         }));
+
+        g = section("翻页动画", "翻页动画\t按应用开关翻页动画, 页内还可以设置系统页面的翻页方式.", "翻页动画步长\t1 到 60, 数字越大越慢越细腻, 默认 12.");
+        int na = WhiteBg.noAnim(this).size();
+        Ui.add(g, Ui.nav(this, "翻页动画", na == 0 ? "全部开启" : na + Ui.t(this, " 个应用关闭"), open(AnimAppsActivity.class)));
         animRow = Ui.nav(this, "翻页动画步长", animSteps(), new View.OnClickListener() {
             @Override public void onClick(View v) { editAnimSteps(); }
         });
@@ -687,7 +720,8 @@ public class MenuActivity extends Activity {
             "彩色显示\t打开后按彩色显示, 关闭则显示为灰度.",
             "色彩方案\t选中后立即生效, 只在开启彩色显示时有效. 文字和灰度图不受方案影响.",
             "主题色\t开关的打开状态, 选中项的标记, 对话框的按钮和输入框的颜色; 只在开启彩色显示时生效.",
-            "书库主题色\t书库里封面角标, 日历, 柱状图, 进度环和进度条的颜色. 默认跟随上面的主题色, 也可以单独设置; 只在开启彩色显示时生效.");
+            "书库主题色\t书库里封面角标, 日历, 柱状图, 进度环和进度条的颜色. 默认跟随上面的主题色, 也可以单独设置; 只在开启彩色显示时生效.",
+            "日历颜色\t打卡日历和统计日历可以各自选颜色, 默认跟随书库主题色.");
         Ui.add(g, Ui.switchRow(this, "彩色显示", "1".equals(Ctl.get("COLOR", "0")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Ctl.set("COLOR", on ? "1" : "0"); }
         }));
@@ -803,8 +837,7 @@ public class MenuActivity extends Activity {
         "新德里", "达卡", "曼谷", "北京", "东京", "悉尼", "奥克兰" };
     private static final String[] MARGIN = { "16", "18", "20", "22", "24", "26", "28", "30", "32" };
     private static final String[] BAR_MARGIN = { "0", "2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24" };
-    private static final String[] BAR_TOP_TEXT = { "0 dp", "2 dp", "4 dp", "6 dp", "8 dp", "10 dp", "12 dp", "14 dp", "16 dp (默认)", "18 dp", "20 dp", "22 dp", "24 dp" };
-    private static final String[] BAR_BOTTOM_TEXT = { "0 dp", "2 dp", "4 dp", "6 dp", "8 dp (默认)", "10 dp", "12 dp", "14 dp", "16 dp", "18 dp", "20 dp", "22 dp", "24 dp" };
+    private static final String[] BAR_TEXT = { "0 dp", "2 dp", "4 dp", "6 dp", "8 dp (默认)", "10 dp", "12 dp", "14 dp", "16 dp", "18 dp", "20 dp", "22 dp", "24 dp" };
     private static final String[] MARGIN_TEXT = { "16 dp", "18 dp", "20 dp", "22 dp (默认)", "24 dp", "26 dp", "28 dp", "30 dp", "32 dp" };
     private static final String[] WHITE = { "240", "224", "208", "192" };
     private static final String[] WHITE_TEXT = {
@@ -851,23 +884,19 @@ public class MenuActivity extends Activity {
     }
 
     private void system() {
-        LinearLayout g = section("设备信息", "设备名称\t设备名称显示在下拉状态栏里.");
+        LinearLayout g = section("关于本机", "设备名称\t设备名称显示在下拉状态栏里.",
+            "版本与说明\tEmbrith 版本, 关于(系统版本, 内存, 许可证)和首次启动时的使用说明.");
         nameRow = Ui.nav(this, "设备名称", Prefs.deviceName(this), new View.OnClickListener() {
             @Override public void onClick(View v) { editName(); }
         });
         Ui.add(g, nameRow);
         verRow = Ui.row(this, "Embrith 版本", "", null);
         Ui.add(g, verRow);
-        Ui.add(g, Ui.nav(this, "检查更新", "", open(NetUpdateActivity.class)));
-        Ui.add(g, Ui.nav(this, "备份与恢复", "", open(BackupActivity.class)));
-        Ui.add(g, Ui.nav(this, "使用说明", "", new View.OnClickListener() {
-            @Override public void onClick(View v) { GuideActivity.open(MenuActivity.this, true); }
-        }));
         Ui.add(g, Ui.nav(this, "关于 Embrith", "", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new Ui.Builder(MenuActivity.this)
                     .setTitle("关于 Embrith")
-                    .setMessage(Ui.t(MenuActivity.this, "设备名称: ") + Prefs.deviceName(MenuActivity.this) + "\nAndroid 版本: " + Build.VERSION.RELEASE
+                    .setMessage(Ui.t(MenuActivity.this, "设备名称: ") + Prefs.deviceName(MenuActivity.this) + Ui.t(MenuActivity.this, "\nAndroid 版本: ") + Build.VERSION.RELEASE
                         + Ui.t(MenuActivity.this, "\n内核版本: ") + System.getProperty("os.version") + "\nRAM: " + memory()
                         + Ui.t(MenuActivity.this, "\n版权: ") + "Copyright (C) 2026 Embrith Contributors"
                         + Ui.t(MenuActivity.this, "\n许可证: ") + "GPL-3.0-or-later")
@@ -875,28 +904,43 @@ public class MenuActivity extends Activity {
                     .show();
             }
         }));
+        Ui.add(g, Ui.nav(this, "使用说明", "", new View.OnClickListener() {
+            @Override public void onClick(View v) { GuideActivity.open(MenuActivity.this, true); }
+        }));
 
-        g = section("地区与语言");
+        g = section("在线更新", "GitHub 更新\t从 GitHub 的最新发布(release)更新 Embrith, 和重启并更新里的本地手动更新互不影响.");
+        Ui.add(g, Ui.nav(this, "检查更新", "", open(NetUpdateActivity.class)));
+
+        g = section("本地更新", "重启并更新\t安装 Kindle 上 embrith 文件夹 src 里的更新包, 可选校验更新或强制更新, 两种都会重启 Embrith.");
+        Ui.add(g, Ui.nav(this, "重启并更新", "", open(UpdateActivity.class)));
+
+        g = section("语言与地区",
+            "语言\t界面语言: 中文, English, 或 embrith/language 里的 po 文件.",
+            "时区与时间格式\t时区决定状态栏和阅读记录的时间; 24 小时制关闭后按上午和下午显示.");
+        langRow = Ui.nav(this, "语言", langShown(), new View.OnClickListener() {
+            @Override public void onClick(View v) { pickLang(); }
+        });
+        Ui.add(g, langRow);
         String tz = java.util.TimeZone.getDefault().getID();
         Ui.add(g, choiceRow("时区", TZ, tzText(), TZ_CITY, "tz", "timezone", tz, null, Prefs.getStr(this, "timezone", tz)));
         Ui.add(g, Ui.switchRow(this, "24 小时制", Prefs.clock24(this), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "clock24", on ? "1" : "0"); }
         }));
-        langRow = Ui.nav(this, "语言", langShown(), new View.OnClickListener() {
-            @Override public void onClick(View v) { pickLang(); }
-        });
-        Ui.add(g, langRow);
 
-        g = section("应用管理", "安装应用\tapk 用 USB 拷到 Kindle 存储的任意位置,在这里选中后由 Kindle 侧静默安装,一般要一两分钟.");
-        Ui.add(g, Ui.nav(this, "安装应用", "从 Kindle 选择 apk", open(PickApkActivity.class)));
+        g = section("应用", "安装应用\tapk 用 USB 拷到 Kindle 存储的任意位置,在这里选中后由 Kindle 侧静默安装,一般要一两分钟.",
+            "应用管理\t查看和卸载自己安装的应用.");
         Ui.add(g, Ui.nav(this, "应用管理", "", open(AppsActivity.class)));
+        Ui.add(g, Ui.nav(this, "安装应用", "从 Kindle 选择 apk", open(PickApkActivity.class)));
 
-        g = section("系统维护", "生成日志\t平时不往 Kindle 存储持续写日志. 点这里生成最近 5 分钟的完整日志, 保存在 Kindle 的 logs/report/ 目录, 可以在里面查看和删除.");
+        g = section("存储与维护",
+            "内存管理\t结束后台的第三方应用并断开闲置的 SSH 会话, 释放内存.",
+            "备份与恢复\t把设置, 阅读记录等打包到 embrith/backup, 换设备或重装后导入.", "生成日志\t平时不往 Kindle 存储持续写日志. 点这里生成最近 5 分钟的完整日志, 保存在 Kindle 的 logs/report/ 目录, 可以在里面查看和删除.");
         memRow = Ui.row(this, "内存", memory(), null);
         Ui.add(g, memRow);
         Ui.add(g, Ui.nav(this, "内存管理", "释放后台应用", new View.OnClickListener() {
             @Override public void onClick(View v) { freeMemory(); }
         }));
+        Ui.add(g, Ui.nav(this, "备份与恢复", "", open(BackupActivity.class)));
         Ui.add(g, Ui.nav(this, "生成日志", "", open(LogsActivity.class)));
 
         g = section("高级与兼容性",
@@ -905,7 +949,7 @@ public class MenuActivity extends Activity {
             "共享文件夹\t把选中的 Kindle 文件夹以只读方式共享给安卓, 安卓里的路径是 /data/media/0/Kindle/ 加上它在 Kindle 上的位置. "
             + "改动在下次启动或重启 Embrith 后生效. 注意: 共享是只读的, 应用不能修改或删除里面的文件; 不能共享整个存储, 也不能共享 system 和 embrith 文件夹; "
             + "共享出去的文件夹, 有存储权限的安卓应用都能读取, 隐私文件请不要共享.",
-            "开发者模式\t" + DEV_NOTE);
+            "开发者选项\t给开发和调试用: 开发者模式, 日志写入, USB 连接检测和刷新参数. 普通使用请保持关闭.");
         Ui.add(g, Ui.switchRow(this, "新版 WebView", !"0".equals(Ctl.get("WEBVIEW", "1")), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { setWebview(on); }
         }));
@@ -918,32 +962,7 @@ public class MenuActivity extends Activity {
         Ui.add(g, Ui.switchRow(this, "显示隐藏文件(夹)", Prefs.showHidden(this), new Ui.OnToggle() {
             @Override public void toggled(boolean on) { Prefs.putStr(MenuActivity.this, "show_hidden", on ? "1" : "0"); }
         }));
-        devRow = Ui.switchRow(this, "开发者模式", "1".equals(Ctl.get("DEV_MODE", "0")), new Ui.OnToggle() {
-            @Override public void toggled(boolean on) { if (on) askDevRisk(); else Ctl.set("DEV_MODE", "0"); }
-        });
-        Ui.add(g, devRow);
-    }
-
-    private static final String DEV_NOTE = "给开发和调试用, 普通使用请保持关闭. 打开或关闭后, 下次启动 Embrith 时生效(可以用电源页的重启 Embrith).\n\n"
-        + "打开后权限的变化:\n"
-        + "1. 日志: 调试日志持续写入 Kindle 存储里 embrith 文件夹的 logs 目录(平时只放在内存里, 有大小上限). 重启后日志还在, 但会不断占用存储空间和闪存寿命, 不会自动清理, 需要自己删除. 日志里可能含有 Wi-Fi 名称, 应用包名等个人信息, 发给别人前请先检查. 另外还会保存每次停止时的内核日志, 应用列表, 以及启动失败时的现场.\n"
-        + "2. 安装: 启动时, Kindle 上 embrith 文件夹的 src 里有什么就覆盖安装什么: 不校验文件是否完整, 不比较版本号, 版本更低, 内容缺失或损坏的包也会被装上, 可能导致 Embrith 无法启动. 只覆盖放进 src 的文件, 没放的保持不变. 被替换的文件会保留 .old 副本, 本次安卓启动成功后才删除; 启动不成功, 下次运行时自动还原.\n"
-        + "3. 提示: 安装过程中的屏幕提示会多停留几秒, 方便查看.\n\n"
-        + "不受影响: 你的设置, 壁纸, 截图和应用数据不会被安装动作改动.\n"
-        + "关闭后恢复普通模式: 更新包必须完整, 校验通过, 并且版本号更高才会安装.";
-
-    private void askDevRisk() {
-        new Ui.Builder(this).setTitle("开发者模式")
-            .setMessage(DEV_NOTE)
-            .setPositiveButton("我了解, 开启", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) { Ctl.set("DEV_MODE", "1"); }
-            })
-            .setNegativeButton("取消", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) { if (devRow != null) devRow.setOn(false); }
-            })
-            .setOnCancelListener(new DialogInterface.OnCancelListener() {
-                @Override public void onCancel(DialogInterface d) { if (devRow != null) devRow.setOn(false); }
-            }).show();
+        Ui.add(g, Ui.nav(this, "开发者选项", "", open(DevActivity.class)));
     }
 
     /** 优化: dex2oat. 开: 清掉旧进度, 让 Kindle 侧开始(先打开安装时 speed, 再编译没编的应用), 并打开全屏进度页; 关: 只关安装时 speed. */
@@ -975,26 +994,16 @@ public class MenuActivity extends Activity {
 
     /** 翻页动画步长: 输入数字 1 到 60, 写入 ctl/conf 的 ANIM_STEPS (kdispd 读取, 默认 12). */
     private void editAnimSteps() {
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(2) });
-        input.setText(animSteps());
-        input.setSelectAllOnFocus(true);
-        new Ui.Builder(this)
-            .setTitle("翻页动画步长")
-            .setMessage("输入 1 到 60 的数字, 越大越慢越细腻 (默认 12)")
-            .setView(input)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int which) {
-                    int n;
-                    try { n = Integer.parseInt(input.getText().toString().trim()); } catch (NumberFormatException e) { n = -1; }
-                    if (n < 1 || n > 60) { Ui.toast(MenuActivity.this, "请输入 1 到 60 的数字", true); return; }
-                    Ctl.set("ANIM_STEPS", String.valueOf(n));
-                    if (animRow != null) animRow.setValue(String.valueOf(n));
-                }
-            })
-            .setNegativeButton("取消", null)
-            .show();
+        Keypad.dialog(this, "翻页动画步长", "输入 1 到 60 的数字, 越大越慢越细腻 (默认 12)", null,
+                Ui.t(this, "当前") + " " + animSteps(), 2, Keypad.PLAIN, new Keypad.Done() {
+            @Override public boolean done(String digits) {
+                int n = Keypad.number(digits);
+                if (n < 1 || n > 60) { Ui.toast(MenuActivity.this, "请输入 1 到 60 的数字", true); return false; }
+                Ctl.set("ANIM_STEPS", String.valueOf(n));
+                if (animRow != null) animRow.setValue(String.valueOf(n));
+                return true;
+            }
+        });
     }
 
     private Ui.Row txtRow;
@@ -1065,30 +1074,20 @@ public class MenuActivity extends Activity {
 
     /** The port of the LAN file sharing: 1024 to 65535; a running share restarts on the new port. */
     private void editSharePort() {
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
         String cur = Ctl.status().get("SHARE_PORT");
-        input.setText(cur == null ? "8765" : cur);
-        input.setSelectAllOnFocus(true);
-        new Ui.Builder(this)
-            .setTitle("端口")
-            .setMessage("1024 到 65535, 默认 8765. 共享开着时会用新端口重新开启, 地址和二维码随之改变.")
-            .setView(input)
-            .setPositiveButton("好", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int which) {
-                    String n = input.getText().toString().trim();
-                    int p = 0;
-                    try { p = Integer.parseInt(n); } catch (NumberFormatException e) { p = 0; }
-                    if (p < 1024 || p > 65535) {
-                        Ui.toast(MenuActivity.this, Ui.t(MenuActivity.this, "端口需要 1024 到 65535 的数字"), true);
-                        return;
-                    }
-                    Ctl.put("share_port", String.valueOf(p));
-                    later();
+        Keypad.dialog(this, "端口", "1024 到 65535, 默认 8765. 共享开着时会用新端口重新开启, 地址和二维码随之改变.", null,
+                Ui.t(this, "当前") + " " + (cur == null ? "8765" : cur), 5, Keypad.PLAIN, new Keypad.Done() {
+            @Override public boolean done(String digits) {
+                int p = Keypad.number(digits);
+                if (p < 1024 || p > 65535) {
+                    Ui.toast(MenuActivity.this, Ui.t(MenuActivity.this, "端口需要 1024 到 65535 的数字"), true);
+                    return false;
                 }
-            })
-            .setNegativeButton("取消", null)
-            .show();
+                Ctl.put("share_port", String.valueOf(p));
+                later();
+                return true;
+            }
+        });
     }
 
     private static final int[] SHARE_IDLES = { 300, 900, 1800, 3600, 0 };

@@ -65,6 +65,7 @@
         <activity android:name=".PickApkActivity" android:label="选择 apk" android:screenOrientation="portrait" />
         <activity android:name=".ShareFoldersActivity" android:label="共享文件夹" android:screenOrientation="portrait" />
         <activity android:name=".UpdateActivity" android:label="重启并更新" android:screenOrientation="portrait" />
+        <activity android:name=".BatteryActivity" android:label="电池用量" android:screenOrientation="portrait" />
         <activity android:name=".BackupActivity" android:label="备份与恢复" android:screenOrientation="portrait" />
         <activity android:name=".NetUpdateActivity" android:label="检查更新" android:screenOrientation="portrait" />
         <activity android:name=".AppsActivity" android:label="应用管理" android:screenOrientation="portrait" />
@@ -74,6 +75,7 @@
         <activity android:name=".NetworkActivity" android:label="网络与蓝牙" android:screenOrientation="portrait" android:windowSoftInputMode="adjustNothing" />
         <activity android:name=".SshActivity" android:label="SSH 远程登录" android:screenOrientation="portrait" android:windowSoftInputMode="adjustNothing" />
         <activity android:name=".SshAuthActivity" android:label="SSH 登录方式" android:screenOrientation="portrait" android:windowSoftInputMode="adjustNothing" />
+        <activity android:name=".DevActivity" android:label="开发者选项" android:screenOrientation="portrait" />
         <activity android:name=".InfoActivity" android:label="说明" android:screenOrientation="portrait" />
         <activity android:name=".GuideActivity" android:label="使用说明" android:screenOrientation="portrait" />
         <activity android:name=".ShareActivity" android:label="扫码访问" android:screenOrientation="portrait" />
